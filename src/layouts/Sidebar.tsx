@@ -3,7 +3,7 @@ import { Layout, Menu, Typography, Button, Divider, type MenuProps } from 'antd'
 import {
   Home, User, Cpu, Activity, TrendingUp, Heart, Calendar,
   BarChart2, Settings, MessageCircle, TriangleAlert, MapPinned,
-  Stethoscope, ListChecks, Workflow, ShieldCheck, Plug,
+  Stethoscope, ListChecks, Workflow,
   MonitorPlay, KeyRound, UserPlus, Clock,
 } from 'lucide-react';
 import { AppLogo } from '../components/brand';
@@ -48,7 +48,6 @@ const NAV_MAIN: NavItem[] = [
     key: 'group:workflow', label: 'Quy trình', icon: Workflow, roles: 'all',
     children: [
       { key: '/app/work-queue', label: 'Hàng đợi công việc', icon: ListChecks, roles: ['doctor', 'nurse', 'receptionist', 'lab_technician', 'imaging_technician', 'pharmacist', 'care_coordinator', 'medical_administrator'], permissions: ['module.work_queue.access'] },
-      { key: '/app/workflows/templates', label: 'Thiết kế quy trình BPM', icon: Workflow, roles: ['clinical_process_designer', 'medical_administrator'], permissions: ['module.workflow_design.access'] },
     ],
   },
   {
@@ -62,8 +61,6 @@ const NAV_MAIN: NavItem[] = [
   {
     key: 'group:administration', label: 'Quản trị hệ thống', icon: KeyRound, roles: 'all',
     children: [
-      { key: '/app/audit', label: 'Nhật ký kiểm toán', icon: ShieldCheck, roles: ['medical_administrator', 'system_administrator', 'super_administrator'], permissions: ['module.audit.access'] },
-      { key: '/app/integrations', label: 'Tình trạng tích hợp', icon: Plug, roles: ['system_administrator', 'medical_administrator', 'super_administrator'], permissions: ['module.integrations.access'] },
       { key: '/app/staff', label: 'Quản lý nhân sự', icon: UserPlus, roles: ['super_administrator', 'medical_administrator'], permissions: ['module.staff.access'] },
       { key: '/app/owner', label: 'Owner Control Center', icon: KeyRound, roles: ['super_administrator'], permissions: ['module.owner.access'] },
     ],

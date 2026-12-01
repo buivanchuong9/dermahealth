@@ -30,7 +30,6 @@ import {
   Plug,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Stethoscope,
   TriangleAlert,
   Users,
@@ -93,8 +92,6 @@ const QUICK_ACTIONS: Array<{
   { path: "/app/doctor-review", label: "Xem xét & chẩn đoán", icon: <Stethoscope size={22} />, roles: ["doctor"] },
   { path: "/app/appointments", label: "Lịch hẹn", icon: <Calendar size={22} />, roles: ["receptionist", "super_administrator"] },
   { path: "/app/care", label: "Chăm sóc sau khám", icon: <HeartHandshake size={22} />, roles: ["care_coordinator", "customer_care_employee", "medical_administrator", "super_administrator"] },
-  { path: "/app/integrations", label: "Tình trạng tích hợp", icon: <Plug size={22} />, roles: ["medical_administrator", "system_administrator", "super_administrator"] },
-  { path: "/app/audit", label: "Nhật ký kiểm toán", icon: <ShieldCheck size={22} />, roles: ["medical_administrator", "system_administrator", "super_administrator"] },
   { path: "/app/staff", label: "Quản lý nhân sự", icon: <Users size={22} />, roles: ["medical_administrator", "super_administrator"] },
 ];
 

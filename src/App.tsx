@@ -15,7 +15,6 @@ import type { UserRole } from './domain/core/role';
 const STAFF_QUEUE_ROLES: UserRole[] = ['doctor', 'nurse', 'receptionist', 'lab_technician', 'imaging_technician', 'pharmacist', 'care_coordinator', 'medical_administrator', 'super_administrator'];
 const QUEUE_CONTROL_ROLES: UserRole[] = ['doctor', 'nurse', 'receptionist', 'medical_administrator', 'super_administrator'];
 const RECEPTION_ROLES: UserRole[] = ['receptionist', 'medical_administrator', 'super_administrator'];
-const WORKFLOW_DESIGN_ROLES: UserRole[] = ['clinical_process_designer', 'medical_administrator', 'super_administrator'];
 const SCHEDULE_MANAGE_ROLES: UserRole[] = ['doctor', 'medical_administrator', 'super_administrator'];
 const ALL_ROLES: UserRole[] = ['super_administrator', 'patient', 'doctor', 'nurse', 'receptionist', 'lab_technician', 'imaging_technician', 'pharmacist', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'system_administrator', 'clinical_process_designer'];
 
@@ -35,12 +34,8 @@ const Care = lazy(() => import('./pages/Care'));
 const Reports = lazy(() => import('./pages/Reports'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const Support = lazy(() => import('./pages/Support'));
-const WorkflowTemplates = lazy(() => import('./pages/workflows/WorkflowTemplates'));
-const WorkflowTemplateEditor = lazy(() => import('./pages/workflows/WorkflowTemplateEditor'));
 const WorkflowInstancePage = lazy(() => import('./pages/workflows/WorkflowInstancePage'));
 const WorkQueue = lazy(() => import('./pages/WorkQueue'));
-const AuditViewer = lazy(() => import('./pages/AuditViewer'));
-const Integrations = lazy(() => import('./pages/Integrations'));
 const KioskCheckIn = lazy(() => import('./pages/KioskCheckIn'));
 const KioskResult = lazy(() => import('./pages/KioskResult'));
 const WalkInQueue = lazy(() => import('./pages/WalkInQueue'));
@@ -96,18 +91,11 @@ export default function App() {
                   <Route path="progress" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.progress.access']} featureName="Theo dõi tiến triển"><Progress /></RoleProtectedRoute>} />
                   <Route path="care" element={<RoleProtectedRoute allowed={['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator']} permissions={['module.care.access']} featureName="Chăm sóc sau khám"><Care /></RoleProtectedRoute>} />
                   <Route path="reports" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.reports.access']} featureName="Báo cáo"><Reports /></RoleProtectedRoute>} />
-                  <Route path="workflows/templates" element={<RoleProtectedRoute allowed={WORKFLOW_DESIGN_ROLES} permissions={['module.workflow_design.access']} featureName="Thiết kế quy trình"><WorkflowTemplates /></RoleProtectedRoute>} />
-                  <Route path="workflows" element={<RoleProtectedRoute allowed={WORKFLOW_DESIGN_ROLES} featureName="Thiết kế quy trình"><WorkflowTemplates /></RoleProtectedRoute>} />
-                  <Route path="workflows/templates/new" element={<RoleProtectedRoute allowed={WORKFLOW_DESIGN_ROLES} featureName="Tạo quy trình"><WorkflowTemplates /></RoleProtectedRoute>} />
-                  <Route path="workflows/templates/:id" element={<RoleProtectedRoute allowed={WORKFLOW_DESIGN_ROLES} featureName="Chỉnh sửa quy trình"><WorkflowTemplateEditor /></RoleProtectedRoute>} />
-                  <Route path="workflows/templates/:templateId/versions/:versionId" element={<RoleProtectedRoute allowed={WORKFLOW_DESIGN_ROLES} featureName="Phiên bản quy trình"><WorkflowTemplateEditor /></RoleProtectedRoute>} />
                   <Route path="workflows/instances/:id" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình đang chạy"><WorkflowInstancePage /></RoleProtectedRoute>} />
                   <Route path="workflows/instances/:id/edit" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Điều hành quy trình"><WorkflowInstancePage /></RoleProtectedRoute>} />
                   <Route path="encounters/:encounterId/workflow" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình lượt khám"><EncounterWorkflow /></RoleProtectedRoute>} />
                   <Route path="patient-journey/:encounterId" element={<PatientJourneyDetail />} />
                   <Route path="work-queue" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} permissions={['module.work_queue.access']} featureName="Hàng đợi công việc"><WorkQueue /></RoleProtectedRoute>} />
-                  <Route path="audit" element={<RoleProtectedRoute allowed={['medical_administrator', 'system_administrator', 'super_administrator']} permissions={['module.audit.access']} featureName="Nhật ký kiểm toán"><AuditViewer /></RoleProtectedRoute>} />
-                  <Route path="integrations" element={<RoleProtectedRoute allowed={['medical_administrator', 'system_administrator', 'super_administrator']} permissions={['module.integrations.access']} featureName="Tình trạng tích hợp"><Integrations /></RoleProtectedRoute>} />
                   <Route path="owner" element={<RoleProtectedRoute allowed={['super_administrator']} permissions={['module.owner.access']} featureName="Owner Control Center"><OwnerOperations /></RoleProtectedRoute>} />
                   <Route path="staff" element={<RoleProtectedRoute allowed={['super_administrator', 'medical_administrator']} permissions={['module.staff.access']} featureName="Quản lý nhân sự"><StaffManagement /></RoleProtectedRoute>} />
                   <Route path="practitioner-schedule" element={<RoleProtectedRoute allowed={SCHEDULE_MANAGE_ROLES} permissions={['module.practitioner_schedule.access']} featureName="Lịch làm việc bác sĩ"><PractitionerSchedule /></RoleProtectedRoute>} />

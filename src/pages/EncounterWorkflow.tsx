@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Result, Spin } from "antd";
+import { Result, Spin } from "antd";
 import { Navigate, useParams } from "react-router-dom";
 import { getEncounter, mapEncounter } from "../api/encounters";
 import { getWorkflowInstanceForEncounter } from "../api/workflowInstance";
@@ -71,11 +71,6 @@ export default function EncounterWorkflow() {
       status="info"
       title="Lượt khám chưa có quy trình"
       subTitle="Hãy chọn một quy trình đã xuất bản và kích hoạt cho lượt khám này. Hàng đợi công việc chỉ có tác vụ sau khi quy trình được kích hoạt."
-      extra={
-        <Button type="primary" href="/app/workflows/templates">
-          Chọn quy trình khám
-        </Button>
-      }
     />
   );
 }

@@ -1241,9 +1241,6 @@ function TreatmentPlanKanban() {
             showIcon
             message="Chưa có quy trình sẵn sàng áp dụng"
             description="Quản trị viên cần hoàn thiện ít nhất một quy trình có bước và xuất bản trước khi bác sĩ có thể chọn."
-            action={role === 'medical_administrator' ? (
-              <Button size="small" onClick={() => navigate('/app/workflows/templates')}>Quản lý mẫu</Button>
-            ) : undefined}
           />
         )}
       </div>

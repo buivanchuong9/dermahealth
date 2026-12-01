@@ -336,14 +336,17 @@ export default function DoctorReview() {
             suffixIcon={<UserRound size={15} />}
           />
         </Card>
-        <Card>
-          <ProfessionalEmpty
-            title="Bệnh nhân chưa có lượt khám để bác sĩ kết luận"
-            description="Ca phân tích ảnh phải được gắn với một lượt khám đang hoạt động trước khi xác nhận chẩn đoán."
-            primaryLabel="Mở hàng đợi"
-            primaryHref="/app/work-queue"
-          />
-        </Card>
+        {error ? (
+          <Alert type="error" showIcon message="Đã xảy ra lỗi" description={error} />
+        ) : (
+          <Card>
+            <ProfessionalEmpty
+              title="Chưa có dữ liệu"
+              description="Bệnh nhân này chưa có lượt khám nào để bác sĩ kết luận."
+              showActions={false}
+            />
+          </Card>
+        )}
       </div>
     );
   }

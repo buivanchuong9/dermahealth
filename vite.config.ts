@@ -31,6 +31,16 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: false,
           cookieDomainRewrite: '',
+          // Backend's CsrfOriginGuard rejects Origins that aren't whitelisted.
+          // changeOrigin only rewrites Host, so present the backend's own
+          // origin instead of https://localhost:5173.
+          configure: (proxy) => {
+            proxy.on('proxyReq', (proxyReq) => {
+              const origin = new URL(apiProxyTarget).origin
+              if (proxyReq.getHeader('origin')) proxyReq.setHeader('origin', origin)
+              if (proxyReq.getHeader('referer')) proxyReq.setHeader('referer', `${origin}/`)
+            })
+          },
         },
       },
     },
