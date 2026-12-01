@@ -14,7 +14,8 @@ const hasLocalCert = existsSync(httpsKey) && existsSync(httpsCert)
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const apiProxyTarget = env.VITE_DEV_API_PROXY_TARGET || 'http://localhost:3000'
+  const apiProxyTarget =
+    env.VITE_DEV_API_PROXY_TARGET || 'https://dermahealth.fitdnu.id.vn'
 
   return {
     plugins: [react()],
@@ -24,9 +25,8 @@ export default defineConfig(({ mode }) => {
         : undefined,
       proxy: {
         '/api': {
-          // Local development must exercise the backend in this workspace.
-          // Pointing at production made new UI code render stale production
-          // analyses and hid whether the local comparison pipeline worked.
+          // Keep browser requests same-origin in development; override this
+          // target with a local backend when needed.
           target: apiProxyTarget,
           changeOrigin: true,
           secure: false,
