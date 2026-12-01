@@ -3,6 +3,7 @@ import { Button, Card, Space, Typography } from 'antd';
 import { ArrowLeft, Home } from 'lucide-react';
 import { useAppState } from '../../state/useAppState';
 import { hasRoleAccess, ROLE_LABEL, type UserRole } from '../../domain/core/role';
+import { doctorModuleAllowed } from '../../domain/core/permission';
 import { hasEffectivePermission, supportsModulePermissions, useRolePermissionSnapshot } from '../../state/rolePermissionStore';
 
 const { Title, Text } = Typography;
@@ -34,19 +35,25 @@ export function AccessDenied({ featureName, allowedRoles }: { featureName?: stri
 }
 
 export function RoleProtectedRoute({ allowed, permissions = [], featureName, children }: { allowed: UserRole[]; permissions?: string[]; featureName: string; children: ReactNode }) {
-  const { role, currentUser } = useAppState();
+  const { role } = useAppState();
   const permissionSnapshot = useRolePermissionSnapshot();
-  const isOwner = currentUser.roles.includes('super_administrator');
+  // Authorization follows the ACTIVE role only. Holding another membership
+  // (e.g. super_administrator) must not leak into a session acting as patient.
   const canEnforceModulePermission =
     permissionSnapshot.loaded &&
     supportsModulePermissions(permissionSnapshot.rows);
   const permitted =
-    isOwner
+    role === 'super_administrator'
       ? true
+      : role === 'doctor'
+      ? doctorModuleAllowed(role, permissions) &&
+        (canEnforceModulePermission && permissions.length > 0
+          ? hasEffectivePermission(permissionSnapshot.rows, [role], permissions)
+          : hasRoleAccess(role, allowed))
       : canEnforceModulePermission && permissions.length > 0
       ? hasEffectivePermission(
           permissionSnapshot.rows,
-          currentUser.roles,
+          [role],
           permissions,
         )
       : hasRoleAccess(role, allowed);

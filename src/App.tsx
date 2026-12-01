@@ -21,7 +21,8 @@ const ALL_ROLES: UserRole[] = ['super_administrator', 'patient', 'doctor', 'nurs
 // Phân tách router cấp trang
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register')); // Đăng ký đã được tách riêng
-const Dashboard = lazy(() => import('./pages/Dashboard'));
+const DashboardEntry = lazy(() => import('./pages/DashboardEntry'));
+const DoctorPatients = lazy(() => import('./pages/DoctorPatients'));
 const Appointments = lazy(() => import('./pages/Appointments'));
 const AIAnalysis = lazy(() => import('./pages/AIAnalysis'));
 const DoctorReview = lazy(() => import('./pages/DoctorReview'));
@@ -77,7 +78,8 @@ export default function App() {
                   }
                 >
                   <Route index element={<Navigate to="/app/dashboard" replace />} />
-                  <Route path="dashboard" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.dashboard.view']} featureName="Tổng quan"><Dashboard /></RoleProtectedRoute>} />
+                  <Route path="dashboard" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.dashboard.view']} featureName="Tổng quan"><DashboardEntry /></RoleProtectedRoute>} />
+                  <Route path="patients" element={<RoleProtectedRoute allowed={['doctor']} featureName="Danh sách bệnh nhân"><DoctorPatients /></RoleProtectedRoute>} />
                   <Route path="appointments" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'super_administrator']} permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
                   <Route path="appointments/:appointmentId" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'super_administrator']} permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
                   <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'doctor']} featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />

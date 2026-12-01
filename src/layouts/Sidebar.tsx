@@ -9,6 +9,7 @@ import {
 import { AppLogo } from '../components/brand';
 import { useAppState } from '../state/useAppState';
 import { hasRoleAccess, type UserRole } from '../domain/core/role';
+import { doctorModuleAllowed } from '../domain/core/permission';
 import { hasEffectivePermission, supportsModulePermissions, useRolePermissionSnapshot } from '../state/rolePermissionStore';
 
 const { Sider } = Layout;
@@ -31,6 +32,7 @@ const NAV_MAIN: NavItem[] = [
     children: [
       { key: '/app/journey', label: 'Tiến trình khám bệnh', icon: MapPinned, roles: 'all', permissions: ['module.journey.access'] },
       { key: '/app/ai-analysis', label: 'Phân tích da bằng AI', icon: Cpu, roles: ['patient'], permissions: ['module.ai_analysis.access'] },
+      { key: '/app/patients', label: 'Danh sách bệnh nhân', icon: User, roles: ['doctor'] },
       { key: '/app/doctor-review', label: 'Xem xét & Chẩn đoán', icon: Stethoscope, roles: ['doctor'], permissions: ['module.doctor_review.access'] },
     ],
   },
@@ -87,17 +89,22 @@ function iconEl(Icon: typeof Home) {
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const nav = useNavigate();
   const location = useLocation();
-  const { role, currentUser } = useAppState();
+  const { role } = useAppState();
   const permissionSnapshot = useRolePermissionSnapshot();
   const visible = (i: NavItem) => {
-    if (currentUser.roles.includes('super_administrator')) return true;
+    // Menu follows the ACTIVE role only (not every membership the account holds).
+    if (role === 'super_administrator') return true;
+    if (role === 'doctor') {
+      // Doctor sees only items declared for doctors AND inside the doctor module allowlist.
+      return (i.roles === 'all' || i.roles.includes('doctor')) && doctorModuleAllowed(role, i.permissions);
+    }
     const canEnforceModulePermission =
       permissionSnapshot.loaded &&
       supportsModulePermissions(permissionSnapshot.rows);
     if (canEnforceModulePermission && i.permissions?.length) {
       return hasEffectivePermission(
         permissionSnapshot.rows,
-        currentUser.roles,
+        [role],
         i.permissions,
       );
     }
