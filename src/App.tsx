@@ -32,7 +32,6 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Prescriptions = lazy(() => import('./pages/Prescriptions'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Care = lazy(() => import('./pages/Care'));
-const Reports = lazy(() => import('./pages/Reports'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const Support = lazy(() => import('./pages/Support'));
 const WorkflowInstancePage = lazy(() => import('./pages/workflows/WorkflowInstancePage'));
@@ -92,7 +91,6 @@ export default function App() {
                   <Route path="prescriptions" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.prescriptions.access']} featureName="Đơn thuốc"><Prescriptions /></RoleProtectedRoute>} />
                   <Route path="progress" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.progress.access']} featureName="Theo dõi tiến triển"><Progress /></RoleProtectedRoute>} />
                   <Route path="care" element={<RoleProtectedRoute allowed={['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator']} permissions={['module.care.access']} featureName="Chăm sóc sau khám"><Care /></RoleProtectedRoute>} />
-                  <Route path="reports" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.reports.access']} featureName="Báo cáo"><Reports /></RoleProtectedRoute>} />
                   <Route path="workflows/instances/:id" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình đang chạy"><WorkflowInstancePage /></RoleProtectedRoute>} />
                   <Route path="workflows/instances/:id/edit" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Điều hành quy trình"><WorkflowInstancePage /></RoleProtectedRoute>} />
                   <Route path="encounters/:encounterId/workflow" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình lượt khám"><EncounterWorkflow /></RoleProtectedRoute>} />

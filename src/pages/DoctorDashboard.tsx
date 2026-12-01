@@ -1,69 +1,87 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, Col, Empty, Row, Space, Statistic, Table, Tag, Typography } from "antd";
-import { CalendarClock, ClipboardCheck, FileSignature, FlaskConical, Stethoscope, Users } from "lucide-react";
+import { Alert, Button, Card, Col, Empty, Row, Skeleton, Space, Statistic, Table, Tag, Typography } from "antd";
+import { CalendarClock, ClipboardCheck, FileSignature, FlaskConical, RefreshCw, Stethoscope, Users } from "lucide-react";
 import { useAppState } from "../state/useAppState";
-import { useStore } from "../state/useStore";
-import {
-  appointmentRepository,
-  encounterRepository,
-  patientRepository,
-} from "../domain/repositories";
 import { ENCOUNTER_STATUS_LABEL, type EncounterStatus } from "../domain/core/enums";
-import type { MedicalEncounter } from "../domain/core/entities";
+import {
+  getDoctorDashboard,
+  type DoctorAppointmentSummary,
+  type DoctorDashboard as DashboardData,
+  type DoctorEncounterSummary,
+} from "../api/doctor";
 
 const { Title, Text } = Typography;
 
-const REVIEW_STATUSES: EncounterStatus[] = ["checked_in", "ai_assessed", "under_doctor_review"];
-const RESULT_STATUSES: EncounterStatus[] = ["awaiting_results", "results_complete"];
-const SIGN_STATUSES: EncounterStatus[] = ["final_review", "discharge_ready"];
+const time = (value: string | null) =>
+  value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "—";
 
-const time = (value: string) =>
-  new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
-
-/**
- * Doctor's working day: patients waiting for them, results to look at,
- * records to sign and today's appointments — not clinic-wide operations KPIs.
- */
+/** Doctor's working day, served by GET /api/v1/doctors/me/dashboard. */
 export default function DoctorDashboard() {
   const navigate = useNavigate();
   const { currentUser } = useAppState();
-  const encounters = useStore(encounterRepository);
-  const appointments = useStore(appointmentRepository);
-  const patients = useStore(patientRepository);
+  const [data, setData] = useState<DashboardData>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const patientName = (id: string) => patients.find((p) => p.id === id)?.name ?? "Bệnh nhân";
-
-  // Encounters assigned to this doctor, plus ones nobody has claimed yet.
-  const mine = useMemo(
+  const fetchData = useCallback(
     () =>
-      encounters
-        .filter((e) => !e.currentDoctorId || e.currentDoctorId === currentUser.id)
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-    [encounters, currentUser.id],
+      getDoctorDashboard()
+        .then((result) => {
+          setData(result);
+          setError(null);
+        })
+        .catch((cause: unknown) =>
+          setError(cause instanceof Error ? cause.message : "Không tải được tổng quan bác sĩ."),
+        )
+        .finally(() => setLoading(false)),
+    [],
   );
-  const waiting = mine.filter((e) => REVIEW_STATUSES.includes(e.status));
-  const results = mine.filter((e) => RESULT_STATUSES.includes(e.status));
-  const toSign = mine.filter((e) => SIGN_STATUSES.includes(e.status));
 
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const todayAppointments = appointments
-    .filter(
-      (a) =>
-        a.status === "upcoming" &&
-        a.date.slice(0, 10) === todayKey &&
-        (!a.doctorId || a.doctorId === currentUser.id || currentUser.role !== "doctor"),
-    )
-    .sort((a, b) => a.time.localeCompare(b.time));
+  const load = () => {
+    setLoading(true);
+    void fetchData();
+  };
+
+  useEffect(() => {
+    void fetchData();
+  }, [fetchData]);
 
   const encounterColumns = [
-    { title: "Bệnh nhân", render: (_: unknown, e: MedicalEncounter) => <Text strong>{patientName(e.patientId)}</Text> },
-    { title: "Khoa / Phòng", render: (_: unknown, e: MedicalEncounter) => [e.department, e.room].filter(Boolean).join(" · ") || "—" },
-    { title: "Trạng thái", render: (_: unknown, e: MedicalEncounter) => <Tag color="processing">{ENCOUNTER_STATUS_LABEL[e.status]}</Tag> },
-    { title: "Cập nhật", render: (_: unknown, e: MedicalEncounter) => time(e.updatedAt) },
+    {
+      title: "Bệnh nhân",
+      render: (_: unknown, e: DoctorEncounterSummary) => (
+        <Space direction="vertical" size={0}>
+          <Text strong>{e.patientName}</Text>
+          {e.patientCode && <Text type="secondary" style={{ fontSize: 12 }}>{e.patientCode}</Text>}
+        </Space>
+      ),
+    },
+    {
+      title: "Khoa / Phòng",
+      render: (_: unknown, e: DoctorEncounterSummary) => [e.department, e.room].filter(Boolean).join(" · ") || "—",
+    },
+    {
+      title: "Trạng thái",
+      render: (_: unknown, e: DoctorEncounterSummary) => (
+        <Space size={4} wrap>
+          {e.type === "emergency" && <Tag color="error">Cấp cứu</Tag>}
+          <Tag color="processing">{ENCOUNTER_STATUS_LABEL[e.status as EncounterStatus] ?? e.status}</Tag>
+          {e.aiReviewPending && <Tag color="gold">AI chờ review</Tag>}
+        </Space>
+      ),
+    },
+    {
+      title: "Chờ",
+      render: (_: unknown, e: DoctorEncounterSummary) =>
+        e.waitingMinutes === null ? "—" : (
+          <Text type={e.waitingMinutes > 30 ? "danger" : undefined}>{e.waitingMinutes} phút</Text>
+        ),
+    },
+    { title: "Cập nhật", render: (_: unknown, e: DoctorEncounterSummary) => time(e.updatedAt) },
     {
       title: "",
-      render: (_: unknown, e: MedicalEncounter) => (
+      render: (_: unknown, e: DoctorEncounterSummary) => (
         <Space>
           <Button size="small" type="primary" onClick={() => navigate(`/app/doctor-review?encounterId=${e.id}`)}>
             Khám / chẩn đoán
@@ -76,9 +94,9 @@ export default function DoctorDashboard() {
     },
   ];
 
-  const section = (title: string, icon: React.ReactNode, rows: MedicalEncounter[], empty: string) => (
+  const section = (title: string, icon: React.ReactNode, rows: DoctorEncounterSummary[], empty: string) => (
     <Card title={<Space>{icon}{title}</Space>} size="small">
-      <Table<MedicalEncounter>
+      <Table<DoctorEncounterSummary>
         size="small"
         rowKey="id"
         columns={encounterColumns}
@@ -90,51 +108,77 @@ export default function DoctorDashboard() {
     </Card>
   );
 
+  const stat = (title: string, value: number | null | undefined, icon: React.ReactNode) => (
+    <Card size="small">
+      <Statistic title={title} value={value ?? "—"} prefix={icon} />
+    </Card>
+  );
+
   return (
     <Space direction="vertical" size={18} style={{ width: "100%" }}>
-      <div>
-        <Title level={3} style={{ margin: 0 }}>Xin chào, {currentUser.name}</Title>
-        <Text type="secondary">Công việc khám bệnh của bạn hôm nay.</Text>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+        <div>
+          <Title level={3} style={{ margin: 0 }}>Xin chào, {currentUser.name}</Title>
+          <Text type="secondary">Công việc khám bệnh của bạn hôm nay.</Text>
+        </div>
+        <Button icon={<RefreshCw size={14} />} loading={loading} onClick={load}>Làm mới</Button>
       </div>
 
-      <Row gutter={[12, 12]}>
-        <Col xs={12} md={6}><Card size="small"><Statistic title="Chờ khám / xem xét" value={waiting.length} prefix={<Stethoscope size={16} />} /></Card></Col>
-        <Col xs={12} md={6}><Card size="small"><Statistic title="Có kết quả / chờ kết quả" value={results.length} prefix={<FlaskConical size={16} />} /></Card></Col>
-        <Col xs={12} md={6}><Card size="small"><Statistic title="Chờ ký hồ sơ" value={toSign.length} prefix={<FileSignature size={16} />} /></Card></Col>
-        <Col xs={12} md={6}><Card size="small"><Statistic title="Lịch hẹn hôm nay" value={todayAppointments.length} prefix={<CalendarClock size={16} />} /></Card></Col>
-      </Row>
-
-      <Space wrap>
-        <Button type="primary" icon={<ClipboardCheck size={15} />} onClick={() => navigate("/app/clinic-queue")}>Gọi số & điều phối</Button>
-        <Button icon={<Users size={15} />} onClick={() => navigate("/app/patients")}>Danh sách bệnh nhân</Button>
-        <Button icon={<CalendarClock size={15} />} onClick={() => navigate("/app/practitioner-schedule")}>Lịch làm việc</Button>
-      </Space>
-
-      {section("Bệnh nhân chờ khám / xem xét", <Stethoscope size={16} />, waiting, "Không có bệnh nhân đang chờ")}
-      {section("Chờ kết quả cận lâm sàng", <FlaskConical size={16} />, results, "Không có ca nào chờ kết quả")}
-      {section("Hồ sơ chờ ký", <FileSignature size={16} />, toSign, "Không có hồ sơ chờ ký")}
-
-      <Card title={<Space><CalendarClock size={16} />Lịch hẹn hôm nay</Space>} size="small">
-        <Table
-          size="small"
-          rowKey="id"
-          pagination={false}
-          dataSource={todayAppointments}
-          locale={{ emptyText: <Empty description="Hôm nay không có lịch hẹn" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-          columns={[
-            { title: "Giờ", dataIndex: "time", width: 90 },
-            { title: "Bệnh nhân", render: (_: unknown, a) => patientName(a.patientId) },
-            { title: "Hình thức", render: (_: unknown, a) => (a.mode === "video" ? "Khám video" : "Tại phòng khám") },
-            { title: "Khoa", render: (_: unknown, a) => a.department ?? "—" },
-            {
-              title: "",
-              render: (_: unknown, a) => (
-                <Button size="small" onClick={() => navigate(`/app/patients/${a.patientId}/clinical-workspace`)}>Bệnh án</Button>
-              ),
-            },
-          ]}
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          message="Không tải được tổng quan bác sĩ"
+          description={error}
+          action={<Button size="small" onClick={load}>Thử lại</Button>}
         />
-      </Card>
+      )}
+
+      {loading && !data ? (
+        <Skeleton active paragraph={{ rows: 8 }} />
+      ) : data ? (
+        <>
+          <Row gutter={[12, 12]}>
+            <Col xs={12} md={6}>{stat("Chờ khám / xem xét", data.counts.awaitingReview, <Stethoscope size={16} />)}</Col>
+            <Col xs={12} md={6}>{stat("Chờ kết quả", data.counts.awaitingResults, <FlaskConical size={16} />)}</Col>
+            <Col xs={12} md={6}>{stat("Chờ ký hồ sơ", data.counts.awaitingSignature, <FileSignature size={16} />)}</Col>
+            <Col xs={12} md={6}>{stat("Lịch hẹn hôm nay", data.counts.appointmentsToday, <CalendarClock size={16} />)}</Col>
+          </Row>
+
+          <Space wrap>
+            <Button type="primary" icon={<ClipboardCheck size={15} />} onClick={() => navigate("/app/clinic-queue")}>Gọi số & điều phối</Button>
+            <Button icon={<Users size={15} />} onClick={() => navigate("/app/patients")}>Danh sách bệnh nhân</Button>
+            <Button icon={<CalendarClock size={15} />} onClick={() => navigate("/app/practitioner-schedule")}>Lịch làm việc</Button>
+          </Space>
+
+          {section("Bệnh nhân chờ khám / xem xét", <Stethoscope size={16} />, data.awaitingReview, "Không có bệnh nhân đang chờ")}
+          {section("Chờ kết quả cận lâm sàng", <FlaskConical size={16} />, data.awaitingResults, "Không có ca nào chờ kết quả")}
+          {section("Hồ sơ chờ ký", <FileSignature size={16} />, data.awaitingSignature, "Không có hồ sơ chờ ký")}
+
+          <Card title={<Space><CalendarClock size={16} />Lịch hẹn hôm nay</Space>} size="small">
+            <Table<DoctorAppointmentSummary>
+              size="small"
+              rowKey="id"
+              pagination={false}
+              dataSource={data.appointmentsToday}
+              locale={{ emptyText: <Empty description="Hôm nay không có lịch hẹn" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+              columns={[
+                { title: "Giờ", width: 90, render: (_: unknown, a) => a.time ?? time(a.startAt) },
+                { title: "Bệnh nhân", dataIndex: "patientName" },
+                { title: "Hình thức", render: (_: unknown, a) => (a.mode === "video" ? "Khám video" : a.mode === "in_person" ? "Tại phòng khám" : "—") },
+                { title: "Khoa", render: (_: unknown, a) => a.department ?? "—" },
+                { title: "Check-in", render: (_: unknown, a) => (a.checkedIn ? <Tag color="success">Đã check-in</Tag> : <Tag>Chưa</Tag>) },
+                {
+                  title: "",
+                  render: (_: unknown, a) => (
+                    <Button size="small" onClick={() => navigate(`/app/patients/${a.patientId}/clinical-workspace`)}>Bệnh án</Button>
+                  ),
+                },
+              ]}
+            />
+          </Card>
+        </>
+      ) : null}
     </Space>
   );
 }

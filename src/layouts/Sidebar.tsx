@@ -43,7 +43,6 @@ const NAV_MAIN: NavItem[] = [
       { key: '/app/progress', label: 'Theo dõi tiến triển', icon: TrendingUp, roles: ['patient'], permissions: ['module.progress.access'] },
       { key: '/app/care', label: 'Chăm sóc sau khám', icon: Heart, roles: ['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator'], permissions: ['module.care.access'] },
       { key: '/app/prescriptions', label: 'Đơn thuốc', icon: BarChart2, roles: ['patient'], permissions: ['module.prescriptions.access'] },
-      { key: '/app/reports', label: 'Báo cáo', icon: BarChart2, roles: ['patient'], permissions: ['module.reports.access'] },
     ],
   },
   {

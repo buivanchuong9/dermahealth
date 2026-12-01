@@ -15,6 +15,7 @@ import {
 } from '../api/lifetimeMedicalRecord';
 import { useAppState } from '../state/useAppState';
 import { ProfessionalEmpty } from '../components/feedback/ProfessionalEmpty';
+import { ClinicalSummaryBar } from '../components/medical-record/ClinicalSummaryBar';
 
 const DermaTimeline = lazy(() =>
   import('../components/medical-record/DermaTimeline').then((module) => ({
@@ -191,6 +192,11 @@ export default function PatientClinicalWorkspace() {
 
   return (
     <div className="emr-container" style={{ padding: '16px 20px 40px' }}>
+      {role === 'doctor' && effectivePatientId && (
+        <div style={{ marginBottom: 16 }}>
+          <ClinicalSummaryBar patientId={effectivePatientId} />
+        </div>
+      )}
       {/* Header Action Bar */}
       <div className="emr-header-toolbar" style={{ marginBottom: 16 }}>
         <Button className="emr-action-btn" icon={<ArrowLeft size={16} className="emr-btn-icon" />} onClick={() => navigate(-1)}>
