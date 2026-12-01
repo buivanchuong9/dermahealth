@@ -215,7 +215,7 @@ export default function WorkflowInstancePage() {
         <div style={{ height: 380 }}>
           {instanceTasks.length === 0 ? (
             <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ProfessionalEmpty title="Quy trình chưa có tác vụ" description="Tác vụ sẽ được tạo khi workflow được kích hoạt từ phiên bản đã xuất bản." primaryLabel="Xem mẫu quy trình" primaryHref="/app/workflows/templates" />
+              <ProfessionalEmpty title="Quy trình chưa có tác vụ" description="Tác vụ sẽ được tạo khi workflow được kích hoạt từ phiên bản đã xuất bản." />
             </div>
           ) : (
             <ReactFlow
