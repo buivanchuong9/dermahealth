@@ -151,3 +151,29 @@ export const PATIENT_SELF_SERVICE_PERMISSIONS = [
   "queue.view",
   "workflow_task.execute",
 ] as const;
+
+/**
+ * Modules a doctor may open. The backend role-permission matrix stays the
+ * authority, but the UI additionally refuses any module outside this list for
+ * the doctor role, so a over-broad grant never turns the doctor workspace into
+ * a mix of patient/admin/operations screens.
+ */
+export const DOCTOR_MODULE_PERMISSIONS: readonly string[] = [
+  "module.dashboard.view",
+  "module.doctor_review.access",
+  "module.queue.access",
+  "module.practitioner_schedule.access",
+  "module.records.access",
+  "module.profile.access",
+  "module.settings.access",
+  "module.support.access",
+];
+
+/** True unless `role` is a doctor and the item requires modules the doctor may not use. */
+export function doctorModuleAllowed(
+  role: string,
+  required: readonly string[] | undefined,
+): boolean {
+  if (role !== "doctor" || !required?.length) return true;
+  return required.some((code) => DOCTOR_MODULE_PERMISSIONS.includes(code));
+}

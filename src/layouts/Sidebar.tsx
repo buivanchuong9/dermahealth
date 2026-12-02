@@ -2,13 +2,14 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Layout, Menu, Typography, Button, Divider, type MenuProps } from 'antd';
 import {
   Home, User, Cpu, Activity, TrendingUp, Heart, Calendar,
-  BarChart2, Settings, MessageCircle, TriangleAlert, MapPinned,
-  Stethoscope, ListChecks, Workflow, ShieldCheck, Plug,
+  Settings, MessageCircle, TriangleAlert, MapPinned,
+  Stethoscope, ListChecks, Workflow,
   MonitorPlay, KeyRound, UserPlus, Clock,
 } from 'lucide-react';
 import { AppLogo } from '../components/brand';
 import { useAppState } from '../state/useAppState';
 import { hasRoleAccess, type UserRole } from '../domain/core/role';
+import { doctorModuleAllowed } from '../domain/core/permission';
 import { hasEffectivePermission, supportsModulePermissions, useRolePermissionSnapshot } from '../state/rolePermissionStore';
 
 const { Sider } = Layout;
@@ -31,6 +32,7 @@ const NAV_MAIN: NavItem[] = [
     children: [
       { key: '/app/journey', label: 'Tiến trình khám bệnh', icon: MapPinned, roles: 'all', permissions: ['module.journey.access'] },
       { key: '/app/ai-analysis', label: 'Phân tích da bằng AI', icon: Cpu, roles: ['patient'], permissions: ['module.ai_analysis.access'] },
+      { key: '/app/patients', label: 'Danh sách bệnh nhân', icon: User, roles: ['doctor'] },
       { key: '/app/doctor-review', label: 'Xem xét & Chẩn đoán', icon: Stethoscope, roles: ['doctor'], permissions: ['module.doctor_review.access'] },
     ],
   },
@@ -40,15 +42,12 @@ const NAV_MAIN: NavItem[] = [
       { key: '/app/records', label: 'Bệnh án trọn đời', icon: Activity, roles: ['patient'], permissions: ['module.records.access'] },
       { key: '/app/progress', label: 'Theo dõi tiến triển', icon: TrendingUp, roles: ['patient'], permissions: ['module.progress.access'] },
       { key: '/app/care', label: 'Chăm sóc sau khám', icon: Heart, roles: ['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator'], permissions: ['module.care.access'] },
-      { key: '/app/prescriptions', label: 'Đơn thuốc', icon: BarChart2, roles: ['patient'], permissions: ['module.prescriptions.access'] },
-      { key: '/app/reports', label: 'Báo cáo', icon: BarChart2, roles: ['patient'], permissions: ['module.reports.access'] },
     ],
   },
   {
     key: 'group:workflow', label: 'Quy trình', icon: Workflow, roles: 'all',
     children: [
       { key: '/app/work-queue', label: 'Hàng đợi công việc', icon: ListChecks, roles: ['doctor', 'nurse', 'receptionist', 'lab_technician', 'imaging_technician', 'pharmacist', 'care_coordinator', 'medical_administrator'], permissions: ['module.work_queue.access'] },
-      { key: '/app/workflows/templates', label: 'Thiết kế quy trình BPM', icon: Workflow, roles: ['clinical_process_designer', 'medical_administrator'], permissions: ['module.workflow_design.access'] },
     ],
   },
   {
@@ -62,8 +61,6 @@ const NAV_MAIN: NavItem[] = [
   {
     key: 'group:administration', label: 'Quản trị hệ thống', icon: KeyRound, roles: 'all',
     children: [
-      { key: '/app/audit', label: 'Nhật ký kiểm toán', icon: ShieldCheck, roles: ['medical_administrator', 'system_administrator', 'super_administrator'], permissions: ['module.audit.access'] },
-      { key: '/app/integrations', label: 'Tình trạng tích hợp', icon: Plug, roles: ['system_administrator', 'medical_administrator', 'super_administrator'], permissions: ['module.integrations.access'] },
       { key: '/app/staff', label: 'Quản lý nhân sự', icon: UserPlus, roles: ['super_administrator', 'medical_administrator'], permissions: ['module.staff.access'] },
       { key: '/app/owner', label: 'Owner Control Center', icon: KeyRound, roles: ['super_administrator'], permissions: ['module.owner.access'] },
     ],
@@ -90,17 +87,22 @@ function iconEl(Icon: typeof Home) {
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const nav = useNavigate();
   const location = useLocation();
-  const { role, currentUser } = useAppState();
+  const { role } = useAppState();
   const permissionSnapshot = useRolePermissionSnapshot();
   const visible = (i: NavItem) => {
-    if (currentUser.roles.includes('super_administrator')) return true;
+    // Menu follows the ACTIVE role only (not every membership the account holds).
+    if (role === 'super_administrator') return true;
+    if (role === 'doctor') {
+      // Doctor sees only items declared for doctors AND inside the doctor module allowlist.
+      return (i.roles === 'all' || i.roles.includes('doctor')) && doctorModuleAllowed(role, i.permissions);
+    }
     const canEnforceModulePermission =
       permissionSnapshot.loaded &&
       supportsModulePermissions(permissionSnapshot.rows);
     if (canEnforceModulePermission && i.permissions?.length) {
       return hasEffectivePermission(
         permissionSnapshot.rows,
-        currentUser.roles,
+        [role],
         i.permissions,
       );
     }

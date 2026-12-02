@@ -152,6 +152,9 @@ export default function TopHeader({ onOpenMobileNav }: { onOpenMobileNav?: () =>
             onChange={(role) => {
               setActiveRole(role);
               setAccountOpen(false);
+              // Land on a page every role can open; menu/route guards
+              // re-evaluate immediately for the new role, no reload needed.
+              navigate('/app/dashboard');
             }}
             style={{ width: '100%', marginTop: 7 }}
             options={currentUser.roles.map((role) => ({ value: role, label: ROLE_LABEL[role] }))}

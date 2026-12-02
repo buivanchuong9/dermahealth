@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   Col,
-  Collapse,
   Empty,
   Result,
   Row,
@@ -63,7 +62,6 @@ import {
   ExplainabilityPanel,
   ImageQualityPanel,
   MetricsPanel,
-  ProvenancePanel,
   SafetyPanel,
 } from "./DermaClinicalPanels";
 import { DermaBaselineUploader } from "./DermaBaselineUploader";
@@ -985,20 +983,6 @@ export function DermaTimeline({
       <div ref={timelineRef}>
         <UnifiedTimeline events={bundle.timeline} focusedId={focusedEvent} />
       </div>
-
-      {!patientMode && (
-        <Collapse
-          ghost
-          className={styles.provenanceDisclosure}
-          items={[
-            {
-              key: "provenance",
-              label: "Chi tiết kỹ thuật & audit",
-              children: <ProvenancePanel bundle={bundle} />,
-            },
-          ]}
-        />
-      )}
 
       <ClinicianReviewDrawer
         open={reviewOpen}
