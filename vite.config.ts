@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const apiProxyTarget =
     env.VITE_DEV_API_PROXY_TARGET || 'https://dermahealth.fitdnu.id.vn'
+  // The API picks the portal from the request Origin. In dev the proxy must present the
+  // origin of the portal being served, so run the admin build with the admin portal origin.
+  const portalOrigin = env.VITE_DEV_PORTAL_ORIGIN || new URL(apiProxyTarget).origin
 
   return {
     plugins: [react()],
@@ -36,7 +39,7 @@ export default defineConfig(({ mode }) => {
           // origin instead of https://localhost:5173.
           configure: (proxy) => {
             proxy.on('proxyReq', (proxyReq) => {
-              const origin = new URL(apiProxyTarget).origin
+              const origin = portalOrigin
               if (proxyReq.getHeader('origin')) proxyReq.setHeader('origin', origin)
               if (proxyReq.getHeader('referer')) proxyReq.setHeader('referer', `${origin}/`)
             })
