@@ -5,11 +5,8 @@ import {
 } from 'lucide-react';
 import { AppLogo } from '../components/brand';
 import { useAppState } from '../state/useAppState';
-import { can } from '../security/capabilities';
 import { usePortalNavigation, type NavItem } from '../shared/navigation';
-import { requireBuildPortal } from '../security/buildPortal';
-import { doctorModuleAllowed } from '../domain/core/permission';
-import { hasEffectivePermission, supportsModulePermissions, useRolePermissionSnapshot } from '../state/rolePermissionStore';
+import { useNavVisibility } from './useNavVisibility';
 
 const { Sider } = Layout;
 const { Text } = Typography;
@@ -29,24 +26,9 @@ function iconEl(Icon: NavItem['icon']) {
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const nav = useNavigate();
   const location = useLocation();
-  const { role, currentUser } = useAppState();
-  const permissionSnapshot = useRolePermissionSnapshot();
-  const portal = requireBuildPortal();
+  const { role } = useAppState();
   const { main, bottom } = usePortalNavigation();
-  const visible = (i: NavItem) => {
-    // Menu follows the ACTIVE role only (not every membership the account holds).
-    // A group has no capability of its own: it shows when one of its children does.
-    if (i.capability && !can(role, i.capability, portal, currentUser?.demoFullAccess)) return false;
-    if (role === 'super_administrator') return true;
-    if (!doctorModuleAllowed(role, i.permissions)) return false;
-    const canEnforceModulePermission =
-      permissionSnapshot.loaded &&
-      supportsModulePermissions(permissionSnapshot.rows);
-    if (canEnforceModulePermission && i.permissions?.length) {
-      return hasEffectivePermission(permissionSnapshot.rows, [role], i.permissions);
-    }
-    return true;
-  };
+  const visible = useNavVisibility();
   const items = main
     .filter(visible)
     .map((i) => (i.children ? { ...i, children: i.children.filter(visible) } : i))

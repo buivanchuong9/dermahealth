@@ -578,22 +578,25 @@ export default function Appointments() {
                 />
               )}
             </section>
-
-            <section className="book-step">
-              <header>
-                <span className="step-no is-done"><Check size={14} strokeWidth={3} /></span>
-                <div>
-                  <h4>Hình thức khám</h4>
-                  <p>Bạn có thể khám tại phòng khám hoặc trực tuyến</p>
-                </div>
-              </header>
-              <ModePicker value={mode} onChange={setMode} />
-            </section>
           </Card>
         </Col>
         )}
 
         <Col xs={24} xl={8}>
+          {canBook && (
+            <Card className="booking-card mode-side" styles={{ body: { padding: 0 } }}>
+              <section className="book-step">
+                <header>
+                  <span className="step-no is-done"><Check size={14} strokeWidth={3} /></span>
+                  <div>
+                    <h4>Hình thức khám</h4>
+                    <p>Bạn có thể khám tại phòng khám hoặc trực tuyến</p>
+                  </div>
+                </header>
+                <ModePicker value={mode} onChange={setMode} />
+              </section>
+            </Card>
+          )}
           <Card className="summary-card" styles={{ body: { padding: 0 } }}>
             <div className="summary-head">
               <Typography.Text strong>Tóm tắt lịch hẹn</Typography.Text>

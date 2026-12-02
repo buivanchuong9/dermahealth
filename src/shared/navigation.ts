@@ -5,6 +5,8 @@ import type { Capability } from '../security/capabilities';
 export interface NavItem {
   key: string;
   label: string;
+  /** Nhãn ngắn cho thanh tab điện thoại. */
+  short?: string;
   icon: LucideIcon;
   capability?: Capability;
   permissions?: string[];

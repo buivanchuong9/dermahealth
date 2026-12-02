@@ -1,14 +1,11 @@
 import { AppStateProvider } from '../../state/AppStateContext';
-import AppShell from '../../layouts/AppShell';
-import { NavigationContext } from '../../shared/navigation';
-import { navigation } from './navigation';
+import PatientShell from './PatientShell';
 
+// Cổng bệnh nhân dùng khung giao diện riêng, không dùng AppShell của nhân viên.
 export default function Layout() {
   return (
-    <NavigationContext.Provider value={navigation}>
-      <AppStateProvider>
-        <AppShell />
-      </AppStateProvider>
-    </NavigationContext.Provider>
+    <AppStateProvider>
+      <PatientShell />
+    </AppStateProvider>
   );
 }

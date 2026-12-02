@@ -1,0 +1,72 @@
+.photo-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.photo-slot { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.photo-slot__title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.photo-slot__badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #eef1f4; color: #55636f; }
+.photo-slot__badge--required { background: #fde8e8; color: #b42318; }
+
+.photo-slot__drop {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 12px;
+  border: 2px dashed #b9d2ea;
+  border-radius: 10px;
+  background: #f6fafd;
+  color: #1e5e9e;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.photo-slot__drop:hover,
+.photo-slot__drop.is-over { border-color: #1e5e9e; background: #e8f2fb; }
+.photo-slot__drop.has-file { border-style: solid; }
+.photo-slot__drop:disabled { cursor: not-allowed; opacity: 0.6; }
+
+.photo-slot__circle {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 3px #e3eff9;
+}
+.photo-slot__circle img { width: 100%; height: 100%; object-fit: cover; }
+.photo-slot__action { font-size: 13px; font-weight: 600; }
+.photo-slot__hint { font-size: 12.5px; color: #5f6b7a; margin: 8px 0 0; }
+
+/* Khung căn chỉnh */
+.crop-view {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0f1824;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.crop-view:active { cursor: grabbing; }
+.crop-view img { position: absolute; max-width: none; height: auto; }
+/* Làm tối phần ngoài khung tròn */
+.crop-view__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid #5da9ea;
+  box-shadow: 0 0 0 200px rgba(7, 14, 28, 0.55);
+  pointer-events: none;
+}
+.crop-view__hint { text-align: center; font-size: 12.5px; color: #5f6b7a; margin: 10px 0 0; }

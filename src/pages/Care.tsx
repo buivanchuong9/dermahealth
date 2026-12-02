@@ -66,9 +66,13 @@ export default function Care() {
       const otherActivities = carePlanRepository.activities().getAll().filter((item) => item.carePlanId !== serverPlan.id);
       carePlanRepository.activities().replaceAll([...otherActivities, ...serverActivities]);
     };
-    refreshCarePlan().catch((err: unknown) => { showError(err); });
-    refreshAlerts().catch((err: unknown) => { showError(err); });
-    refreshRequests().catch((err: unknown) => { showError(err); });
+    // Ba yêu cầu tải cùng lúc nhưng chỉ báo lỗi một lần
+    let active = true;
+    void Promise.allSettled([refreshCarePlan(), refreshAlerts(), refreshRequests()]).then((results) => {
+      const failed = results.find((result) => result.status === 'rejected');
+      if (active && failed) showError(failed.reason);
+    });
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPatient?.id]);
 

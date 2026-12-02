@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ConfigProvider, App as AntApp, type ThemeConfig } from 'antd';
 import viVN from 'antd/locale/vi_VN';
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/600.css';
 import '../styles/main.scss';
 import { AppErrorBoundary } from '../layouts/AppErrorBoundary';
 import { FullPageLoadingFallback } from '../layouts/RouteFallback';
