@@ -28,6 +28,8 @@ export interface Membership {
 }
 
 export interface AuthUser {
+  /** True when the session has demo full access (GET /me). */
+  demoFullAccess?: boolean;
   id: string;
   displayName: string;
   email: string;

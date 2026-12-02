@@ -157,8 +157,18 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
 };
 
 /** True when `role` holds `capability` on `portal`. A role the portal does not serve holds nothing. */
-export function can(role: UserRole, capability: Capability, portal: Portal): boolean {
-  return roleBelongsToPortal(role, portal) && CAPABILITIES_BY_ROLE[role].includes(capability);
+export function can(
+  role: UserRole,
+  capability: Capability,
+  portal: Portal,
+  demoFullAccess = false,
+): boolean {
+  if (!roleBelongsToPortal(role, portal)) return false;
+  // Demo mode (reported by the server for one account): every staff capability, admin portal only.
+  if (demoFullAccess && portal === 'admin' && role === 'super_administrator') {
+    return STAFF_ROLES.some((staff) => CAPABILITIES_BY_ROLE[staff].includes(capability));
+  }
+  return CAPABILITIES_BY_ROLE[role].includes(capability);
 }
 
 /** Keeps only the roles the portal serves, so a mixed account is reduced to the

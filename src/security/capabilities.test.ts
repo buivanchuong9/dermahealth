@@ -84,3 +84,12 @@ test('the build flag only accepts known portals', () => {
     assert.equal(resolvePortal(bad), null, String(bad));
   }
 });
+
+test('demo full access widens only the super administrator on the admin portal', () => {
+  assert.equal(can('super_administrator', 'diagnosis.write', 'admin', true), true);
+  assert.equal(can('super_administrator', 'encounter.create', 'admin', true), true);
+  assert.equal(can('super_administrator', 'diagnosis.write', 'admin', false), false);
+  assert.equal(can('super_administrator', 'diagnosis.write', 'user', true), false);
+  assert.equal(can('nurse', 'screen.owner', 'admin', true), false);
+  assert.equal(can('patient', 'screen.owner', 'user', true), false);
+});

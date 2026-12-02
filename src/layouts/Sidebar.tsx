@@ -88,13 +88,13 @@ function iconEl(Icon: typeof Home) {
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const nav = useNavigate();
   const location = useLocation();
-  const { role } = useAppState();
+  const { role, currentUser } = useAppState();
   const permissionSnapshot = useRolePermissionSnapshot();
   const portal = requireBuildPortal();
   const visible = (i: NavItem) => {
     // Menu follows the ACTIVE role only (not every membership the account holds).
     // A group has no capability of its own: it shows when one of its children does.
-    if (i.capability && !can(role, i.capability, portal)) return false;
+    if (i.capability && !can(role, i.capability, portal, currentUser?.demoFullAccess)) return false;
     if (role === 'super_administrator') return true;
     if (!doctorModuleAllowed(role, i.permissions)) return false;
     const canEnforceModulePermission =

@@ -37,7 +37,7 @@ export function AccessDenied({ featureName, allowedRoles }: { featureName?: stri
 }
 
 export function RoleProtectedRoute({ capability, permissions = [], featureName, children }: { capability: Capability; permissions?: string[]; featureName: string; children: ReactNode }) {
-  const { role } = useAppState();
+  const { role, currentUser } = useAppState();
   const portal = requireBuildPortal();
   const permissionSnapshot = useRolePermissionSnapshot();
   // Authorization follows the ACTIVE role only. Holding another membership
@@ -48,7 +48,7 @@ export function RoleProtectedRoute({ capability, permissions = [], featureName, 
   // The capability map decides first. The server's module-permission matrix can then
   // narrow it further, but never widen it.
   const permitted =
-    can(role, capability, portal) &&
+    can(role, capability, portal, currentUser?.demoFullAccess) &&
     (role === 'super_administrator' ||
       !(canEnforceModulePermission && permissions.length > 0) ||
       hasEffectivePermission(permissionSnapshot.rows, [role], permissions)) &&

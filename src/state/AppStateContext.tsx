@@ -93,6 +93,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       me.displayName.trim() || me.email.split("@")[0]?.trim() || "Người dùng";
     setCurrentUser((previous) => ({
       id: me.id as UserId,
+      demoFullAccess: me.demoFullAccess,
       name: refreshedDisplayName,
       avatarUrl:
         me.avatarUrl ||
@@ -132,6 +133,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         me.displayName.trim() || me.email.split("@")[0]?.trim() || "Người dùng";
       const user: User = {
         id: me.id as UserId,
+        demoFullAccess: me.demoFullAccess,
         name: rawDisplayName,
         avatarUrl: me.avatarUrl || undefined,
         roles: roles,
