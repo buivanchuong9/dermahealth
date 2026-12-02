@@ -63,6 +63,17 @@ function storeActiveRole(userId: string, role: UserRole): void {
   }
 }
 
+/**
+ * Platform owners may "view as" a doctor to test that role's menu/pages. This
+ * only widens the UI role switcher; the backend still authorizes every API
+ * call with the account's real memberships.
+ */
+function withSwitchableRoles(roles: UserRole[]): UserRole[] {
+  return roles.includes("super_administrator") && !roles.includes("doctor")
+    ? [...roles, "doctor"]
+    : roles;
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const { notification } = AntApp.useApp();
   const navigate = useNavigate();
@@ -92,7 +103,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         me.avatarUrl ||
         (previous?.id === me.id ? previous.avatarUrl : undefined) ||
         undefined,
-      roles,
+      roles: withSwitchableRoles(roles),
       role:
         (previous?.id === me.id && previous.roles.includes(previous.role)
           ? previous.role
@@ -124,8 +135,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         id: me.id as UserId,
         name: rawDisplayName,
         avatarUrl: me.avatarUrl || undefined,
-        roles,
-        role: readStoredActiveRole(me.id, roles) ?? resolveOperationalRole(roles),
+        roles: withSwitchableRoles(roles),
+        role:
+          readStoredActiveRole(me.id, withSwitchableRoles(roles)) ??
+          resolveOperationalRole(roles),
       };
       setCurrentUser(user);
       const [
@@ -238,6 +251,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     window.addEventListener("focus", handleFocus);
     return () => window.removeEventListener("focus", handleFocus);
   }, [refreshIdentity]);
+
+  // Re-sync the role→permission matrix whenever the active role changes so
+  // grants/revocations made since login apply immediately, without a reload.
+  const activeRole = currentUser?.role;
+  const holdsOwnerRole = currentUser?.roles.includes("super_administrator");
+  useEffect(() => {
+    if (!activeRole || !holdsOwnerRole) return;
+    let active = true;
+    void listOwnerRolePermissions()
+      .then((rows) => {
+        if (active) replaceRolePermissions(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [activeRole, holdsOwnerRole]);
 
   useEffect(() => {
     if (!currentUser) return;

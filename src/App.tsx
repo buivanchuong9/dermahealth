@@ -21,17 +21,16 @@ const ALL_ROLES: UserRole[] = ['super_administrator', 'patient', 'doctor', 'nurs
 // Phân tách router cấp trang
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register')); // Đăng ký đã được tách riêng
-const Dashboard = lazy(() => import('./pages/Dashboard'));
+const DashboardEntry = lazy(() => import('./pages/DashboardEntry'));
+const DoctorPatients = lazy(() => import('./pages/DoctorPatients'));
 const Appointments = lazy(() => import('./pages/Appointments'));
 const AIAnalysis = lazy(() => import('./pages/AIAnalysis'));
 const DoctorReview = lazy(() => import('./pages/DoctorReview'));
 const Journey = lazy(() => import('./pages/Journey'));
 const Records = lazy(() => import('./pages/Records'));
 const Profile = lazy(() => import('./pages/Profile'));
-const Prescriptions = lazy(() => import('./pages/Prescriptions'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Care = lazy(() => import('./pages/Care'));
-const Reports = lazy(() => import('./pages/Reports'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const Support = lazy(() => import('./pages/Support'));
 const WorkflowInstancePage = lazy(() => import('./pages/workflows/WorkflowInstancePage'));
@@ -77,7 +76,8 @@ export default function App() {
                   }
                 >
                   <Route index element={<Navigate to="/app/dashboard" replace />} />
-                  <Route path="dashboard" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.dashboard.view']} featureName="Tổng quan"><Dashboard /></RoleProtectedRoute>} />
+                  <Route path="dashboard" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.dashboard.view']} featureName="Tổng quan"><DashboardEntry /></RoleProtectedRoute>} />
+                  <Route path="patients" element={<RoleProtectedRoute allowed={['doctor']} featureName="Danh sách bệnh nhân"><DoctorPatients /></RoleProtectedRoute>} />
                   <Route path="appointments" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'super_administrator']} permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
                   <Route path="appointments/:appointmentId" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'super_administrator']} permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
                   <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'doctor']} featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
@@ -87,10 +87,8 @@ export default function App() {
                   <Route path="records" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.records.access']} featureName="Bệnh án trọn đời"><Records /></RoleProtectedRoute>} />
                   <Route path="patients/:patientId/clinical-workspace" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.records.access']} featureName="Bàn làm việc lâm sàng"><PatientClinicalWorkspace /></RoleProtectedRoute>} />
                   <Route path="profile" element={<RoleProtectedRoute allowed={ALL_ROLES} featureName="Hồ sơ cá nhân"><Profile /></RoleProtectedRoute>} />
-                  <Route path="prescriptions" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.prescriptions.access']} featureName="Đơn thuốc"><Prescriptions /></RoleProtectedRoute>} />
                   <Route path="progress" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.progress.access']} featureName="Theo dõi tiến triển"><Progress /></RoleProtectedRoute>} />
                   <Route path="care" element={<RoleProtectedRoute allowed={['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator']} permissions={['module.care.access']} featureName="Chăm sóc sau khám"><Care /></RoleProtectedRoute>} />
-                  <Route path="reports" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.reports.access']} featureName="Báo cáo"><Reports /></RoleProtectedRoute>} />
                   <Route path="workflows/instances/:id" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình đang chạy"><WorkflowInstancePage /></RoleProtectedRoute>} />
                   <Route path="workflows/instances/:id/edit" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Điều hành quy trình"><WorkflowInstancePage /></RoleProtectedRoute>} />
                   <Route path="encounters/:encounterId/workflow" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình lượt khám"><EncounterWorkflow /></RoleProtectedRoute>} />
