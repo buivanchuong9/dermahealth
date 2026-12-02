@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, Checkbox, Image, Input, List, Progress, Select, Space, Spin, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Col, Image, Input, List, Progress, Row, Select, Space, Spin, Tag, Typography } from 'antd';
 import {
   analyzeOwnSkin,
   getOwnAnalysis,
@@ -10,7 +10,8 @@ import {
   type TriageLevel,
 } from '../api/selfSkinAnalysis';
 import { aiAssessmentService, SYMPTOM_OPTIONS, type SymptomKey } from '../domain/services/aiAssessmentService';
-import { ACCEPTED_IMAGE_TYPES, createSubmissionKeys, errorView, imageProblem, type ErrorView } from '../features/selfSkin/logic';
+import { PhotoSlot } from '../features/selfSkin/PhotoSlot';
+import { createSubmissionKeys, errorView, imageProblem, type ErrorView } from '../features/selfSkin/logic';
 import { useCan } from '../security/useCan';
 import { useAppState } from '../state/useAppState';
 
@@ -45,10 +46,10 @@ const TRIAGE: Record<TriageLevel, { label: string; color: string; advice: string
 const regionLabel = (value: string) => BODY_REGIONS.find((item) => item.value === value)?.label ?? value;
 
 type Slot = 'closeup' | 'overview' | 'alternate';
-const SLOTS: Array<{ slot: Slot; label: string }> = [
-  { slot: 'closeup', label: 'Ảnh cận cảnh (bắt buộc)' },
-  { slot: 'overview', label: 'Ảnh toàn cảnh (tùy chọn)' },
-  { slot: 'alternate', label: 'Góc chụp khác (tùy chọn)' },
+const SLOTS: Array<{ slot: Slot; title: string; hint: string; required?: boolean }> = [
+  { slot: 'closeup', title: 'Ảnh cận cảnh', hint: 'Cách da 10–15 cm, đủ sáng, vùng tổn thương nằm giữa.', required: true },
+  { slot: 'overview', title: 'Ảnh toàn cảnh', hint: 'Chụp xa hơn để thấy vị trí trên cơ thể.' },
+  { slot: 'alternate', title: 'Góc chụp khác', hint: 'Chụp nghiêng để thấy độ nổi, vảy hoặc mủ.' },
 ];
 
 /** Informational AI analysis for the signed-in account. Nothing is written to the clinical
@@ -193,14 +194,19 @@ export default function SelfSkinAnalysis() {
 
       <Card title="Gửi ảnh để phân tích">
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          {SLOTS.map(({ slot, label }) => (
-            <label key={slot} style={{ display: 'block' }}>
-              <Text strong style={{ display: 'block' }}>{label}</Text>
-              <input type="file" accept={ACCEPTED_IMAGE_TYPES.join(',')} disabled={busy} onChange={(event) => pickFile(slot, event.target.files?.[0])} />
-            </label>
-          ))}
-          <Select aria-label="Vùng cơ thể" placeholder="Vùng cơ thể được chụp" options={BODY_REGIONS} value={bodyRegion} onChange={setBodyRegion} disabled={busy} style={{ width: '100%' }} />
-          <Select aria-label="Thời gian xuất hiện" placeholder="Xuất hiện bao lâu (tùy chọn)" allowClear options={DURATIONS} value={durationDays} onChange={setDurationDays} disabled={busy} style={{ width: '100%' }} />
+          <div className="photo-slots">
+            {SLOTS.map(({ slot, ...info }) => (
+              <PhotoSlot key={slot} {...info} file={files[slot]} disabled={busy} onPick={(file) => pickFile(slot, file)} />
+            ))}
+          </div>
+          <Row gutter={[12, 12]}>
+            <Col xs={24} md={12}>
+              <Select aria-label="Vùng cơ thể" placeholder="Vùng cơ thể được chụp" options={BODY_REGIONS} value={bodyRegion} onChange={setBodyRegion} disabled={busy} style={{ width: '100%' }} />
+            </Col>
+            <Col xs={24} md={12}>
+              <Select aria-label="Thời gian xuất hiện" placeholder="Xuất hiện bao lâu (tùy chọn)" allowClear options={DURATIONS} value={durationDays} onChange={setDurationDays} disabled={busy} style={{ width: '100%' }} />
+            </Col>
+          </Row>
           <Checkbox.Group
             options={SYMPTOM_OPTIONS.map((item) => ({ label: item.label, value: item.key }))}
             value={symptoms}

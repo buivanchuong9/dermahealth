@@ -1,0 +1,160 @@
+/* Giao diện cổng bệnh nhân */
+.patient-shell {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+}
+
+.patient-shell button.patient-brand,
+.patient-nav button,
+.patient-tabs button,
+.patient-sheet button {
+  border: none;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.patient-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  text-align: left;
+  min-width: 0;
+}
+.patient-brand strong { display: block; font-size: 16px; color: #172033; line-height: 1.25; }
+.patient-brand small { display: block; font-size: 11.5px; color: #5f6b7a; }
+
+/* Logo, menu, cảnh báo nằm chung một hàng với chuông và tài khoản */
+.patient-bar { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; }
+.patient-brand { flex: 0 0 auto; }
+.patient-nav { flex: 1; display: flex; justify-content: center; min-width: 0; }
+.patient-nav__items { display: flex; gap: 2px; overflow-x: auto; min-width: 0; scrollbar-width: none; }
+.patient-bar__alert { flex: 0 0 auto; }
+.patient-nav__link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  height: 38px;
+  line-height: 1;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #475467;
+}
+.patient-nav__link:hover { background: #f0f6fc; }
+.patient-shell .patient-nav__link[aria-current='page'] { background: #e3eff9; color: #174a7c; }
+
+.patient-content__inner { max-width: 1240px; margin: 0 auto; }
+
+.patient-content .ant-card {
+  border-color: #e5e7eb;
+  box-shadow: 0 6px 20px rgba(16, 60, 102, 0.05);
+}
+
+.patient-tabs {
+  display: flex;
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.patient-tabs button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: #5f6b7a;
+}
+.patient-shell .patient-tabs button[aria-current='page'] { background: #e3eff9; color: #174a7c; font-weight: 600; }
+
+.patient-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.patient-sheet button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border-radius: 8px;
+  background: #f0f6fc;
+  color: #174a7c;
+}
+
+/* Thu gọn dần khi màn hình hẹp hơn */
+@media (max-width: 1599px) {
+  .patient-bar__alert-text { display: none; }
+}
+@media (max-width: 1439px) {
+  .patient-nav__link > svg:first-child:not(:last-child) { display: none; }
+  .patient-shell .patient-nav__link { padding: 0 10px; }
+}
+@media (min-width: 1200px) and (max-width: 1359px) {
+  .patient-brand > span:last-child { display: none; }
+}
+
+/* ── Trang chủ ── */
+.patient-home { display: flex; flex-direction: column; gap: 20px; }
+
+.patient-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.patient-head h1 { font-size: 24px; font-weight: 600; margin: 0 0 8px; color: #172033; }
+
+/* Cột trái: lịch hẹn + 4 chỉ số 2x2, cao bằng cột "Truy cập nhanh" */
+.patient-main { display: flex; flex-direction: column; gap: 16px; }
+.patient-stats {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 575px) {
+  .patient-stats { grid-template-columns: 1fr; }
+}
+.patient-stat {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 18px;
+}
+.patient-stat small { display: block; font-size: 12.5px; color: #5f6b7a; }
+.patient-stat b { display: block; font-size: 22px; font-weight: 600; color: #172033; margin: 4px 0; }
+
+.patient-links + .patient-links { margin-top: 14px; }
+.patient-links h3 { font-size: 12.5px; font-weight: 600; margin: 0 0 4px; color: #5f6b7a; }
+.patient-links button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border: none;
+  border-bottom: 1px solid #eef0f2;
+  background: transparent;
+  font: inherit;
+  color: #172033;
+  text-align: left;
+  cursor: pointer;
+}
+.patient-links button:hover { color: #1e5e9e; }
+
+/* Nền trắng, kể cả vùng nội dung và các trang tự đặt nền riêng */
+.patient-shell .patient-content,
+.patient-shell .profile-page-wrapper { background: #fff; }

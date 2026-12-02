@@ -10,8 +10,7 @@ import {
   Alert,
 } from "antd";
 import type { Dayjs } from "dayjs";
-import { motion, AnimatePresence } from "framer-motion";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { registerAccount, REGISTRATION_MESSAGES } from "../api/registration";
 import { ApiError } from "../api/http";
 import { AuthBackground } from "../components/auth/AuthBackground";
@@ -20,96 +19,16 @@ import { AuthCard } from "../components/auth/AuthCard";
 const { Title, Text } = Typography;
 
 
-/* ─── Easing ─────────────────────────────────────────── */
-const E_OUT = [0.22, 1, 0.36, 1] as const;
-
-/* ─── Variants ───────────────────────────────────────── */
-const stagger = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.12, delayChildren: 0.2 },
-  },
-};
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.48, ease: E_OUT } },
-};
-
-
-/* ─── Ripple ─────────────────────────────────────────── */
-function RippleButton({
-  children,
-  style,
-}: {
-  children: React.ReactNode;
-  style?: React.CSSProperties;
-}) {
-  const [ripples, setRipples] = useState<
-    { id: number; x: number; y: number }[]
-  >([]);
-  const ref = useRef<HTMLDivElement>(null);
-
-  const addRipple = (e: React.MouseEvent) => {
-    const rect = ref.current!.getBoundingClientRect();
-    const id = Date.now();
-    setRipples((r) => [
-      ...r,
-      { id, x: e.clientX - rect.left, y: e.clientY - rect.top },
-    ]);
-    setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 600);
-  };
-
-  return (
-    <div
-      ref={ref}
-      onClick={addRipple}
-      style={{
-        position: "relative",
-        overflow: "hidden",
-        borderRadius: 14,
-        ...style,
-      }}
-    >
-      {children}
-      <AnimatePresence>
-        {ripples.map((r) => (
-          <motion.span
-            key={r.id}
-            initial={{ scale: 0, opacity: 0.4 }}
-            animate={{ scale: 6, opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.58, ease: "easeOut" }}
-            style={{
-              position: "absolute",
-              left: r.x,
-              top: r.y,
-              width: 40,
-              height: 40,
-              borderRadius: "50%",
-              background: "rgba(255,255,255,0.55)",
-              transform: "translate(-50%,-50%)",
-              pointerEvents: "none",
-            }}
-          />
-        ))}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 /* ─── Social Button ──────────────────────────────────── */
 function SocialBtn({ label, icon }: { label: string; icon: React.ReactNode }) {
   return (
-    <motion.button
+    <button
+      type="button"
       className="auth-social"
-      whileHover={{ scale: 1.035, boxShadow: "0 6px 20px rgba(16,34,90,0.13)" }}
-      whileTap={{ scale: 0.96 }}
-      transition={{ duration: 0.18 }}
       style={{
         flex: 1,
         height: 50,
-        borderRadius: 14,
+        borderRadius: 8,
         background: "rgba(255,255,255,0.92)",
         border: "1.5px solid rgba(16,34,90,0.10)",
         display: "flex",
@@ -124,7 +43,7 @@ function SocialBtn({ label, icon }: { label: string; icon: React.ReactNode }) {
       }}
     >
       {icon} {label}
-    </motion.button>
+    </button>
   );
 }
 
@@ -140,24 +59,17 @@ function PasswordStrength({ value }: { value: string }) {
     <div style={{ marginTop: -8, marginBottom: 12 }}>
       <div style={{ display: "flex", gap: 5, marginBottom: 4 }}>
         {[1, 2, 3].map((i) => (
-          <motion.div
+          <div
             key={i}
-            animate={{
-              background: i <= strength ? colors[strength] : "rgba(0,0,0,0.08)",
-            }}
-            transition={{ duration: 0.3 }}
-            style={{ flex: 1, height: 3, borderRadius: 2 }}
+            style={{ flex: 1, height: 3, borderRadius: 2, background: i <= strength ? colors[strength] : "rgba(0,0,0,0.08)" }}
           />
         ))}
       </div>
-      <motion.span
-        key={strength}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
+      <span
         style={{ fontSize: 11, color: colors[strength], fontWeight: 600 }}
       >
         {labels[strength]}
-      </motion.span>
+      </span>
     </div>
   );
 }
@@ -217,20 +129,15 @@ export default function Register() {
       <AuthBackground />
       <AuthCard wide>
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.28, duration: 0.5, ease: E_OUT }}
+        <div
         >
           <div style={{ textAlign: "center", marginBottom: 24 }}>
             <Title
               level={3}
               style={{
                 marginBottom: 4,
-                background: "linear-gradient(135deg, #071e35, #1a5494)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                fontWeight: 800,
+                color: "#14263a",
+                fontWeight: 600,
               }}
             >
               Tạo tài khoản
@@ -239,23 +146,23 @@ export default function Register() {
               Bắt đầu hành trình chăm sóc làn da của bạn.
             </Text>
           </div>
-        </motion.div>
+        </div>
 
         {/* Form */}
         <Form<RegisterFormValues>
           layout="vertical"
           onFinish={handleRegister}
         >
-          <motion.div variants={stagger} initial="hidden" animate="visible">
+          <div>
             {error && (
-              <motion.div variants={fadeUp}>
+              <div>
                 <Alert
                   type="error"
                   message={error}
                   showIcon
                   style={{ marginBottom: 16, borderRadius: 12 }}
                 />
-              </motion.div>
+              </div>
             )}
 
             <div
@@ -265,7 +172,7 @@ export default function Register() {
                 columnGap: 16,
               }}
             >
-              <motion.div variants={fadeUp}>
+              <div>
                 <Form.Item
                   label="Họ và tên"
                   name="fullname"
@@ -277,7 +184,7 @@ export default function Register() {
                     size="large"
                     placeholder="Nguyễn Văn A"
                     style={{
-                      borderRadius: 13,
+                      borderRadius: 8,
                       padding: "11px 14px",
                       fontSize: 14,
                       background: "rgba(248,250,255,0.9)",
@@ -286,9 +193,9 @@ export default function Register() {
                     }}
                   />
                 </Form.Item>
-              </motion.div>
+              </div>
 
-              <motion.div variants={fadeUp}>
+              <div>
                 <Form.Item
                   label="Email"
                   name="email"
@@ -304,7 +211,7 @@ export default function Register() {
                     size="large"
                     placeholder="example@gmail.com"
                     style={{
-                      borderRadius: 13,
+                      borderRadius: 8,
                       padding: "11px 14px",
                       fontSize: 14,
                       background: "rgba(248,250,255,0.9)",
@@ -313,9 +220,9 @@ export default function Register() {
                     }}
                   />
                 </Form.Item>
-              </motion.div>
+              </div>
 
-              <motion.div variants={fadeUp}>
+              <div>
                 <Form.Item
                   label="Ngày sinh"
                   name="dob"
@@ -329,8 +236,8 @@ export default function Register() {
                     style={{ width: "100%" }}
                   />
                 </Form.Item>
-              </motion.div>
-              <motion.div variants={fadeUp}>
+              </div>
+              <div>
                 <Form.Item
                   label="Giới tính"
                   name="gender"
@@ -347,8 +254,8 @@ export default function Register() {
                     ]}
                   />
                 </Form.Item>
-              </motion.div>
-              <motion.div variants={fadeUp}>
+              </div>
+              <div>
                 <Form.Item
                   label="Số điện thoại"
                   name="phone"
@@ -361,8 +268,8 @@ export default function Register() {
                 >
                   <Input size="large" />
                 </Form.Item>
-              </motion.div>
-              <motion.div variants={fadeUp}>
+              </div>
+              <div>
                 <Form.Item
                   label="Mật khẩu"
                   name="password"
@@ -379,7 +286,7 @@ export default function Register() {
                     placeholder="Tối thiểu 12 ký tự"
                     onChange={(e) => setPassword(e.target.value)}
                     style={{
-                      borderRadius: 13,
+                      borderRadius: 8,
                       padding: "11px 14px",
                       fontSize: 14,
                       background: "rgba(248,250,255,0.9)",
@@ -389,18 +296,12 @@ export default function Register() {
                   />
                 </Form.Item>
                 <PasswordStrength value={password} />
-              </motion.div>
+              </div>
             </div>
 
             {/* Submit with ripple */}
-            <motion.div variants={fadeUp}>
-              <RippleButton>
-                <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  <Button
+            <div>
+              <Button
                     type="primary"
                     htmlType="submit"
                     block
@@ -408,30 +309,23 @@ export default function Register() {
                     loading={loading}
                     style={{
                       height: 52,
-                      borderRadius: 14,
-                      fontWeight: 700,
+                      borderRadius: 8,
+                      fontWeight: 600,
                       letterSpacing: "0.02em",
-                      background:
-                        "linear-gradient(135deg, #174d8a 0%, #071e35 100%)",
+                      background: "#174d8a",
                       border: "none",
-                      boxShadow: "0 4px 18px rgba(7,30,53,0.32)",
                       fontSize: 15,
                       marginTop: 4,
                     }}
                   >
                     Đăng ký tài khoản
                   </Button>
-                </motion.div>
-              </RippleButton>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </Form>
 
         {/* Divider */}
-        <motion.div
-          initial={{ opacity: 0, scaleX: 0 }}
-          animate={{ opacity: 1, scaleX: 1 }}
-          transition={{ duration: 0.5, ease: E_OUT, delay: 0.62 }}
+        <div
           style={{ transformOrigin: "center" }}
         >
           <Divider
@@ -440,13 +334,10 @@ export default function Register() {
           >
             Hoặc đăng ký bằng
           </Divider>
-        </motion.div>
+        </div>
 
         {/* Social buttons — scale only, no y-lift */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.68, duration: 0.45, ease: E_OUT }}
+        <div
           style={{ display: "flex", gap: 10 }}
         >
           <SocialBtn
@@ -482,13 +373,10 @@ export default function Register() {
               />
             }
           />
-        </motion.div>
+        </div>
 
         {/* Login link */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.82, duration: 0.4 }}
+        <div
         >
           <Text
             style={{
@@ -500,19 +388,18 @@ export default function Register() {
             }}
           >
             Đã có tài khoản?{" "}
-            <motion.a
+            <a
               href="/login"
-              style={{ color: "#1a5494", fontWeight: 700 }}
-              whileHover={{ color: "#5da9ea" }}
+              style={{ color: "#1a5494", fontWeight: 600 }}
               onClick={(e) => {
                 e.preventDefault();
                 nav("/login", { state: { authSwitch: true } });
               }}
             >
               Đăng nhập →
-            </motion.a>
+            </a>
           </Text>
-        </motion.div>
+        </div>
       </AuthCard>
     </div>
   );
