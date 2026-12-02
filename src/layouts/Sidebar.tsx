@@ -2,7 +2,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Layout, Menu, Typography, Button, Divider, type MenuProps } from 'antd';
 import {
   Home, User, Cpu, Activity, TrendingUp, Heart, Calendar,
-  BarChart2, Settings, MessageCircle, TriangleAlert, MapPinned,
+  Settings, MessageCircle, TriangleAlert, MapPinned,
   Stethoscope, ListChecks, Workflow,
   MonitorPlay, KeyRound, UserPlus, Clock,
 } from 'lucide-react';
@@ -42,7 +42,6 @@ const NAV_MAIN: NavItem[] = [
       { key: '/app/records', label: 'Bệnh án trọn đời', icon: Activity, roles: ['patient'], permissions: ['module.records.access'] },
       { key: '/app/progress', label: 'Theo dõi tiến triển', icon: TrendingUp, roles: ['patient'], permissions: ['module.progress.access'] },
       { key: '/app/care', label: 'Chăm sóc sau khám', icon: Heart, roles: ['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator'], permissions: ['module.care.access'] },
-      { key: '/app/prescriptions', label: 'Đơn thuốc', icon: BarChart2, roles: ['patient'], permissions: ['module.prescriptions.access'] },
     ],
   },
   {

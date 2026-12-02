@@ -29,7 +29,6 @@ const DoctorReview = lazy(() => import('./pages/DoctorReview'));
 const Journey = lazy(() => import('./pages/Journey'));
 const Records = lazy(() => import('./pages/Records'));
 const Profile = lazy(() => import('./pages/Profile'));
-const Prescriptions = lazy(() => import('./pages/Prescriptions'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Care = lazy(() => import('./pages/Care'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -88,7 +87,6 @@ export default function App() {
                   <Route path="records" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.records.access']} featureName="Bệnh án trọn đời"><Records /></RoleProtectedRoute>} />
                   <Route path="patients/:patientId/clinical-workspace" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.records.access']} featureName="Bàn làm việc lâm sàng"><PatientClinicalWorkspace /></RoleProtectedRoute>} />
                   <Route path="profile" element={<RoleProtectedRoute allowed={ALL_ROLES} featureName="Hồ sơ cá nhân"><Profile /></RoleProtectedRoute>} />
-                  <Route path="prescriptions" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.prescriptions.access']} featureName="Đơn thuốc"><Prescriptions /></RoleProtectedRoute>} />
                   <Route path="progress" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.progress.access']} featureName="Theo dõi tiến triển"><Progress /></RoleProtectedRoute>} />
                   <Route path="care" element={<RoleProtectedRoute allowed={['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator']} permissions={['module.care.access']} featureName="Chăm sóc sau khám"><Care /></RoleProtectedRoute>} />
                   <Route path="workflows/instances/:id" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình đang chạy"><WorkflowInstancePage /></RoleProtectedRoute>} />

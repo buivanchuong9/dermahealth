@@ -16,6 +16,7 @@ import {
 import { useAppState } from '../state/useAppState';
 import { ProfessionalEmpty } from '../components/feedback/ProfessionalEmpty';
 import { ClinicalSummaryBar } from '../components/medical-record/ClinicalSummaryBar';
+import { MedicationHistory } from '../components/medical-record/MedicationHistory';
 
 const DermaTimeline = lazy(() =>
   import('../components/medical-record/DermaTimeline').then((module) => ({
@@ -196,6 +197,13 @@ export default function PatientClinicalWorkspace() {
         <div style={{ marginBottom: 16 }}>
           <ClinicalSummaryBar patientId={effectivePatientId} />
         </div>
+      )}
+      {role === 'doctor' && effectivePatientId && (
+        <Collapse
+          style={{ marginBottom: 16 }}
+          defaultActiveKey={['meds']}
+          items={[{ key: 'meds', label: 'Thuốc bệnh nhân đã dùng (tham khảo trước khi kê đơn)', children: <MedicationHistory patientId={effectivePatientId} readOnly /> }]}
+        />
       )}
       {/* Header Action Bar */}
       <div className="emr-header-toolbar" style={{ marginBottom: 16 }}>

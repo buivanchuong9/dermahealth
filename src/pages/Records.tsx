@@ -54,6 +54,7 @@ import type { EncounterId } from '../domain/core/ids';
 import { FriendlyErrorInline } from '../components/feedback/FriendlyError';
 import { ProfessionalEmpty } from '../components/feedback/ProfessionalEmpty';
 import { LifetimeMedicalRecord } from '../components/medical-record/LifetimeMedicalRecord';
+import { MedicationHistory } from '../components/medical-record/MedicationHistory';
 import { getWorkflowInstanceForEncounter, listWorkflowInstances } from '../api/workflowInstance';
 import { listWorkflowTemplates, listWorkflowTemplateVersions } from '../api/workflowTemplate';
 import {
@@ -1409,9 +1410,9 @@ function TreatmentPlanKanban() {
 export default function Records() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { currentPatient } = useAppState();
+  const { currentPatient, role } = useAppState();
   const requestedTab = searchParams.get('tab');
-  const activeTab = ['lifetime', 'plan', 'emr'].includes(requestedTab ?? '')
+  const activeTab = ['lifetime', 'medications', 'plan', 'emr'].includes(requestedTab ?? '')
     ? requestedTab!
     : 'lifetime';
   const changeTab = (key: string) => {
@@ -1450,6 +1451,7 @@ export default function Records() {
         onChange={changeTab}
         items={[
           { key: 'lifetime', label: 'Bệnh án trọn đời', children: <LifetimeMedicalRecord /> },
+          { key: 'medications', label: 'Đơn thuốc & nhắc thuốc', children: <MedicationHistory patientId={currentPatient.id} readOnly={role !== 'patient'} /> },
           { key: 'plan', label: 'Kế hoạch điều trị', children: <TreatmentPlanKanban /> },
           { key: 'emr', label: 'Chi tiết lượt khám', children: <EMRWorkspace /> },
         ]}

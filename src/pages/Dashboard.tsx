@@ -776,7 +776,7 @@ export default function Dashboard() {
               valueStyle={{ fontSize: 26, fontWeight: 700, color: "#101828" }}
             />
             <Text
-              onClick={() => navigate("/app/prescriptions")}
+              onClick={() => navigate("/app/records?tab=medications")}
               style={{ fontSize: 12, color: "#0284c7", cursor: "pointer", marginTop: 8, display: "block" }}
             >
               Chi tiết đơn thuốc →
@@ -894,7 +894,7 @@ export default function Dashboard() {
         <Col xs={12} sm={6}>
           <Card
             hoverable
-            onClick={() => navigate("/app/prescriptions")}
+            onClick={() => navigate("/app/records?tab=medications")}
             style={{ borderRadius: 10, borderColor: "#eaecf0", textAlign: "center" }}
             styles={{ body: { padding: "16px 12px" } }}
           >
