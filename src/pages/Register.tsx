@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRef, useState } from "react";
 import { registerAccount, REGISTRATION_MESSAGES } from "../api/registration";
 import { ApiError } from "../api/http";
+import { AuthBackground } from "../components/auth/AuthBackground";
 import { AuthCard } from "../components/auth/AuthCard";
 
 const { Title, Text } = Typography;
@@ -101,6 +102,7 @@ function RippleButton({
 function SocialBtn({ label, icon }: { label: string; icon: React.ReactNode }) {
   return (
     <motion.button
+      className="auth-social"
       whileHover={{ scale: 1.035, boxShadow: "0 6px 20px rgba(16,34,90,0.13)" }}
       whileTap={{ scale: 0.96 }}
       transition={{ duration: 0.18 }}
@@ -210,9 +212,9 @@ export default function Register() {
         overflowX: "hidden",
         overflowY: "auto",
         fontFamily: "var(--font-system)",
-        background: 'url("/Anh%20LOGIN.png") center / cover no-repeat',
       }}
     >
+      <AuthBackground />
       <AuthCard wide>
         {/* Header */}
         <motion.div

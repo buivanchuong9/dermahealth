@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
+import "./authGlass.css";
 
 const E_OUT = [0.22, 1, 0.36, 1] as const;
 const NARROW = 420;
@@ -13,11 +14,9 @@ const WIDE = 760;
  */
 export function AuthCard({
   wide = false,
-  isDark = false,
   children,
 }: {
   wide?: boolean;
-  isDark?: boolean;
   children: ReactNode;
 }) {
   const state = useLocation().state as { authSwitch?: boolean } | null;
@@ -42,20 +41,10 @@ export function AuthCard({
       }}
     >
       <div
+        className="auth-glass"
         style={{
           padding: "32px clamp(20px, 6vw, 36px) 28px",
           overflow: "hidden",
-          background: isDark
-            ? "rgba(22,33,54,0.65)"
-            : "rgba(255,255,255,0.65)",
-          backdropFilter: "blur(10px)",
-          WebkitBackdropFilter: "blur(10px)",
-          borderRadius: 24,
-          border: isDark
-            ? "1px solid rgba(147,180,225,0.2)"
-            : "1px solid rgba(255,255,255,0.7)",
-          boxShadow: "0 16px 48px rgba(7,30,53,0.22)",
-          transition: "background 0.7s ease, border-color 0.7s ease",
         }}
       >
         <motion.div
