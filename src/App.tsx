@@ -21,7 +21,7 @@ const Register = lazy(() => import('./pages/Register')); // Đăng ký đã đư
 const DashboardEntry = lazy(() => import('./pages/DashboardEntry'));
 const DoctorPatients = lazy(() => import('./pages/DoctorPatients'));
 const Appointments = lazy(() => import('./pages/Appointments'));
-const AIAnalysis = lazy(() => import('./pages/AIAnalysis'));
+const SelfSkinAnalysis = lazy(() => import('./pages/SelfSkinAnalysis'));
 const DoctorReview = lazy(() => import('./pages/DoctorReview'));
 const Journey = lazy(() => import('./pages/Journey'));
 const Records = lazy(() => import('./pages/Records'));
@@ -87,7 +87,7 @@ export default function App() {
                   <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
                   <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
                   <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute capability="screen.consultation" featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
-                  <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><AIAnalysis /></RoleProtectedRoute>} />
+                  <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" featureName="Phân tích AI"><SelfSkinAnalysis /></RoleProtectedRoute>} />
                   <Route path="doctor-review" element={<RoleProtectedRoute capability="screen.doctor-review" permissions={['module.doctor_review.access']} featureName="Xem xét và chẩn đoán"><DoctorReview /></RoleProtectedRoute>} />
                   <Route path="journey" element={<RoleProtectedRoute capability="screen.journey" permissions={['module.journey.access']} featureName="Tiến trình khám bệnh"><Journey /></RoleProtectedRoute>} />
                   <Route path="records" element={<RoleProtectedRoute capability="screen.records" permissions={['module.records.access']} featureName="Bệnh án trọn đời"><Records /></RoleProtectedRoute>} />

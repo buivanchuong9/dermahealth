@@ -31,6 +31,13 @@ test('the user portal exposes patient screens only; the admin portal staff scree
   assert.equal(can('doctor', 'screen.doctor-review', 'admin'), true);
 });
 
+test('every role may use the self-service skin analysis on its own portal', () => {
+  for (const role of Object.keys(CAPABILITIES_BY_ROLE) as Array<keyof typeof CAPABILITIES_BY_ROLE>) {
+    const portal = roleBelongsToPortal(role, 'user') ? 'user' : 'admin';
+    assert.equal(can(role, 'screen.ai-analysis', portal), true, role);
+  }
+});
+
 test('a role granted nothing in the map is denied', () => {
   assert.equal(can('system_administrator', 'screen.patients', 'admin'), false);
   assert.equal(can('nurse', 'screen.owner', 'admin'), false);

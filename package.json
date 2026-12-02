@@ -11,7 +11,7 @@
     "build:user": "tsc -b && vite build --mode user --outDir dist-user",
     "build:admin": "tsc -b && vite build --mode admin --outDir dist-admin",
     "lint": "eslint .",
-    "test": "node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts",
+    "test": "node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts src/features/selfSkin/logic.test.ts",
     "security:storage-check": "node scripts/verify-sensitive-storage.mjs",
     "preview": "vite preview"
   },

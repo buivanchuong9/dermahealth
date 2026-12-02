@@ -70,6 +70,8 @@ const EVERYONE: readonly Capability[] = [
   'screen.dashboard',
   'screen.journey',
   'screen.records',
+  // Self-service AI analysis of one's own skin: open to every role on both portals.
+  'screen.ai-analysis',
   'screen.profile',
   'screen.settings',
   'screen.support',
@@ -83,7 +85,6 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     ...EVERYONE,
     'screen.appointments',
     'screen.consultation',
-    'screen.ai-analysis',
     'screen.progress',
     'screen.care',
     'appointment.book',
