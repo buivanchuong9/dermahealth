@@ -19,6 +19,7 @@ export function forgotPassword(payload: ForgotPasswordRequest): Promise<{ accept
   });
 }
 
+/** Ends every session of the account on THIS portal only; the other portal's sessions stay signed in. */
 export async function logoutAllSessions(payload: LogoutAllRequest): Promise<void> {
   await http.delete<void>('/api/v1/auth/sessions', payload);
   clearAccessToken();
@@ -40,4 +41,14 @@ export async function refreshSession(): Promise<AuthSession> {
   );
   setAccessToken(session.accessToken, session.accessTokenExpiresAt);
   return session;
+}
+
+/** Sets the first password of an invited staff account. */
+export function activateInvitation(payload: { token: string; password: string }): Promise<void> {
+  return http.post<void>('/api/v1/auth/invitations/activation', payload, { auth: false });
+}
+
+/** Completes a password reset. The server ends the account's sessions on every portal. */
+export function resetPassword(payload: { token: string; newPassword: string }): Promise<void> {
+  return http.post<void>('/api/v1/auth/reset-password', payload, { auth: false });
 }
