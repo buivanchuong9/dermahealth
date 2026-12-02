@@ -1,181 +1,186 @@
-name: CI/CD Deploy CRM
+
+name: DermaHealth Frontend CI/CD
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dermahealth-frontend-production
+  cancel-in-progress: false
 
 env:
-  NODE_VERSION: '20'
-  BUILD_OUTPUT_DIR: 'dist'
-  NGINX_ROOT: '/home/phonglv/FE_Y_TE/crm/build'
-  BACKUP_DIR: '/home/phonglv/FE_Y_TE/crm/backup'
-  INCOMING_DIR: '/tmp/crm-incoming'
+  NODE_VERSION: '22'
 
 jobs:
   ci:
-    name: 🔍 CI — Build & Test
+    name: CI - Build and Security Check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
     steps:
-      - name: 📥 Checkout
+      - name: Checkout source code
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          persist-credentials: false
 
-      - name: ⚙️ Setup Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
+          cache: npm
 
-      - name: 📦 Install dependencies
-        run: npm install --legacy-peer-deps
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
 
-      - name: 🏗️ Build
+      - name: Build production
         run: npm run build
         env:
           NODE_ENV: production
+          VITE_API_BASE_URL: https://dermahealth.fitdnu.id.vn
 
-      - name: 🔐 Verify sensitive browser storage
+      - name: Verify sensitive browser storage
         run: npm run security:storage-check
 
-      - name: ✅ Verify build output
+      - name: Verify build output
         run: |
-          if [ ! -f "${{ env.BUILD_OUTPUT_DIR }}/index.html" ]; then
-            echo "❌ Build failed: index.html not found in ${{ env.BUILD_OUTPUT_DIR }}/"
-            exit 1
-          fi
-          echo "✅ $(find ${{ env.BUILD_OUTPUT_DIR }} -type f | wc -l) files built"
+          set -euo pipefail
+          test -s dist/index.html
+          echo "Build verified successfully"
 
-      - name: 📤 Upload Artifact
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: crm-build
-          path: ${{ env.BUILD_OUTPUT_DIR }}
-          retention-days: 1
+          name: dermahealth-frontend
+          path: dist/
+          retention-days: 3
           if-no-files-found: error
 
   deploy:
-    name: 🚀 Deploy to VPS
-    runs-on: ubuntu-latest
+    name: CD - Deploy User and Admin
     needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, dermahealth-fe]
+    timeout-minutes: 10
+
     steps:
-      - name: 📥 Download Artifact
+      - name: Download build artifact
         uses: actions/download-artifact@v4
         with:
-          name: crm-build
-          path: ./${{ env.BUILD_OUTPUT_DIR }}
+          name: dermahealth-frontend
+          path: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: 📤 SCP Copy
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SERVER_PORT }}
-          source: "./${{ env.BUILD_OUTPUT_DIR }}/*"
-          target: "${{ env.INCOMING_DIR }}"
-          strip_components: 1
+      - name: Deploy frontend
+        shell: bash
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
 
-      - name: 🔄 Sync & Reload
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SERVER_PORT }}
-          script: |
-            set -euo pipefail
-            
-            # Khai báo lại đường dẫn
-            NGINX_ROOT="${{ env.NGINX_ROOT }}"
-            BACKUP_DIR="${{ env.BACKUP_DIR }}"
-            INCOMING="${{ env.INCOMING_DIR }}"
+          BASE="/workspace/dermahealth/releases/frontend"
+          CURRENT="$BASE/current"
+          ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          RELEASE="$BASE/release-$ID"
+          NEXT="$BASE/.next-$ID"
 
-            # 1. Kiểm tra file
-            if [ ! -f "$INCOMING/index.html" ]; then
-              echo "❌ ERROR: index.html not found in $INCOMING"
-              rm -rf "$INCOMING"
-              exit 1
+          mkdir -p "$BASE"
+
+          exec 9>"$BASE/.deploy.lock"
+          flock -w 60 9
+
+          test -s "$ARTIFACT_DIR/index.html"
+          test -L "$CURRENT"
+
+          PREVIOUS="$(readlink -f "$CURRENT")"
+          test -s "$PREVIOUS/index.html"
+
+          echo "Previous release: $PREVIOUS"
+          echo "New release: $RELEASE"
+
+          mkdir "$RELEASE"
+          cp -a "$ARTIFACT_DIR/." "$RELEASE/"
+
+          test -s "$RELEASE/index.html"
+
+          SWITCHED=0
+
+          rollback() {
+            if [ "$SWITCHED" -eq 1 ]; then
+              echo "Deployment failed. Rolling back..."
+              ln -s "$PREVIOUS" "$BASE/.rollback-$ID"
+              mv -Tf "$BASE/.rollback-$ID" "$CURRENT"
+              echo "Rollback completed"
             fi
+          }
 
-            # 2. Backup
-            mkdir -p "$BACKUP_DIR"
-            if [ -d "$NGINX_ROOT" ] && [ "$(ls -A $NGINX_ROOT 2>/dev/null)" ]; then
-              cp -r "$NGINX_ROOT" "$BACKUP_DIR/backup-$(date +%Y%m%d-%H%M%S)"
-              ls -dt $BACKUP_DIR/backup-* 2>/dev/null | tail -n +6 | xargs rm -rf 2>/dev/null || true
-            fi
+          trap rollback ERR
+          trap 'rollback; exit 130' INT
+          trap 'rollback; exit 143' TERM
 
-            # 3. Sync
-            mkdir -p "$NGINX_ROOT"
-            rsync -av --delete "$INCOMING/" "$NGINX_ROOT/"
+          ln -s "$RELEASE" "$NEXT"
+          mv -Tf "$NEXT" "$CURRENT"
+          SWITCHED=1
 
-            # 4. Permissions
-            find "$NGINX_ROOT" -type f -exec chmod 644 {} \;
-            find "$NGINX_ROOT" -type d -exec chmod 755 {} \;
+          for HOST in \
+            dermahealth.fitdnu.id.vn \
+            admin.dermahealth.fitdnu.id.vn
+          do
+            echo "Checking $HOST"
 
-            # 5. Reload Nginx
-            sudo nginx -t && sudo nginx -s reload
+            RESPONSE="$(mktemp)"
 
-            # 6. Dọn dẹp
-            rm -rf "$INCOMING"
-            echo "✅ Deploy thành công lúc $(date)"
+            curl -fsS \
+              --max-time 10 \
+              -H "Host: $HOST" \
+              http://127.0.0.1:8080/ \
+              -o "$RESPONSE"
 
-      - name: 🛡️ Verify public security posture
+            cmp "$RESPONSE" "$RELEASE/index.html"
+            rm -f "$RESPONSE"
+
+            for URL_PATH in /.env /.git/HEAD; do
+              STATUS="$(curl -sS \
+                --max-time 10 \
+                -H "Host: $HOST" \
+                -o /dev/null \
+                -w '%{http_code}' \
+                "http://127.0.0.1:8080$URL_PATH")"
+
+              test "$STATUS" = "404" || test "$STATUS" = "403"
+            done
+
+            echo "PASS: $HOST"
+          done
+
+          SWITCHED=0
+          trap - ERR INT TERM
+
+          echo "Deployment successful"
+          echo "User: https://dermahealth.fitdnu.id.vn"
+          echo "Admin: https://admin.dermahealth.fitdnu.id.vn"
+
+      - name: Verify public domains
         shell: bash
         run: |
           set -euo pipefail
 
-          BASE_URL="https://dermahealth.fitdnu.id.vn"
-          MAX_RETRIES=3
-          RETRY_INTERVAL=3
+          for HOST in \
+            dermahealth.fitdnu.id.vn \
+            admin.dermahealth.fitdnu.id.vn
+          do
+            curl -fsS \
+              --retry 3 \
+              --max-time 15 \
+              "https://$HOST/" \
+              -o /dev/null
 
-          echo "⏳ Checking public security posture for $BASE_URL..."
-
-          for i in $(seq 1 $MAX_RETRIES); do
-            echo "🔍 Security check attempt $i/$MAX_RETRIES..."
-            FAILURES=0
-
-            # 1. Smart Check for Sensitive File Leak vs SPA HTML Fallback
-            for path in /.env /.git/HEAD; do
-              RESPONSE_FILE="$(mktemp)"
-              STATUS=$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" "$BASE_URL$path" || echo "000")
-
-              if [ "$STATUS" = "200" ]; then
-                # If 200 OK, check if it's SPA HTML fallback or actual raw secret leak
-                if grep -Eiq '<!doctype html|<html' "$RESPONSE_FILE"; then
-                  echo "ℹ️ Path $path returned status 200 (SPA HTML fallback, not a raw secret leak)."
-                else
-                  echo "❌ CRITICAL: Sensitive path $path is exposing raw secret content with status 200!"
-                  FAILURES=$((FAILURES + 1))
-                fi
-              else
-                echo "✅ Path $path safely returned status $STATUS."
-              fi
-              rm -f "$RESPONSE_FILE"
-            done
-
-            # 2. Check Security Headers (Case-insensitive format)
-            HTTPS_HEADERS="$(mktemp)"
-            curl -sS -o /dev/null -D "$HTTPS_HEADERS" "$BASE_URL/login" || true
-
-            for header in strict-transport-security content-security-policy x-frame-options x-content-type-options referrer-policy; do
-              if ! grep -Eiq "^${header}:" "$HTTPS_HEADERS"; then
-                echo "⚠️ Warning: Missing header '$header' on server response."
-              fi
-            done
-            rm -f "$HTTPS_HEADERS"
-
-            if [ $FAILURES -eq 0 ]; then
-              echo "✅ Security posture verification passed successfully!"
-              exit 0
-            fi
-
-            echo "⚠️ Attempt $i failed with $FAILURES critical issues. Retrying in ${RETRY_INTERVAL}s..."
-            sleep $RETRY_INTERVAL
+            echo "HTTPS PASS: $HOST"
           done
-
-          echo "❌ Security posture check failed due to raw secret exposure."
-          exit 1
-
-
-
