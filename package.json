@@ -4,16 +4,19 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --mode user",
+    "dev": "node -e \"console.error('Pick a portal: npm run dev:user or npm run dev:admin'); process.exit(1)\"",
     "dev:user": "vite --mode user --port 5173",
     "dev:admin": "vite --mode admin --port 5174",
-    "build": "tsc -b && vite build --mode user",
-    "build:user": "tsc -b && vite build --mode user --outDir dist-user",
-    "build:admin": "tsc -b && vite build --mode admin --outDir dist-admin",
+    "build": "npm run build:all",
+    "build:all": "npm run build:user && npm run build:admin",
+    "build:user": "npm run check:boundaries && tsc -b && vite build --mode user",
+    "build:admin": "npm run check:boundaries && tsc -b && vite build --mode admin",
+    "check:boundaries": "node scripts/check-portal-boundaries.mjs",
     "lint": "eslint .",
-    "test": "node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts src/features/selfSkin/logic.test.ts",
+    "test": "npm run check:boundaries && node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts src/features/selfSkin/logic.test.ts scripts/portal-scripts.test.mjs",
     "security:storage-check": "node scripts/verify-sensitive-storage.mjs",
-    "preview": "vite preview"
+    "preview:user": "vite preview --mode user",
+    "preview:admin": "vite preview --mode admin"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
