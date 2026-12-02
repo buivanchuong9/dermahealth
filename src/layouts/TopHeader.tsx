@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { App, Layout, Input, Badge, Avatar, Popover, Button, Typography, Tag, Empty, Divider, Grid, Select, Spin } from 'antd';
 import { Search, Bell, Settings, CheckCheck, Menu as MenuIcon, ChevronDown, UserRound, LogOut } from 'lucide-react';
@@ -19,7 +19,7 @@ const { Text } = Typography;
 const STATUS_LABEL: Record<string, string> = { queued: 'Đang xếp hàng', sent: 'Đã gửi', delivered: 'Đã gửi thành công', failed: 'Gửi thất bại', retrying: 'Đang thử lại' };
 const STATUS_COLOR: Record<string, string> = { queued: 'default', sent: 'processing', delivered: 'success', failed: 'error', retrying: 'warning' };
 
-export default function TopHeader({ onOpenMobileNav }: { onOpenMobileNav?: () => void }) {
+export default function TopHeader({ onOpenMobileNav, start }: { onOpenMobileNav?: () => void; start?: ReactNode }) {
   const { message } = App.useApp();
   const navigate = useNavigate();
   const { currentUser, setActiveRole, resetSession } = useAppState();
@@ -208,7 +208,8 @@ export default function TopHeader({ onOpenMobileNav }: { onOpenMobileNav?: () =>
         {onOpenMobileNav && (
           <Button shape="circle" icon={<MenuIcon size={17} />} onClick={onOpenMobileNav} aria-label="Mở menu điều hướng" />
         )}
-        {!isNarrow && (
+        {start}
+        {!start && !isNarrow && (
           <Input
             prefix={<Search size={15} color="var(--text-muted)" />}
             placeholder="Tìm lịch hẹn, đơn thuốc, bệnh nhân..."

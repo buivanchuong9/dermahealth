@@ -10,8 +10,7 @@ import {
   Modal,
 } from "antd";
 import { ArrowRight } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { forgotPassword, login } from "../api/auth";
 import { loginErrorMessage } from "../api/apiErrors";
 import { ApiError } from "../api/http";
@@ -30,87 +29,6 @@ interface ForgotPasswordFormValues {
   email: string;
 }
 
-/* ─── Easing ─────────────────────────────────────────── */
-const E_OUT = [0.22, 1, 0.36, 1] as const;
-
-/* ─── Variants ───────────────────────────────────────── */
-const stagger = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1, delayChildren: 0.2 },
-  },
-};
-const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: E_OUT } },
-};
-
-/* ─── Ripple on click ────────────────────────────────── */
-function RippleButton({
-  onClick,
-  children,
-  style,
-}: {
-  onClick?: () => void;
-  children: React.ReactNode;
-  style?: React.CSSProperties;
-}) {
-  const [ripples, setRipples] = useState<
-    { id: number; x: number; y: number }[]
-  >([]);
-  const ref = useRef<HTMLDivElement>(null);
-
-  const addRipple = (e: React.MouseEvent) => {
-    const rect = ref.current!.getBoundingClientRect();
-    const id = Date.now();
-    setRipples((r) => [
-      ...r,
-      { id, x: e.clientX - rect.left, y: e.clientY - rect.top },
-    ]);
-    setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 600);
-    onClick?.();
-  };
-
-  return (
-    <div
-      ref={ref}
-      onClick={addRipple}
-      style={{
-        position: "relative",
-        overflow: "hidden",
-        borderRadius: 16,
-        cursor: "pointer",
-        ...style,
-      }}
-    >
-      {children}
-      <AnimatePresence>
-        {ripples.map((r) => (
-          <motion.span
-            key={r.id}
-            initial={{ scale: 0, opacity: 0.4 }}
-            animate={{ scale: 6, opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.58, ease: "easeOut" }}
-            style={{
-              position: "absolute",
-              left: r.x,
-              top: r.y,
-              width: 40,
-              height: 40,
-              borderRadius: "50%",
-              background: "rgba(255,255,255,0.55)",
-              transform: "translate(-50%,-50%)",
-              pointerEvents: "none",
-            }}
-          />
-        ))}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 /* ─── Social Button (no y-lift, just shadow + scale) ─── */
 function SocialBtn({
   label,
@@ -120,15 +38,13 @@ function SocialBtn({
   icon: React.ReactNode;
 }) {
   return (
-    <motion.button
+    <button
+      type="button"
       className="auth-social"
-      whileHover={{ scale: 1.035, boxShadow: "0 6px 22px rgba(16,34,90,0.13)" }}
-      whileTap={{ scale: 0.96 }}
-      transition={{ duration: 0.18 }}
       style={{
         flex: 1,
         height: 50,
-        borderRadius: 14,
+        borderRadius: 8,
         background: "rgba(255,255,255,0.92)",
         border: "1.5px solid rgba(16,34,90,0.10)",
         display: "flex",
@@ -143,7 +59,7 @@ function SocialBtn({
       }}
     >
       {icon} {label}
-    </motion.button>
+    </button>
   );
 }
 
@@ -288,20 +204,15 @@ export default function Login() {
       {/* ── Form đăng nhập ở giữa trang ── */}
       <AuthCard>
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.28, duration: 0.5, ease: E_OUT }}
+        <div
         >
           <div style={{ textAlign: "center", marginBottom: 26 }}>
             <Title
               level={3}
               style={{
                 marginBottom: 4,
-                background: "linear-gradient(135deg, #071e35, #1a5494)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                fontWeight: 800,
+                color: "#14263a",
+                fontWeight: 600,
               }}
             >
               Đăng nhập
@@ -316,7 +227,7 @@ export default function Login() {
               Chào mừng trở lại! Vui lòng nhập thông tin của bạn.
             </Text>
           </div>
-        </motion.div>
+        </div>
 
         {/* Form */}
         <Form<LoginFormValues>
@@ -324,19 +235,19 @@ export default function Login() {
           onFinish={handleLogin}
           initialValues={{ remember: true }}
         >
-          <motion.div variants={stagger} initial="hidden" animate="visible">
+          <div>
             {error && (
-              <motion.div variants={fadeUp}>
+              <div>
                 <Alert
                   type="error"
                   message={error}
                   showIcon
                   style={{ marginBottom: 16, borderRadius: 12 }}
                 />
-              </motion.div>
+              </div>
             )}
             {sessionExpired && !error && (
-              <motion.div variants={fadeUp}>
+              <div>
                 <Alert
                   type="info"
                   message="Phiên đăng nhập đã hết hạn"
@@ -344,10 +255,10 @@ export default function Login() {
                   showIcon
                   style={{ marginBottom: 16, borderRadius: 12 }}
                 />
-              </motion.div>
+              </div>
             )}
 
-            <motion.div variants={fadeUp}>
+            <div>
               <Form.Item
                 label={
                   <span>
@@ -364,7 +275,7 @@ export default function Login() {
                   size="large"
                   placeholder="email@example.com"
                   style={{
-                    borderRadius: 13,
+                    borderRadius: 8,
                     padding: "11px 14px",
                     fontSize: 14,
                     background: "rgba(248,250,255,0.9)",
@@ -372,9 +283,9 @@ export default function Login() {
                   }}
                 />
               </Form.Item>
-            </motion.div>
+            </div>
 
-            <motion.div variants={fadeUp}>
+            <div>
               <Form.Item
                 label={
                   <span>
@@ -390,7 +301,7 @@ export default function Login() {
                   size="large"
                   placeholder="••••••••"
                   style={{
-                    borderRadius: 13,
+                    borderRadius: 8,
                     padding: "11px 14px",
                     fontSize: 14,
                     background: "rgba(248,250,255,0.9)",
@@ -398,10 +309,9 @@ export default function Login() {
                   }}
                 />
               </Form.Item>
-            </motion.div>
+            </div>
 
-            <motion.div
-              variants={fadeUp}
+            <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
@@ -418,32 +328,25 @@ export default function Login() {
                   Ghi nhớ đăng nhập
                 </Checkbox>
               </Form.Item>
-              <motion.a
+              <a
                 href="#"
                 style={{
                   color: "#1a5494",
                   fontWeight: 600,
                   fontSize: 13,
                 }}
-                whileHover={{ color: "#5da9ea" }}
                 onClick={(e) => {
                   e.preventDefault();
                   setForgotOpen(true);
                 }}
               >
                 Quên mật khẩu?
-              </motion.a>
-            </motion.div>
+              </a>
+            </div>
 
             {/* Submit with ripple */}
-            <motion.div variants={fadeUp}>
-              <RippleButton>
-                <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  <Button
+            <div>
+              <Button
                     type="primary"
                     htmlType="submit"
                     block
@@ -453,29 +356,22 @@ export default function Login() {
                     iconPosition="end"
                     style={{
                       height: 52,
-                      borderRadius: 14,
-                      fontWeight: 700,
+                      borderRadius: 8,
+                      fontWeight: 600,
                       letterSpacing: "0.02em",
-                      background:
-                        "linear-gradient(135deg, #174d8a 0%, #071e35 100%)",
+                      background: "#174d8a",
                       border: "none",
-                      boxShadow: "0 4px 18px rgba(7,30,53,0.32)",
                       fontSize: 15,
                     }}
                   >
                     Đăng nhập
                   </Button>
-                </motion.div>
-              </RippleButton>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </Form>
 
         {/* Divider */}
-        <motion.div
-          initial={{ opacity: 0, scaleX: 0 }}
-          animate={{ opacity: 1, scaleX: 1 }}
-          transition={{ duration: 0.5, ease: E_OUT, delay: 0.58 }}
+        <div
           style={{ transformOrigin: "center" }}
         >
           <Divider
@@ -488,13 +384,10 @@ export default function Login() {
           >
             Hoặc tiếp tục với
           </Divider>
-        </motion.div>
+        </div>
 
         {/* Social buttons — no y-lift, just scale + shadow */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.65, duration: 0.45, ease: E_OUT }}
+        <div
           style={{ display: "flex", gap: 10 }}
         >
           <SocialBtn
@@ -533,13 +426,10 @@ export default function Login() {
               </svg>
             }
           />
-        </motion.div>
+        </div>
 
         {/* Register link */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.8, duration: 0.4 }}
+        <div
         >
           <Text
             type="secondary"
@@ -552,22 +442,21 @@ export default function Login() {
             }}
           >
             Chưa có tài khoản?{" "}
-            <motion.a
+            <a
               href="/register"
               style={{
                 color: "#1a5494",
-                fontWeight: 700,
+                fontWeight: 600,
               }}
-              whileHover={{ color: "#5da9ea" }}
               onClick={(e) => {
                 e.preventDefault();
                 nav("/register", { state: { authSwitch: true } });
               }}
             >
               Đăng ký ngay →
-            </motion.a>
+            </a>
           </Text>
-        </motion.div>
+        </div>
       </AuthCard>
     </div>
   );

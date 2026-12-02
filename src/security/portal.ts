@@ -1,4 +1,4 @@
-// The portal a build serves. It is fixed at build time (VITE_PORTAL) and never
+// The portal a build serves. It is fixed at build time (the Vite mode) and never
 // derived from the hostname, the URL or user input. The backend decides the
 // portal from the request Origin; this only keeps the two UIs from exposing
 // each other's screens.

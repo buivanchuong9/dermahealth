@@ -121,3 +121,13 @@ npm run preview
 ## Ghi chú
 
 Dự án này phù hợp để trình bày trên GitHub như một sản phẩm demo nội bộ hoặc nền tảng nguyên mẫu cho hệ thống chăm sóc y tế số. Nếu muốn, có thể bổ sung thêm ảnh chụp màn hình, sơ đồ kiến trúc và hướng dẫn triển khai để README nhìn “đã mắt” hơn nữa.
+
+## Hai cổng (portal)
+
+Ứng dụng được build thành hai bản riêng: `user` (bệnh nhân) và `admin` (nhân viên). Cổng được chọn bằng mode của Vite, không có mặc định.
+
+- Chạy dev: `npm run dev:user` hoặc `npm run dev:admin`
+- Build: `npm run build:user`, `npm run build:admin`, hoặc `npm run build` (cả hai) → `dist-user/`, `dist-admin/`
+- Kiểm tra bản build: `node scripts/verify-portal-build.mjs dist-user user`
+
+Cách thêm màn hình, thêm thành phần dùng chung và cách CI/deploy kiểm tra: xem [.ai/PORTALS.md](.ai/PORTALS.md).
