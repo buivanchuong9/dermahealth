@@ -38,9 +38,17 @@ Rules (checked by `npm run check:boundaries`, run by `test` and every build): a 
 Put it in `src/shared/` (or `src/components/`). It must not import from `src/portals`. If its behaviour differs per portal, take that as a prop or a context provided by the portal's layout.
 
 ## How CI and deploy verify
-CI builds both portals, then runs the verify script on `dist-user` and `dist-admin`: meta tag, `portal.json`, no screen or menu item of the other portal, no production hostname. The deploy step also asserts each host serves the expected `app-portal` meta.
+CI (also on pull requests) runs the tests, builds both portals and verifies each output. Deploy runs `scripts/deploy/deploy-frontend.sh`: it refuses a wrong or stale artifact before touching anything, releases both folders behind one symlink, checks that each host serves its own build, and rolls back otherwise. `scripts/deploy/deploy.test.mjs` runs both server scripts in a sandbox.
 
-**Not finished (required before this can be deployed):** the workflow still uploads and releases a single `dist/`, and one release directory serves both hosts. It needs two artifacts, two release directories and a web-server root per host. Until then the pipeline stops in CI and nothing is deployed.
+## Server layout and the one-time switch
+A release holds `user/` and `admin/`; nginx picks the folder by host through `map $host $portal_dir`. **Before the first merge**, run on the server, from a checkout of this branch:
+
+```sh
+bash scripts/deploy/switch-to-portal-layout.sh           # dry run, shows the nginx diff
+bash scripts/deploy/switch-to-portal-layout.sh --apply   # backs up nginx.conf, restores it on any failure
+```
+
+It changes nothing visitors see: both folders start as copies of the running release.
 
 ## What remains
 - `src/pages`, `src/components`, `src/layouts`, `src/state`, `src/api`, `src/domain` are still a common pool; move portal-specific files into their portal over time.
