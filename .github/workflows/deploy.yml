@@ -44,6 +44,12 @@ jobs:
         env:
           NODE_ENV: production
 
+      - name: Verify portal builds
+        run: |
+          set -euo pipefail
+          node scripts/verify-portal-build.mjs dist-user user
+          node scripts/verify-portal-build.mjs dist-admin admin
+
       - name: Verify sensitive browser storage
         run: npm run security:storage-check
 
@@ -142,6 +148,12 @@ jobs:
               -o "$RESPONSE"
 
             cmp "$RESPONSE" "$RELEASE/index.html"
+
+            case "$HOST" in
+              admin-*) EXPECTED_PORTAL=admin ;;
+              *) EXPECTED_PORTAL=user ;;
+            esac
+            grep -q "<meta name=\"app-portal\" content=\"$EXPECTED_PORTAL\"" "$RESPONSE"
             rm -f "$RESPONSE"
 
             for URL_PATH in /.env /.git/HEAD; do
