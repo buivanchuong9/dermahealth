@@ -1,0 +1,83 @@
+/* Kính mờ kiểu iOS cho form đăng nhập / đăng ký.
+   !important là để đè style inline và theme của antd. */
+
+.auth-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.52),
+    rgba(255, 255, 255, 0.28) 55%,
+    rgba(255, 255, 255, 0.4)
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 36px;
+  box-shadow:
+    0 24px 60px rgba(7, 30, 53, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 0 24px rgba(255, 255, 255, 0.18);
+}
+
+/* Ô nhập, chọn giới tính, chọn ngày */
+.auth-glass .ant-input:not(.ant-input-affix-wrapper .ant-input),
+.auth-glass .ant-input-affix-wrapper,
+.auth-glass .ant-picker,
+.auth-glass .ant-select:not(.ant-select-customize-input) {
+  min-height: 48px;
+  background: rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 3px rgba(7, 30, 53, 0.08);
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* antd bản cũ vẽ nền ở .ant-select-selector bên trong */
+.auth-glass .ant-select .ant-select-selector {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.auth-glass .ant-input-affix-wrapper .ant-input {
+  background: transparent !important;
+}
+
+.auth-glass .ant-input:not(.ant-input-affix-wrapper .ant-input):focus,
+.auth-glass .ant-input-affix-wrapper-focused,
+.auth-glass .ant-picker-focused,
+.auth-glass .ant-select-focused {
+  background: rgba(255, 255, 255, 0.72) !important;
+  box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.22) !important;
+}
+
+/* Viền đỏ khi dữ liệu sai vẫn phải thấy được */
+.auth-glass .ant-form-item-has-error .ant-input:not(.ant-input-affix-wrapper .ant-input),
+.auth-glass .ant-form-item-has-error .ant-input-affix-wrapper,
+.auth-glass .ant-form-item-has-error .ant-picker,
+.auth-glass .ant-form-item-has-error .ant-select {
+  border-color: #ef4444 !important;
+}
+
+.auth-glass .ant-input::placeholder,
+.auth-glass .ant-picker input::placeholder {
+  color: #4b5563;
+}
+
+/* Nút chính dạng viên thuốc */
+.auth-glass .ant-btn-primary {
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #2f7fd6, #145aa8) !important;
+  box-shadow:
+    0 8px 22px rgba(20, 90, 168, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+/* Nút Google / Apple */
+.auth-glass .auth-social {
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+}
