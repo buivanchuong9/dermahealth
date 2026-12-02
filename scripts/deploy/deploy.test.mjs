@@ -78,8 +78,8 @@ fs.renameSync(from, to);
   const artifact = join(root, 'artifact');
   const run = (script, args = [], extra = {}) =>
     spawnSync('bash', [resolve(here, script), ...args], { env: { ...env, ...extra }, encoding: 'utf8' });
-  const deploy = () =>
-    run('deploy-frontend.sh', [], { ARTIFACT_DIR: artifact, RELEASE_ID: '1', GIT_SHA: SHA });
+  const deploy = (extra = {}) =>
+    run('deploy-frontend.sh', [], { ARTIFACT_DIR: artifact, RELEASE_ID: '1', GIT_SHA: SHA, ...extra });
   const live = () => readlinkSync(join(base, 'current'));
   const conf = () => readFileSync(join(prefix, 'conf/nginx.conf'), 'utf8');
   return { base, old, artifact, run, deploy, live, conf };
@@ -160,4 +160,43 @@ test('layout switch: restores nginx when it rejects the new config', () => {
   const result = s.run('switch-to-portal-layout.sh', ['--apply'], { NGINX_REJECTS: '1' });
   assert.notEqual(result.status, 0);
   assert.equal(s.conf(), before);
+});
+
+for (const [portal, other] of [['user', 'admin'], ['admin', 'user']]) {
+  test(`deploying only ${portal} leaves ${other} exactly as it was`, () => {
+    const s = sandbox();
+    dist(join(s.artifact, `dist-${portal}`), portal);
+    const result = s.deploy({ PORTAL: portal });
+    assert.equal(result.status, 0, result.stderr);
+    const read = (folder) => readFileSync(join(s.base, 'current', folder, 'index.html'), 'utf8');
+    assert.match(read(portal), /new/);
+    assert.match(read(other), /old/);
+    assert.doesNotMatch(result.stdout, new RegExp(`Checking ${other}\\.test`));
+  });
+}
+
+test('the second job keeps what the first one released', () => {
+  const s = sandbox();
+  artifact(s);
+  assert.equal(s.deploy({ PORTAL: 'user' }).status, 0);
+  assert.equal(s.deploy({ PORTAL: 'admin', RELEASE_ID: '2' }).status, 0);
+  for (const folder of ['user', 'admin']) {
+    assert.match(readFileSync(join(s.base, 'current', folder, 'index.html'), 'utf8'), /new/);
+  }
+});
+
+test('a failing admin deploy keeps the user release that went before it', () => {
+  const s = sandbox();
+  artifact(s, { sha: 'zzz' });
+  assert.equal(s.deploy({ PORTAL: 'user' }).status, 0);
+  const afterUser = s.live();
+  assert.notEqual(s.deploy({ PORTAL: 'admin', RELEASE_ID: '2' }).status, 0);
+  assert.equal(s.live(), afterUser);
+});
+
+test('an unknown PORTAL is refused', () => {
+  const s = sandbox();
+  artifact(s);
+  assert.notEqual(s.deploy({ PORTAL: 'staff' }).status, 0);
+  assert.equal(s.live(), s.old);
 });

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Releases both portal builds atomically and rolls back if either host serves the wrong thing.
+# Releases one portal (or both) atomically and rolls back if its host serves the wrong thing.
+# A release always holds both folders: the portal not being deployed is carried over unchanged.
 #
 # Layout:  $BASE/release-<id>/{user,admin}/   and   $BASE/current -> release-<id>
-# Required env: ARTIFACT_DIR (holds dist-user/ and dist-admin/), RELEASE_ID, GIT_SHA
+# Required env: ARTIFACT_DIR (holds dist-<portal>/), RELEASE_ID, GIT_SHA
+# Optional env: PORTAL = user | admin | both (default)
 set -Eeuo pipefail
 umask 022
 
@@ -14,7 +16,13 @@ ADMIN_HOST="${ADMIN_HOST:-admin-dermahealth.fitdnu.id.vn}"
 
 CURRENT="$BASE/current"
 RELEASE="$BASE/release-$RELEASE_ID"
-PORTALS=(user admin)
+ALL_PORTALS=(user admin)
+case "${PORTAL:-both}" in
+  user) PORTALS=(user) ;;
+  admin) PORTALS=(admin) ;;
+  both) PORTALS=(user admin) ;;
+  *) echo "ERROR: PORTAL must be user, admin or both" >&2; exit 1 ;;
+esac
 
 fail() { echo "ERROR: $*" >&2; return 1; }
 host_of() { if [ "$1" = admin ]; then echo "$ADMIN_HOST"; else echo "$USER_HOST"; fi; }
@@ -37,7 +45,7 @@ flock -w 60 9 || fail "another deployment holds the lock"
 [ -L "$CURRENT" ] || fail "$CURRENT is not a symlink"
 PREVIOUS="$(readlink -f "$CURRENT")"
 # Rolling back to a release without both folders would take the sites down.
-for portal in "${PORTALS[@]}"; do
+for portal in "${ALL_PORTALS[@]}"; do
   [ -s "$PREVIOUS/$portal/index.html" ] ||
     fail "current release has no $portal/ folder; run scripts/deploy/switch-to-portal-layout.sh once"
 done
@@ -66,9 +74,13 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-for portal in "${PORTALS[@]}"; do
+for portal in "${ALL_PORTALS[@]}"; do
   mkdir -p "$RELEASE/$portal"
-  cp -R "$ARTIFACT_DIR/dist-$portal/." "$RELEASE/$portal/"
+  if [[ " ${PORTALS[*]} " == *" $portal "* ]]; then
+    cp -R "$ARTIFACT_DIR/dist-$portal/." "$RELEASE/$portal/"
+  else
+    cp -R "$PREVIOUS/$portal/." "$RELEASE/$portal/"
+  fi
 done
 chmod -R u=rwX,go=rX "$RELEASE"
 
@@ -104,4 +116,4 @@ for portal in "${PORTALS[@]}"; do
 done
 
 SWITCHED=0
-echo "Deployment successful: $RELEASE ($GIT_SHA)"
+echo "Deployment successful (${PORTALS[*]}): $RELEASE ($GIT_SHA)"

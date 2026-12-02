@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# One run per branch at a time; a newer run waits instead of interrupting a deployment.
+concurrency:
+  group: dermahealth-frontend-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   NODE_VERSION: '22'
 
@@ -64,16 +69,16 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  deploy:
-    name: CD - Deploy user and admin portals
+  deploy-user:
+    name: CD - Deploy USER portal
     needs: ci
     # Pull requests run CI only; the self-hosted runner never executes their code.
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: [self-hosted, linux, x64, dermahealth-fe]
     timeout-minutes: 10
-    concurrency:
-      group: dermahealth-frontend-production
-      cancel-in-progress: false
+    environment:
+      name: user-portal
+      url: https://dermahealth.fitdnu.id.vn
 
     steps:
       - name: Checkout deploy scripts
@@ -87,26 +92,61 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: dermahealth-frontend
-          path: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}-user
 
-      - name: Deploy and verify (rolls back on failure)
+      - name: Deploy user portal (rolls back on failure)
         env:
-          ARTIFACT_DIR: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}
-          RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          PORTAL: user
+          ARTIFACT_DIR: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}-user
+          RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}-user
           GIT_SHA: ${{ github.sha }}
         run: bash scripts/deploy/deploy-frontend.sh
 
-      - name: Verify public domains
+      - name: Verify dermahealth.fitdnu.id.vn
         shell: bash
         run: |
           set -euo pipefail
-          for pair in \
-            user=dermahealth.fitdnu.id.vn \
-            admin=admin-dermahealth.fitdnu.id.vn
-          do
-            portal="${pair%%=*}"
-            host="${pair#*=}"
-            page="$(curl -fsS --retry 3 --retry-all-errors --max-time 15 "https://$host/")"
-            grep -q "<meta name=\"app-portal\" content=\"$portal\"" <<<"$page"
-            echo "HTTPS PASS: $host serves the $portal portal"
-          done
+          page="$(curl -fsS --retry 3 --retry-all-errors --max-time 15 "https://dermahealth.fitdnu.id.vn/")"
+          grep -q "<meta name=\"app-portal\" content=\"user\"" <<<"$page"
+          echo "HTTPS PASS: dermahealth.fitdnu.id.vn serves the user portal"
+
+  deploy-admin:
+    name: CD - Deploy ADMIN portal
+    needs: ci
+    # Pull requests run CI only; the self-hosted runner never executes their code.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: [self-hosted, linux, x64, dermahealth-fe]
+    timeout-minutes: 10
+    environment:
+      name: admin-portal
+      url: https://admin-dermahealth.fitdnu.id.vn
+
+    steps:
+      - name: Checkout deploy scripts
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: scripts/deploy
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dermahealth-frontend
+          path: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}-admin
+
+      - name: Deploy admin portal (rolls back on failure)
+        env:
+          PORTAL: admin
+          ARTIFACT_DIR: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}-admin
+          RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}-admin
+          GIT_SHA: ${{ github.sha }}
+        run: bash scripts/deploy/deploy-frontend.sh
+
+      - name: Verify admin-dermahealth.fitdnu.id.vn
+        shell: bash
+        run: |
+          set -euo pipefail
+          page="$(curl -fsS --retry 3 --retry-all-errors --max-time 15 "https://admin-dermahealth.fitdnu.id.vn/")"
+          grep -q "<meta name=\"app-portal\" content=\"admin\"" <<<"$page"
+          echo "HTTPS PASS: admin-dermahealth.fitdnu.id.vn serves the admin portal"

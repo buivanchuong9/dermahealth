@@ -38,7 +38,7 @@ Rules (checked by `npm run check:boundaries`, run by `test` and every build): a 
 Put it in `src/shared/` (or `src/components/`). It must not import from `src/portals`. If its behaviour differs per portal, take that as a prop or a context provided by the portal's layout.
 
 ## How CI and deploy verify
-CI (also on pull requests) runs the tests, builds both portals and verifies each output. Deploy runs `scripts/deploy/deploy-frontend.sh`: it refuses a wrong or stale artifact before touching anything, releases both folders behind one symlink, checks that each host serves its own build, and rolls back otherwise. `scripts/deploy/deploy.test.mjs` runs both server scripts in a sandbox.
+CI (also on pull requests) runs the tests, builds both portals and verifies each output. Two deploy jobs, **user** and **admin**, run `scripts/deploy/deploy-frontend.sh` with `PORTAL` set; each replaces only its own folder and carries the other over. If one fails, the other may still go live, so the two portals can briefly run different commits: re-run the failed job. The script it refuses a wrong or stale artifact before touching anything, releases both folders behind one symlink, checks that each host serves its own build, and rolls back otherwise. `scripts/deploy/deploy.test.mjs` runs both server scripts in a sandbox.
 
 ## Server layout and the one-time switch
 A release holds `user/` and `admin/`; nginx picks the folder by host through `map $host $portal_dir`. **Before the first merge**, run on the server, from a checkout of this branch:
