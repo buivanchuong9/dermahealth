@@ -3,21 +3,19 @@ name: DermaHealth Frontend CI/CD
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: dermahealth-frontend-production
-  cancel-in-progress: false
 
 env:
   NODE_VERSION: '22'
 
 jobs:
   ci:
-    name: CI - Build and Security Check
+    name: CI - Test, build and verify both portals
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -39,146 +37,76 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: 'true'
 
-      - name: Build production
+      - name: Test (units, portal boundaries, deploy scripts)
+        run: npm test
+
+      - name: Build both portals
         run: npm run build
         env:
           NODE_ENV: production
 
-      - name: Verify sensitive browser storage
-        run: npm run security:storage-check
-
-      - name: Verify build output
+      - name: Verify portal builds
         run: |
           set -euo pipefail
-          test -s dist/index.html
-          echo "Build verified successfully"
+          node scripts/verify-portal-build.mjs dist-user user
+          node scripts/verify-portal-build.mjs dist-admin admin
+
+      - name: Verify sensitive browser storage
+        run: npm run security:storage-check
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: dermahealth-frontend
-          path: dist/
+          path: |
+            dist-user/
+            dist-admin/
           retention-days: 3
           if-no-files-found: error
 
   deploy:
-    name: CD - Deploy User and Admin
+    name: CD - Deploy user and admin portals
     needs: ci
-    if: github.ref == 'refs/heads/main'
+    # Pull requests run CI only; the self-hosted runner never executes their code.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: [self-hosted, linux, x64, dermahealth-fe]
     timeout-minutes: 10
+    concurrency:
+      group: dermahealth-frontend-production
+      cancel-in-progress: false
 
     steps:
+      - name: Checkout deploy scripts
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: scripts/deploy
+
       - name: Download build artifact
         uses: actions/download-artifact@v4
         with:
           name: dermahealth-frontend
           path: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: Deploy frontend
-        shell: bash
+      - name: Deploy and verify (rolls back on failure)
         env:
           ARTIFACT_DIR: ${{ runner.temp }}/dermahealth-${{ github.run_id }}-${{ github.run_attempt }}
-        run: |
-          set -Eeuo pipefail
-          umask 077
-
-          BASE="/workspace/dermahealth/releases/frontend"
-          CURRENT="$BASE/current"
-          ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          RELEASE="$BASE/release-$ID"
-          NEXT="$BASE/.next-$ID"
-
-          mkdir -p "$BASE"
-
-          exec 9>"$BASE/.deploy.lock"
-          flock -w 60 9
-
-          test -s "$ARTIFACT_DIR/index.html"
-          test -L "$CURRENT"
-
-          PREVIOUS="$(readlink -f "$CURRENT")"
-          test -s "$PREVIOUS/index.html"
-
-          echo "Previous release: $PREVIOUS"
-          echo "New release: $RELEASE"
-
-          mkdir "$RELEASE"
-          cp -a "$ARTIFACT_DIR/." "$RELEASE/"
-
-          test -s "$RELEASE/index.html"
-
-          SWITCHED=0
-
-          rollback() {
-            if [ "$SWITCHED" -eq 1 ]; then
-              echo "Deployment failed. Rolling back..."
-              ln -s "$PREVIOUS" "$BASE/.rollback-$ID"
-              mv -Tf "$BASE/.rollback-$ID" "$CURRENT"
-              echo "Rollback completed"
-            fi
-          }
-
-          trap rollback ERR
-          trap 'rollback; exit 130' INT
-          trap 'rollback; exit 143' TERM
-
-          ln -s "$RELEASE" "$NEXT"
-          mv -Tf "$NEXT" "$CURRENT"
-          SWITCHED=1
-
-          for HOST in \
-            dermahealth.fitdnu.id.vn \
-            admin-dermahealth.fitdnu.id.vn
-          do
-            echo "Checking $HOST"
-
-            RESPONSE="$(mktemp)"
-
-            curl -fsS \
-              --max-time 10 \
-              -H "Host: $HOST" \
-              http://127.0.0.1:8080/ \
-              -o "$RESPONSE"
-
-            cmp "$RESPONSE" "$RELEASE/index.html"
-            rm -f "$RESPONSE"
-
-            for URL_PATH in /.env /.git/HEAD; do
-              STATUS="$(curl -sS \
-                --max-time 10 \
-                -H "Host: $HOST" \
-                -o /dev/null \
-                -w '%{http_code}' \
-                "http://127.0.0.1:8080$URL_PATH")"
-
-              test "$STATUS" = "404" || test "$STATUS" = "403"
-            done
-
-            echo "PASS: $HOST"
-          done
-
-          SWITCHED=0
-          trap - ERR INT TERM
-
-          echo "Deployment successful"
-          echo "User: https://dermahealth.fitdnu.id.vn"
-          echo "Admin: https://admin-dermahealth.fitdnu.id.vn"
+          RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          GIT_SHA: ${{ github.sha }}
+        run: bash scripts/deploy/deploy-frontend.sh
 
       - name: Verify public domains
         shell: bash
         run: |
           set -euo pipefail
-
-          for HOST in \
-            dermahealth.fitdnu.id.vn \
-            admin-dermahealth.fitdnu.id.vn
+          for pair in \
+            user=dermahealth.fitdnu.id.vn \
+            admin=admin-dermahealth.fitdnu.id.vn
           do
-            curl -fsS \
-              --retry 3 \
-              --max-time 15 \
-              "https://$HOST/" \
-              -o /dev/null
-
-            echo "HTTPS PASS: $HOST"
+            portal="${pair%%=*}"
+            host="${pair#*=}"
+            page="$(curl -fsS --retry 3 --retry-all-errors --max-time 15 "https://$host/")"
+            grep -q "<meta name=\"app-portal\" content=\"$portal\"" <<<"$page"
+            echo "HTTPS PASS: $host serves the $portal portal"
           done
