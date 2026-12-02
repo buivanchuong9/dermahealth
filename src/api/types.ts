@@ -73,7 +73,8 @@ export interface RegisterRequest {
 }
 
 export interface LogoutAllRequest {
-  password: string;
+  /** Optional re-confirmation; the server verifies it when present. */
+  password?: string;
 }
 
 export interface UpdateMeRequest {

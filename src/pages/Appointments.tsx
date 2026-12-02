@@ -36,6 +36,7 @@ import {
   type SlotChoice,
 } from "../components/appointments/BookingParts";
 import { useAppState } from "../state/useAppState";
+import { useCan } from "../security/useCan";
 import { useStore } from "../state/useStore";
 import { appointmentRepository, queueRepository, userRepository } from "../domain/repositories";
 import type { Appointment } from "../domain/core/entities";
@@ -128,6 +129,7 @@ const buildSlotChoices = (
 export default function Appointments() {
   const { message, modal } = App.useApp();
   const { currentPatient } = useAppState();
+  const canBook = useCan("appointment.book");
   const appointments = useStore(appointmentRepository).filter(
     (item) => item.patientId === currentPatient?.id,
   );
@@ -290,6 +292,7 @@ export default function Appointments() {
   if (!currentPatient) return <Empty description="Chưa có hồ sơ bệnh nhân liên kết với tài khoản này" />;
 
   const submit = async () => {
+    if (!canBook) return;
     if (!slotId || !doctor?.clinicLocationId || !date) return;
     setBookingLoading(true);
     try {
@@ -507,6 +510,7 @@ export default function Appointments() {
       </div>
 
       <Row gutter={[20, 20]} align="top">
+        {canBook && (
         <Col xs={24} xl={16}>
           <Card className="booking-card" styles={{ body: { padding: 0 } }}>
             <section className="book-step">
@@ -587,6 +591,7 @@ export default function Appointments() {
             </section>
           </Card>
         </Col>
+        )}
 
         <Col xs={24} xl={8}>
           <Card className="summary-card" styles={{ body: { padding: 0 } }}>
