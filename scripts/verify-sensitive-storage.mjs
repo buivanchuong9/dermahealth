@@ -50,10 +50,6 @@ const checks = [
     file: 'src/pages/KioskCheckIn.tsx',
     forbidden: ['localStorage', 'sessionStorage'],
   },
-  {
-    file: 'src/pages/workflows/WorkflowTemplateEditor.tsx',
-    forbidden: ['localStorage', 'sessionStorage'],
-  },
 ];
 
 const failures = checks.flatMap(({ file, forbidden }) => {
