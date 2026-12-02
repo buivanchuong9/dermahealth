@@ -28,6 +28,8 @@ export interface Membership {
 }
 
 export interface AuthUser {
+  /** True when the session has demo full access (GET /me). */
+  demoFullAccess?: boolean;
   id: string;
   displayName: string;
   email: string;
@@ -73,7 +75,8 @@ export interface RegisterRequest {
 }
 
 export interface LogoutAllRequest {
-  password: string;
+  /** Optional re-confirmation; the server verifies it when present. */
+  password?: string;
 }
 
 export interface UpdateMeRequest {
