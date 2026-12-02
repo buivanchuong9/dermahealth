@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CAPABILITIES_BY_ROLE,
+  PORTAL_ROLES,
+  can,
+  rolesForPortal,
+  roleBelongsToPortal,
+  type Capability,
+} from './capabilities.ts';
+import { resolvePortal } from './portal.ts';
+
+const ALL_CAPABILITIES = [...new Set(Object.values(CAPABILITIES_BY_ROLE).flat())] as Capability[];
+
+test('every role belongs to exactly one portal', () => {
+  for (const role of Object.keys(CAPABILITIES_BY_ROLE) as Array<keyof typeof CAPABILITIES_BY_ROLE>) {
+    const portals = (['user', 'admin'] as const).filter((p) => roleBelongsToPortal(role, p));
+    assert.equal(portals.length, 1, `${role} must be on exactly one portal`);
+  }
+  assert.deepEqual(PORTAL_ROLES.user, ['patient']);
+});
+
+test('the user portal exposes patient screens only; the admin portal staff screens only', () => {
+  for (const capability of ALL_CAPABILITIES) {
+    for (const role of Object.keys(CAPABILITIES_BY_ROLE) as Array<keyof typeof CAPABILITIES_BY_ROLE>) {
+      if (role === 'patient') assert.equal(can(role, capability, 'admin'), false);
+      else assert.equal(can(role, capability, 'user'), false);
+    }
+  }
+  assert.equal(can('patient', 'screen.ai-analysis', 'user'), true);
+  assert.equal(can('doctor', 'screen.doctor-review', 'admin'), true);
+});
+
+test('a role granted nothing in the map is denied', () => {
+  assert.equal(can('system_administrator', 'screen.patients', 'admin'), false);
+  assert.equal(can('nurse', 'screen.owner', 'admin'), false);
+});
+
+test('super_administrator holds no clinical or booking write action', () => {
+  const writes: Capability[] = [
+    'appointment.book',
+    'encounter.create',
+    'diagnosis.write',
+    'clinical-order.create',
+    'allergy.record',
+    'allergy.verify',
+    'lifetime-record.edit',
+  ];
+  for (const capability of writes) {
+    assert.equal(can('super_administrator', capability, 'admin'), false, capability);
+  }
+  assert.equal(can('super_administrator', 'screen.owner', 'admin'), true);
+});
+
+test('creating an encounter is limited to receptionist, doctor and medical_administrator', () => {
+  const allowed = (Object.keys(CAPABILITIES_BY_ROLE) as Array<keyof typeof CAPABILITIES_BY_ROLE>)
+    .filter((role) => can(role, 'encounter.create', roleBelongsToPortal(role, 'user') ? 'user' : 'admin'))
+    .sort();
+  assert.deepEqual(allowed, ['doctor', 'medical_administrator', 'receptionist']);
+});
+
+test('only a clinician verifies allergies; a receptionist cannot record them', () => {
+  assert.equal(can('receptionist', 'allergy.record', 'admin'), false);
+  assert.equal(can('patient', 'allergy.verify', 'user'), false);
+  assert.equal(can('nurse', 'allergy.verify', 'admin'), true);
+});
+
+test('a mixed account keeps only the roles of the build portal', () => {
+  assert.deepEqual(rolesForPortal(['patient', 'doctor'], 'user'), ['patient']);
+  assert.deepEqual(rolesForPortal(['patient', 'doctor'], 'admin'), ['doctor']);
+});
+
+test('the build flag only accepts known portals', () => {
+  assert.equal(resolvePortal('user'), 'user');
+  assert.equal(resolvePortal('admin'), 'admin');
+  for (const bad of [undefined, '', 'USER', 'staff', 'user ', null, 1]) {
+    assert.equal(resolvePortal(bad), null, String(bad));
+  }
+});

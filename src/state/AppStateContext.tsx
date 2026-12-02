@@ -37,6 +37,8 @@ import {
   subscribeQueueStream,
 } from "../api/queue";
 import { resolveOperationalRole, type UserRole } from "../domain/core/role";
+import { rolesForPortal } from "../security/capabilities";
+import { requireBuildPortal } from "../security/buildPortal";
 import { listOwnerRolePermissions } from "../api/ownerOperations";
 import {
   clearRolePermissions,
@@ -63,17 +65,6 @@ function storeActiveRole(userId: string, role: UserRole): void {
   }
 }
 
-/**
- * Platform owners may "view as" a doctor to test that role's menu/pages. This
- * only widens the UI role switcher; the backend still authorizes every API
- * call with the account's real memberships.
- */
-function withSwitchableRoles(roles: UserRole[]): UserRole[] {
-  return roles.includes("super_administrator") && !roles.includes("doctor")
-    ? [...roles, "doctor"]
-    : roles;
-}
-
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const { notification } = AntApp.useApp();
   const navigate = useNavigate();
@@ -88,7 +79,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const refreshIdentity = useCallback(async () => {
     await refreshSession();
     const me = await getMe();
-    const roles = [...new Set(me.memberships.map((item) => item.role))];
+    const roles = rolesForPortal(
+      [...new Set(me.memberships.map((item) => item.role))],
+      requireBuildPortal(),
+    );
+    if (roles.length === 0) throw new ApiError("Phiên không hợp lệ cho cổng này.", 401);
     if (roles.includes("super_administrator")) {
       void listOwnerRolePermissions()
         .then(replaceRolePermissions)
@@ -103,7 +98,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         me.avatarUrl ||
         (previous?.id === me.id ? previous.avatarUrl : undefined) ||
         undefined,
-      roles: withSwitchableRoles(roles),
+      roles: roles,
       role:
         (previous?.id === me.id && previous.roles.includes(previous.role)
           ? previous.role
@@ -123,7 +118,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     try {
       await refreshSession().catch(() => undefined);
       const me = await getMe();
-      const roles = [...new Set(me.memberships.map((item) => item.role))];
+      const roles = rolesForPortal(
+      [...new Set(me.memberships.map((item) => item.role))],
+      requireBuildPortal(),
+    );
+    if (roles.length === 0) throw new ApiError("Phiên không hợp lệ cho cổng này.", 401);
       if (roles.includes("super_administrator")) {
         void listOwnerRolePermissions()
           .then(replaceRolePermissions)
@@ -135,9 +134,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         id: me.id as UserId,
         name: rawDisplayName,
         avatarUrl: me.avatarUrl || undefined,
-        roles: withSwitchableRoles(roles),
+        roles: roles,
         role:
-          readStoredActiveRole(me.id, withSwitchableRoles(roles)) ??
+          readStoredActiveRole(me.id, roles) ??
           resolveOperationalRole(roles),
       };
       setCurrentUser(user);

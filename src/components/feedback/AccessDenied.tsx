@@ -2,7 +2,9 @@ import type { ReactNode } from 'react';
 import { Button, Card, Space, Typography } from 'antd';
 import { ArrowLeft, Home } from 'lucide-react';
 import { useAppState } from '../../state/useAppState';
-import { hasRoleAccess, ROLE_LABEL, type UserRole } from '../../domain/core/role';
+import { ROLE_LABEL, type UserRole } from '../../domain/core/role';
+import { can, rolesWith, type Capability } from '../../security/capabilities';
+import { requireBuildPortal } from '../../security/buildPortal';
 import { doctorModuleAllowed } from '../../domain/core/permission';
 import { hasEffectivePermission, supportsModulePermissions, useRolePermissionSnapshot } from '../../state/rolePermissionStore';
 
@@ -34,29 +36,23 @@ export function AccessDenied({ featureName, allowedRoles }: { featureName?: stri
   );
 }
 
-export function RoleProtectedRoute({ allowed, permissions = [], featureName, children }: { allowed: UserRole[]; permissions?: string[]; featureName: string; children: ReactNode }) {
+export function RoleProtectedRoute({ capability, permissions = [], featureName, children }: { capability: Capability; permissions?: string[]; featureName: string; children: ReactNode }) {
   const { role } = useAppState();
+  const portal = requireBuildPortal();
   const permissionSnapshot = useRolePermissionSnapshot();
   // Authorization follows the ACTIVE role only. Holding another membership
-  // (e.g. super_administrator) must not leak into a session acting as patient.
+  // must not leak into a session acting as a different role.
   const canEnforceModulePermission =
     permissionSnapshot.loaded &&
     supportsModulePermissions(permissionSnapshot.rows);
+  // The capability map decides first. The server's module-permission matrix can then
+  // narrow it further, but never widen it.
   const permitted =
-    role === 'super_administrator'
-      ? true
-      : role === 'doctor'
-      ? doctorModuleAllowed(role, permissions) &&
-        (canEnforceModulePermission && permissions.length > 0
-          ? hasEffectivePermission(permissionSnapshot.rows, [role], permissions)
-          : hasRoleAccess(role, allowed))
-      : canEnforceModulePermission && permissions.length > 0
-      ? hasEffectivePermission(
-          permissionSnapshot.rows,
-          [role],
-          permissions,
-        )
-      : hasRoleAccess(role, allowed);
-  if (!permitted) return <AccessDenied featureName={featureName} allowedRoles={allowed} />;
+    can(role, capability, portal) &&
+    (role === 'super_administrator' ||
+      !(canEnforceModulePermission && permissions.length > 0) ||
+      hasEffectivePermission(permissionSnapshot.rows, [role], permissions)) &&
+    (role !== 'doctor' || doctorModuleAllowed(role, permissions));
+  if (!permitted) return <AccessDenied featureName={featureName} allowedRoles={rolesWith(capability, portal)} />;
   return children;
 }

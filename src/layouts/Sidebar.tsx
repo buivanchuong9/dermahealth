@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { AppLogo } from '../components/brand';
 import { useAppState } from '../state/useAppState';
-import { hasRoleAccess, type UserRole } from '../domain/core/role';
+import { can, type Capability } from '../security/capabilities';
+import { requireBuildPortal } from '../security/buildPortal';
 import { doctorModuleAllowed } from '../domain/core/permission';
 import { hasEffectivePermission, supportsModulePermissions, useRolePermissionSnapshot } from '../state/rolePermissionStore';
 
@@ -19,57 +20,57 @@ interface NavItem {
   key: string;
   label: string;
   icon: typeof Home;
-  roles: UserRole[] | 'all';
+  capability?: Capability;
   permissions?: string[];
   children?: NavItem[];
 }
 
 const NAV_MAIN: NavItem[] = [
-  { key: '/app/dashboard', label: 'Tổng quan', icon: Home, roles: 'all', permissions: ['module.dashboard.view'] },
-  { key: '/app/appointments', label: 'Lịch hẹn', icon: Calendar, roles: ['patient', 'receptionist', 'super_administrator'], permissions: ['module.appointments.access'] },
+  { key: '/app/dashboard', label: 'Tổng quan', icon: Home, capability: 'screen.dashboard', permissions: ['module.dashboard.view'] },
+  { key: '/app/appointments', label: 'Lịch hẹn', icon: Calendar, capability: 'screen.appointments', permissions: ['module.appointments.access'] },
   {
-    key: 'group:exam', label: 'Khám bệnh', icon: Stethoscope, roles: 'all',
+    key: 'group:exam', label: 'Khám bệnh', icon: Stethoscope,
     children: [
-      { key: '/app/journey', label: 'Tiến trình khám bệnh', icon: MapPinned, roles: 'all', permissions: ['module.journey.access'] },
-      { key: '/app/ai-analysis', label: 'Phân tích da bằng AI', icon: Cpu, roles: ['patient'], permissions: ['module.ai_analysis.access'] },
-      { key: '/app/patients', label: 'Danh sách bệnh nhân', icon: User, roles: ['doctor'] },
-      { key: '/app/doctor-review', label: 'Xem xét & Chẩn đoán', icon: Stethoscope, roles: ['doctor'], permissions: ['module.doctor_review.access'] },
+      { key: '/app/journey', label: 'Tiến trình khám bệnh', icon: MapPinned, capability: 'screen.journey', permissions: ['module.journey.access'] },
+      { key: '/app/ai-analysis', label: 'Phân tích da bằng AI', icon: Cpu, capability: 'screen.ai-analysis', permissions: ['module.ai_analysis.access'] },
+      { key: '/app/patients', label: 'Danh sách bệnh nhân', icon: User, capability: 'screen.patients' },
+      { key: '/app/doctor-review', label: 'Xem xét & Chẩn đoán', icon: Stethoscope, capability: 'screen.doctor-review', permissions: ['module.doctor_review.access'] },
     ],
   },
   {
-    key: 'group:treatment', label: 'Điều trị', icon: Activity, roles: 'all',
+    key: 'group:treatment', label: 'Điều trị', icon: Activity,
     children: [
-      { key: '/app/records', label: 'Bệnh án trọn đời', icon: Activity, roles: ['patient'], permissions: ['module.records.access'] },
-      { key: '/app/progress', label: 'Theo dõi tiến triển', icon: TrendingUp, roles: ['patient'], permissions: ['module.progress.access'] },
-      { key: '/app/care', label: 'Chăm sóc sau khám', icon: Heart, roles: ['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator'], permissions: ['module.care.access'] },
+      { key: '/app/records', label: 'Bệnh án trọn đời', icon: Activity, capability: 'screen.records', permissions: ['module.records.access'] },
+      { key: '/app/progress', label: 'Theo dõi tiến triển', icon: TrendingUp, capability: 'screen.progress', permissions: ['module.progress.access'] },
+      { key: '/app/care', label: 'Chăm sóc sau khám', icon: Heart, capability: 'screen.care', permissions: ['module.care.access'] },
     ],
   },
   {
-    key: 'group:workflow', label: 'Quy trình', icon: Workflow, roles: 'all',
+    key: 'group:workflow', label: 'Quy trình', icon: Workflow,
     children: [
-      { key: '/app/work-queue', label: 'Hàng đợi công việc', icon: ListChecks, roles: ['doctor', 'nurse', 'receptionist', 'lab_technician', 'imaging_technician', 'pharmacist', 'care_coordinator', 'medical_administrator'], permissions: ['module.work_queue.access'] },
+      { key: '/app/work-queue', label: 'Hàng đợi công việc', icon: ListChecks, capability: 'screen.work-queue', permissions: ['module.work_queue.access'] },
     ],
   },
   {
-    key: 'group:operations', label: 'Vận hành phòng khám', icon: MonitorPlay, roles: 'all',
+    key: 'group:operations', label: 'Vận hành phòng khám', icon: MonitorPlay,
     children: [
-      { key: '/app/reception', label: 'Tiếp đón & cấp số', icon: User, roles: ['receptionist', 'medical_administrator', 'super_administrator'], permissions: ['module.reception.access'] },
-      { key: '/app/clinic-queue', label: 'Gọi số & điều phối', icon: MonitorPlay, roles: ['receptionist', 'nurse', 'doctor', 'medical_administrator', 'super_administrator'], permissions: ['module.queue.access'] },
-      { key: '/app/practitioner-schedule', label: 'Lịch làm việc bác sĩ', icon: Clock, roles: ['doctor', 'medical_administrator', 'super_administrator'], permissions: ['module.practitioner_schedule.access'] },
+      { key: '/app/reception', label: 'Tiếp đón & cấp số', icon: User, capability: 'screen.reception', permissions: ['module.reception.access'] },
+      { key: '/app/clinic-queue', label: 'Gọi số & điều phối', icon: MonitorPlay, capability: 'screen.queue', permissions: ['module.queue.access'] },
+      { key: '/app/practitioner-schedule', label: 'Lịch làm việc bác sĩ', icon: Clock, capability: 'screen.practitioner-schedule', permissions: ['module.practitioner_schedule.access'] },
     ],
   },
   {
-    key: 'group:administration', label: 'Quản trị hệ thống', icon: KeyRound, roles: 'all',
+    key: 'group:administration', label: 'Quản trị hệ thống', icon: KeyRound,
     children: [
-      { key: '/app/staff', label: 'Quản lý nhân sự', icon: UserPlus, roles: ['super_administrator', 'medical_administrator'], permissions: ['module.staff.access'] },
-      { key: '/app/owner', label: 'Owner Control Center', icon: KeyRound, roles: ['super_administrator'], permissions: ['module.owner.access'] },
+      { key: '/app/staff', label: 'Quản lý nhân sự', icon: UserPlus, capability: 'screen.staff', permissions: ['module.staff.access'] },
+      { key: '/app/owner', label: 'Owner Control Center', icon: KeyRound, capability: 'screen.owner', permissions: ['module.owner.access'] },
     ],
   },
 ];
 
 const NAV_BOTTOM: NavItem[] = [
-  { key: '/app/support', label: 'Hỗ trợ', icon: MessageCircle, roles: 'all', permissions: ['module.support.access'] },
-  { key: '/app/settings', label: 'Cài đặt', icon: Settings, roles: 'all', permissions: ['module.settings.access'] },
+  { key: '/app/support', label: 'Hỗ trợ', icon: MessageCircle, capability: 'screen.support', permissions: ['module.support.access'] },
+  { key: '/app/settings', label: 'Cài đặt', icon: Settings, capability: 'screen.settings', permissions: ['module.settings.access'] },
 ];
 
 function iconEl(Icon: typeof Home) {
@@ -89,24 +90,20 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
   const { role } = useAppState();
   const permissionSnapshot = useRolePermissionSnapshot();
+  const portal = requireBuildPortal();
   const visible = (i: NavItem) => {
     // Menu follows the ACTIVE role only (not every membership the account holds).
+    // A group has no capability of its own: it shows when one of its children does.
+    if (i.capability && !can(role, i.capability, portal)) return false;
     if (role === 'super_administrator') return true;
-    if (role === 'doctor') {
-      // Doctor sees only items declared for doctors AND inside the doctor module allowlist.
-      return (i.roles === 'all' || i.roles.includes('doctor')) && doctorModuleAllowed(role, i.permissions);
-    }
+    if (!doctorModuleAllowed(role, i.permissions)) return false;
     const canEnforceModulePermission =
       permissionSnapshot.loaded &&
       supportsModulePermissions(permissionSnapshot.rows);
     if (canEnforceModulePermission && i.permissions?.length) {
-      return hasEffectivePermission(
-        permissionSnapshot.rows,
-        [role],
-        i.permissions,
-      );
+      return hasEffectivePermission(permissionSnapshot.rows, [role], i.permissions);
     }
-    return i.roles === 'all' || hasRoleAccess(role, i.roles);
+    return true;
   };
   const items = NAV_MAIN
     .filter(visible)

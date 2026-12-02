@@ -8,18 +8,15 @@ import { AppErrorBoundary } from './layouts/AppErrorBoundary';
 import { FullPageLoadingFallback } from './layouts/RouteFallback';
 import AppShell from './layouts/AppShell';
 import { GlobalErrorListener } from './components/feedback/GlobalErrorListener';
+import { BUILD_PORTAL } from './security/buildPortal';
 import { GlobalEmpty } from './components/feedback/ProfessionalEmpty';
 import { RoleProtectedRoute } from './components/feedback/AccessDenied';
-import type { UserRole } from './domain/core/role';
 
-const STAFF_QUEUE_ROLES: UserRole[] = ['doctor', 'nurse', 'receptionist', 'lab_technician', 'imaging_technician', 'pharmacist', 'care_coordinator', 'medical_administrator', 'super_administrator'];
-const QUEUE_CONTROL_ROLES: UserRole[] = ['doctor', 'nurse', 'receptionist', 'medical_administrator', 'super_administrator'];
-const RECEPTION_ROLES: UserRole[] = ['receptionist', 'medical_administrator', 'super_administrator'];
-const SCHEDULE_MANAGE_ROLES: UserRole[] = ['doctor', 'medical_administrator', 'super_administrator'];
-const ALL_ROLES: UserRole[] = ['super_administrator', 'patient', 'doctor', 'nurse', 'receptionist', 'lab_technician', 'imaging_technician', 'pharmacist', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'system_administrator', 'clinical_process_designer'];
 
 // Phân tách router cấp trang
 const Login = lazy(() => import('./pages/Login'));
+const ActivateAccount = lazy(() => import('./pages/ActivateAccount'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Register = lazy(() => import('./pages/Register')); // Đăng ký đã được tách riêng
 const DashboardEntry = lazy(() => import('./pages/DashboardEntry'));
 const DoctorPatients = lazy(() => import('./pages/DoctorPatients'));
@@ -49,6 +46,9 @@ const StaffManagement = lazy(() => import('./pages/StaffManagement'));
 const PractitionerSchedule = lazy(() => import('./pages/PractitionerSchedule'));
 const PatientClinicalWorkspace = lazy(() => import('./pages/PatientClinicalWorkspace'));
 
+const IS_USER_PORTAL = BUILD_PORTAL === 'user';
+const IS_ADMIN_PORTAL = BUILD_PORTAL === 'admin';
+
 export default function App() {
   return (
     <ConfigProvider theme={antdTheme} locale={viVN} renderEmpty={(componentName) => <GlobalEmpty componentName={componentName} />}>
@@ -60,13 +60,19 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Navigate to="/login" replace />} />
                 <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/kiosk/check-in" element={<KioskCheckIn />} />
-                <Route path="/kiosk/check-in/result" element={<KioskResult />} />
-                <Route path="/queue/join" element={<WalkInQueue />} />
-                <Route path="/display/queue" element={<ClinicQueue board />} />
-                <Route path="/queue-display/:locationId" element={<ClinicQueue board />} />
-                <Route path="/queue-display/station/:stationId" element={<ClinicQueue board />} />
+                {/* Both builds: the emailed one-time links land here. */}
+                <Route path="/activate-account" element={<ActivateAccount />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                {/* User build only: patient self-service. */}
+                {IS_USER_PORTAL && <Route path="/register" element={<Register />} />}
+                {IS_USER_PORTAL && <Route path="/queue/join" element={<WalkInQueue />} />}
+                {/* Admin build only: clinic devices and staff displays. */}
+                {IS_ADMIN_PORTAL && <Route path="/kiosk/check-in" element={<KioskCheckIn />} />}
+                {IS_ADMIN_PORTAL && <Route path="/kiosk/check-in/result" element={<KioskResult />} />}
+                {IS_ADMIN_PORTAL && <Route path="/display/queue" element={<ClinicQueue board />} />}
+                {IS_ADMIN_PORTAL && <Route path="/queue-display/:locationId" element={<ClinicQueue board />} />}
+                {IS_ADMIN_PORTAL && <Route path="/queue-display/station/:stationId" element={<ClinicQueue board />} />}
+                <Route path="*" element={<Navigate to="/login" replace />} />
                 <Route
                   path="/app"
                   element={
@@ -76,35 +82,35 @@ export default function App() {
                   }
                 >
                   <Route index element={<Navigate to="/app/dashboard" replace />} />
-                  <Route path="dashboard" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.dashboard.view']} featureName="Tổng quan"><DashboardEntry /></RoleProtectedRoute>} />
-                  <Route path="patients" element={<RoleProtectedRoute allowed={['doctor']} featureName="Danh sách bệnh nhân"><DoctorPatients /></RoleProtectedRoute>} />
-                  <Route path="appointments" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'super_administrator']} permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
-                  <Route path="appointments/:appointmentId" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'super_administrator']} permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
-                  <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute allowed={['patient', 'receptionist', 'doctor']} featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
-                  <Route path="ai-analysis" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><AIAnalysis /></RoleProtectedRoute>} />
-                  <Route path="doctor-review" element={<RoleProtectedRoute allowed={['doctor']} permissions={['module.doctor_review.access']} featureName="Xem xét và chẩn đoán"><DoctorReview /></RoleProtectedRoute>} />
-                  <Route path="journey" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.journey.access']} featureName="Tiến trình khám bệnh"><Journey /></RoleProtectedRoute>} />
-                  <Route path="records" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.records.access']} featureName="Bệnh án trọn đời"><Records /></RoleProtectedRoute>} />
-                  <Route path="patients/:patientId/clinical-workspace" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.records.access']} featureName="Bàn làm việc lâm sàng"><PatientClinicalWorkspace /></RoleProtectedRoute>} />
-                  <Route path="profile" element={<RoleProtectedRoute allowed={ALL_ROLES} featureName="Hồ sơ cá nhân"><Profile /></RoleProtectedRoute>} />
-                  <Route path="progress" element={<RoleProtectedRoute allowed={['patient']} permissions={['module.progress.access']} featureName="Theo dõi tiến triển"><Progress /></RoleProtectedRoute>} />
-                  <Route path="care" element={<RoleProtectedRoute allowed={['patient', 'care_coordinator', 'customer_care_employee', 'medical_administrator', 'super_administrator']} permissions={['module.care.access']} featureName="Chăm sóc sau khám"><Care /></RoleProtectedRoute>} />
-                  <Route path="workflows/instances/:id" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình đang chạy"><WorkflowInstancePage /></RoleProtectedRoute>} />
-                  <Route path="workflows/instances/:id/edit" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Điều hành quy trình"><WorkflowInstancePage /></RoleProtectedRoute>} />
-                  <Route path="encounters/:encounterId/workflow" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} featureName="Quy trình lượt khám"><EncounterWorkflow /></RoleProtectedRoute>} />
+                  <Route path="dashboard" element={<RoleProtectedRoute capability="screen.dashboard" permissions={['module.dashboard.view']} featureName="Tổng quan"><DashboardEntry /></RoleProtectedRoute>} />
+                  <Route path="patients" element={<RoleProtectedRoute capability="screen.patients" featureName="Danh sách bệnh nhân"><DoctorPatients /></RoleProtectedRoute>} />
+                  <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
+                  <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
+                  <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute capability="screen.consultation" featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
+                  <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><AIAnalysis /></RoleProtectedRoute>} />
+                  <Route path="doctor-review" element={<RoleProtectedRoute capability="screen.doctor-review" permissions={['module.doctor_review.access']} featureName="Xem xét và chẩn đoán"><DoctorReview /></RoleProtectedRoute>} />
+                  <Route path="journey" element={<RoleProtectedRoute capability="screen.journey" permissions={['module.journey.access']} featureName="Tiến trình khám bệnh"><Journey /></RoleProtectedRoute>} />
+                  <Route path="records" element={<RoleProtectedRoute capability="screen.records" permissions={['module.records.access']} featureName="Bệnh án trọn đời"><Records /></RoleProtectedRoute>} />
+                  <Route path="patients/:patientId/clinical-workspace" element={<RoleProtectedRoute capability="screen.records" permissions={['module.records.access']} featureName="Bàn làm việc lâm sàng"><PatientClinicalWorkspace /></RoleProtectedRoute>} />
+                  <Route path="profile" element={<RoleProtectedRoute capability="screen.profile" featureName="Hồ sơ cá nhân"><Profile /></RoleProtectedRoute>} />
+                  <Route path="progress" element={<RoleProtectedRoute capability="screen.progress" permissions={['module.progress.access']} featureName="Theo dõi tiến triển"><Progress /></RoleProtectedRoute>} />
+                  <Route path="care" element={<RoleProtectedRoute capability="screen.care" permissions={['module.care.access']} featureName="Chăm sóc sau khám"><Care /></RoleProtectedRoute>} />
+                  <Route path="workflows/instances/:id" element={<RoleProtectedRoute capability="screen.workflow" featureName="Quy trình đang chạy"><WorkflowInstancePage /></RoleProtectedRoute>} />
+                  <Route path="workflows/instances/:id/edit" element={<RoleProtectedRoute capability="screen.workflow" featureName="Điều hành quy trình"><WorkflowInstancePage /></RoleProtectedRoute>} />
+                  <Route path="encounters/:encounterId/workflow" element={<RoleProtectedRoute capability="screen.workflow" featureName="Quy trình lượt khám"><EncounterWorkflow /></RoleProtectedRoute>} />
                   <Route path="patient-journey/:encounterId" element={<PatientJourneyDetail />} />
-                  <Route path="work-queue" element={<RoleProtectedRoute allowed={STAFF_QUEUE_ROLES} permissions={['module.work_queue.access']} featureName="Hàng đợi công việc"><WorkQueue /></RoleProtectedRoute>} />
-                  <Route path="owner" element={<RoleProtectedRoute allowed={['super_administrator']} permissions={['module.owner.access']} featureName="Owner Control Center"><OwnerOperations /></RoleProtectedRoute>} />
-                  <Route path="staff" element={<RoleProtectedRoute allowed={['super_administrator', 'medical_administrator']} permissions={['module.staff.access']} featureName="Quản lý nhân sự"><StaffManagement /></RoleProtectedRoute>} />
-                  <Route path="practitioner-schedule" element={<RoleProtectedRoute allowed={SCHEDULE_MANAGE_ROLES} permissions={['module.practitioner_schedule.access']} featureName="Lịch làm việc bác sĩ"><PractitionerSchedule /></RoleProtectedRoute>} />
-                  <Route path="reception/qr-check-in" element={<RoleProtectedRoute allowed={RECEPTION_ROLES} permissions={['module.checkin.access']} featureName="Check-in QR tại lễ tân"><KioskCheckIn reception /></RoleProtectedRoute>} />
-                  <Route path="reception" element={<RoleProtectedRoute allowed={RECEPTION_ROLES} permissions={['module.reception.access']} featureName="Trung tâm lễ tân"><Reception /></RoleProtectedRoute>} />
-                  <Route path="reception/queue" element={<RoleProtectedRoute allowed={RECEPTION_ROLES} featureName="Hàng đợi lễ tân"><ClinicQueue /></RoleProtectedRoute>} />
-                  <Route path="queue" element={<RoleProtectedRoute allowed={QUEUE_CONTROL_ROLES} featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
-                  <Route path="queue/stations" element={<RoleProtectedRoute allowed={QUEUE_CONTROL_ROLES} featureName="Trạm phục vụ"><QueueStations /></RoleProtectedRoute>} />
-                  <Route path="clinic-queue" element={<RoleProtectedRoute allowed={QUEUE_CONTROL_ROLES} permissions={['module.queue.access']} featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
-                  <Route path="settings" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.settings.access']} featureName="Cài đặt"><SettingsPage /></RoleProtectedRoute>} />
-                  <Route path="support" element={<RoleProtectedRoute allowed={ALL_ROLES} permissions={['module.support.access']} featureName="Hỗ trợ"><Support /></RoleProtectedRoute>} />
+                  <Route path="work-queue" element={<RoleProtectedRoute capability="screen.work-queue" permissions={['module.work_queue.access']} featureName="Hàng đợi công việc"><WorkQueue /></RoleProtectedRoute>} />
+                  <Route path="owner" element={<RoleProtectedRoute capability="screen.owner" permissions={['module.owner.access']} featureName="Owner Control Center"><OwnerOperations /></RoleProtectedRoute>} />
+                  <Route path="staff" element={<RoleProtectedRoute capability="screen.staff" permissions={['module.staff.access']} featureName="Quản lý nhân sự"><StaffManagement /></RoleProtectedRoute>} />
+                  <Route path="practitioner-schedule" element={<RoleProtectedRoute capability="screen.practitioner-schedule" permissions={['module.practitioner_schedule.access']} featureName="Lịch làm việc bác sĩ"><PractitionerSchedule /></RoleProtectedRoute>} />
+                  <Route path="reception/qr-check-in" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.checkin.access']} featureName="Check-in QR tại lễ tân"><KioskCheckIn reception /></RoleProtectedRoute>} />
+                  <Route path="reception" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.reception.access']} featureName="Trung tâm lễ tân"><Reception /></RoleProtectedRoute>} />
+                  <Route path="reception/queue" element={<RoleProtectedRoute capability="screen.reception" featureName="Hàng đợi lễ tân"><ClinicQueue /></RoleProtectedRoute>} />
+                  <Route path="queue" element={<RoleProtectedRoute capability="screen.queue" featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
+                  <Route path="queue/stations" element={<RoleProtectedRoute capability="screen.queue" featureName="Trạm phục vụ"><QueueStations /></RoleProtectedRoute>} />
+                  <Route path="clinic-queue" element={<RoleProtectedRoute capability="screen.queue" permissions={['module.queue.access']} featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
+                  <Route path="settings" element={<RoleProtectedRoute capability="screen.settings" permissions={['module.settings.access']} featureName="Cài đặt"><SettingsPage /></RoleProtectedRoute>} />
+                  <Route path="support" element={<RoleProtectedRoute capability="screen.support" permissions={['module.support.access']} featureName="Hỗ trợ"><Support /></RoleProtectedRoute>} />
                 </Route>
               </Routes>
             </Suspense>
