@@ -4,12 +4,11 @@ import { Layout, Drawer, Grid, Alert } from 'antd';
 import { useAppState } from '../state/useAppState';
 import Sidebar, { SidebarContent } from './Sidebar';
 import TopHeader from './TopHeader';
-import PatientShell from './PatientShell';
 import { ContentLoadingFallback } from './RouteFallback';
 
 export default function AppShell() {
   const location = useLocation();
-  const { currentUser, role } = useAppState();
+  const { currentUser } = useAppState();
   const contentRef = useRef<HTMLElement>(null);
   // `screens.lg` is `undefined` until the first `matchMedia` measurement
   // resolves; comparing with `=== false` (rather than `!screens.lg`) means
@@ -22,8 +21,6 @@ export default function AppShell() {
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0, left: 0 });
   }, [location.pathname]);
-
-  if (role === 'patient') return <PatientShell />;
 
   return (
     <Layout className="app-shell">

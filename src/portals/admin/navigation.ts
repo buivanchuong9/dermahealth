@@ -1,0 +1,50 @@
+import { Activity, Calendar, Clock, Cpu, Heart, Home, KeyRound, ListChecks, MapPinned, MessageCircle, MonitorPlay, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
+import type { PortalNavigation } from '../../shared/navigation';
+
+export const navigation: PortalNavigation = {
+  main: [
+    { key: '/app/dashboard', label: 'Tổng quan', icon: Home, capability: 'screen.dashboard', permissions: ['module.dashboard.view'] },
+    { key: '/app/appointments', label: 'Lịch hẹn', icon: Calendar, capability: 'screen.appointments', permissions: ['module.appointments.access'] },
+  {
+    key: 'group:exam', label: 'Khám bệnh', icon: Stethoscope,
+    children: [
+      { key: '/app/journey', label: 'Tiến trình khám bệnh', icon: MapPinned, capability: 'screen.journey', permissions: ['module.journey.access'] },
+      { key: '/app/ai-analysis', label: 'Phân tích da bằng AI', icon: Cpu, capability: 'screen.ai-analysis' },
+      { key: '/app/patients', label: 'Danh sách bệnh nhân', icon: User, capability: 'screen.patients' },
+      { key: '/app/doctor-review', label: 'Xem xét & Chẩn đoán', icon: Stethoscope, capability: 'screen.doctor-review', permissions: ['module.doctor_review.access'] },
+    ],
+  },
+  {
+    key: 'group:treatment', label: 'Điều trị', icon: Activity,
+    children: [
+      { key: '/app/records', label: 'Bệnh án trọn đời', icon: Activity, capability: 'screen.records', permissions: ['module.records.access'] },
+      { key: '/app/care', label: 'Chăm sóc sau khám', icon: Heart, capability: 'screen.care', permissions: ['module.care.access'] },
+    ],
+  },
+  {
+    key: 'group:workflow', label: 'Quy trình', icon: Workflow,
+    children: [
+      { key: '/app/work-queue', label: 'Hàng đợi công việc', icon: ListChecks, capability: 'screen.work-queue', permissions: ['module.work_queue.access'] },
+    ],
+  },
+  {
+    key: 'group:operations', label: 'Vận hành phòng khám', icon: MonitorPlay,
+    children: [
+      { key: '/app/reception', label: 'Tiếp đón & cấp số', icon: User, capability: 'screen.reception', permissions: ['module.reception.access'] },
+      { key: '/app/clinic-queue', label: 'Gọi số & điều phối', icon: MonitorPlay, capability: 'screen.queue', permissions: ['module.queue.access'] },
+      { key: '/app/practitioner-schedule', label: 'Lịch làm việc bác sĩ', icon: Clock, capability: 'screen.practitioner-schedule', permissions: ['module.practitioner_schedule.access'] },
+    ],
+  },
+  {
+    key: 'group:administration', label: 'Quản trị hệ thống', icon: KeyRound,
+    children: [
+      { key: '/app/staff', label: 'Quản lý nhân sự', icon: UserPlus, capability: 'screen.staff', permissions: ['module.staff.access'] },
+      { key: '/app/owner', label: 'Owner Control Center', icon: KeyRound, capability: 'screen.owner', permissions: ['module.owner.access'] },
+    ],
+  },
+  ],
+  bottom: [
+    { key: '/app/support', label: 'Hỗ trợ', icon: MessageCircle, capability: 'screen.support', permissions: ['module.support.access'] },
+    { key: '/app/settings', label: 'Cài đặt', icon: Settings, capability: 'screen.settings', permissions: ['module.settings.access'] },
+  ],
+};

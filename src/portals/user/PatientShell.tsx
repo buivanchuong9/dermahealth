@@ -1,42 +1,14 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button, ConfigProvider, Drawer, Dropdown, Grid, Tooltip } from 'antd';
-import {
-  Activity, Calendar, ChevronDown, Cpu, Heart, Home, LayoutGrid, MapPinned,
-  MessageCircle, Settings, TrendingUp, TriangleAlert, User,
-} from 'lucide-react';
-import { AppLogo } from '../components/brand';
-import type { Capability } from '../security/capabilities';
-import TopHeader from './TopHeader';
-import { ContentLoadingFallback } from './RouteFallback';
-import { useNavVisibility } from './useNavVisibility';
+import { ChevronDown, LayoutGrid, TriangleAlert } from 'lucide-react';
+import { AppLogo } from '../../components/brand';
+import TopHeader from '../../layouts/TopHeader';
+import { ContentLoadingFallback } from '../../layouts/RouteFallback';
+import { useNavVisibility } from '../../layouts/useNavVisibility';
+import { navigation } from './navigation';
 import './patientShell.css';
 import './patientRadius.css';
-
-interface PatientNavItem {
-  key: string;
-  label: string;
-  short?: string;
-  icon: typeof Home;
-  capability: Capability;
-  permissions?: string[];
-}
-
-const MAIN: PatientNavItem[] = [
-  { key: '/app/dashboard', label: 'Trang chủ', icon: Home, capability: 'screen.dashboard', permissions: ['module.dashboard.view'] },
-  { key: '/app/ai-analysis', label: 'Phân tích da AI', short: 'Soi da', icon: Cpu, capability: 'screen.ai-analysis' },
-  { key: '/app/appointments', label: 'Lịch hẹn', icon: Calendar, capability: 'screen.appointments', permissions: ['module.appointments.access'] },
-  { key: '/app/records', label: 'Hồ sơ trọn đời', short: 'Hồ sơ', icon: Activity, capability: 'screen.records', permissions: ['module.records.access'] },
-  { key: '/app/progress', label: 'Tiến triển', icon: TrendingUp, capability: 'screen.progress', permissions: ['module.progress.access'] },
-  { key: '/app/care', label: 'Chăm sóc sau khám', icon: Heart, capability: 'screen.care', permissions: ['module.care.access'] },
-];
-
-const MORE: PatientNavItem[] = [
-  { key: '/app/journey', label: 'Tiến trình khám bệnh', icon: MapPinned, capability: 'screen.journey', permissions: ['module.journey.access'] },
-  { key: '/app/profile', label: 'Hồ sơ cá nhân', icon: User, capability: 'screen.profile' },
-  { key: '/app/support', label: 'Hỗ trợ', icon: MessageCircle, capability: 'screen.support', permissions: ['module.support.access'] },
-  { key: '/app/settings', label: 'Cài đặt', icon: Settings, capability: 'screen.settings', permissions: ['module.settings.access'] },
-];
 
 /** Số mục chính nằm trên thanh tab điện thoại, phần còn lại vào "Thêm". */
 const MOBILE_TABS = 4;
@@ -71,8 +43,8 @@ export default function PatientShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const visible = useNavVisibility();
 
-  const main = MAIN.filter(visible);
-  const more = MORE.filter(visible);
+  const main = navigation.main.filter(visible);
+  const more = navigation.bottom.filter(visible);
   const sheet = [...main.slice(MOBILE_TABS), ...more];
   const isActive = (key: string) => pathname === key || pathname.startsWith(`${key}/`);
 
