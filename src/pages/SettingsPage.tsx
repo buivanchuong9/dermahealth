@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Shield, User, Smartphone, Moon, Globe, FileCheck, Settings2, RotateCcw, LogOut, Flag } from 'lucide-react';
-import { App as AntApp, Row, Col, Card, Menu, Switch, Input, Select, Button, Alert, Typography, Segmented, Spin } from 'antd';
+import { App as AntApp, Row, Col, Card, Menu, Switch, Input, Select, Button, Popconfirm, Alert, Typography, Segmented, Spin } from 'antd';
 import { useAppState } from '../state/useAppState';
-import { logoutCurrentSession } from '../api/auth';
+import { logoutAllSessions, logoutCurrentSession } from '../api/auth';
 import { enableMfa, getMe, getMyPreferences, updateMe, updateMyPreferences } from '../api/me';
 import { ApiError } from '../api/http';
 import type { AuthUser, UserPreferences } from '../api/types';
@@ -560,7 +560,7 @@ export default function SettingsPage() {
               <div style={{ paddingTop: 16, borderTop: '1px solid var(--border-default)' }}>
                 <Text strong style={{ display: 'block', marginBottom: 4 }}>Phiên đăng nhập</Text>
                 <Paragraph type="secondary" style={{ fontSize: 12.5, marginBottom: 12 }}>
-                  Đăng xuất khỏi tài khoản trên thiết bị này.
+                  Đăng xuất khỏi tài khoản trên thiết bị này. Đăng xuất khỏi tất cả thiết bị chỉ kết thúc các phiên của cổng hiện tại; phiên ở cổng còn lại không bị ảnh hưởng.
                 </Paragraph>
                 <Button
                   danger
@@ -569,6 +569,17 @@ export default function SettingsPage() {
                 >
                   Đăng xuất
                 </Button>
+                <Popconfirm
+                  title="Đăng xuất khỏi mọi thiết bị?"
+                  description="Chỉ kết thúc các phiên của cổng này."
+                  okText="Đăng xuất tất cả"
+                  cancelText="Hủy"
+                  onConfirm={() => logoutAllSessions({}).finally(() => { resetSession(); nav('/login'); })}
+                >
+                  <Button danger type="text" icon={<LogOut size={15} />} style={{ marginLeft: 8 }}>
+                    Đăng xuất mọi thiết bị
+                  </Button>
+                </Popconfirm>
               </div>
             </Card>
           )}

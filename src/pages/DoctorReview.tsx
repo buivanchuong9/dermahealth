@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Row, Col, Card, Select, Alert, Tag, Button, Input, Checkbox, Typography, Space, Skeleton, List, Image, Progress } from 'antd';
 import { Brain, CheckCircle, ClipboardList, FlaskConical, FileCheck2, GitBranch, RefreshCw, ShieldCheck, UserRound, Images } from 'lucide-react';
 import { useAppState } from '../state/useAppState';
+import { useCan } from '../security/useCan';
 import { useStore } from '../state/useStore';
 import { encounterRepository, aiAssessmentRepository, clinicalOrderRepository, diagnosisRepository, workflowRepository } from '../domain/repositories';
 import { encounterService } from '../domain/services/encounterService';
@@ -80,6 +81,8 @@ export default function DoctorReview() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { currentUser, currentPatient, role } = useAppState();
+  const canDiagnose = useCan('diagnosis.write');
+  const canOrder = useCan('clinical-order.create');
   const allEncounters = useStore(encounterRepository).filter((e) => e.status !== 'closed');
   const assessments = useStore(aiAssessmentRepository);
   const orders = useStore(clinicalOrderRepository.orders());
@@ -886,8 +889,8 @@ export default function DoctorReview() {
                       style={{ marginBottom: 12 }}
                     />
                     <Space>
-                      <Button loading={busy} onClick={() => handleRecordDiagnosis('provisional')}>Lưu nháp</Button>
-                      <Button type="primary" loading={busy} icon={<FileCheck2 size={14} />} onClick={() => handleRecordDiagnosis('confirmed')}>Xác nhận chẩn đoán</Button>
+                      <Button loading={busy} disabled={!canDiagnose} onClick={() => handleRecordDiagnosis('provisional')}>Lưu nháp</Button>
+                      <Button type="primary" loading={busy} disabled={!canDiagnose} icon={<FileCheck2 size={14} />} onClick={() => handleRecordDiagnosis('confirmed')}>Xác nhận chẩn đoán</Button>
                     </Space>
                   </>
                 )}
@@ -1059,7 +1062,7 @@ export default function DoctorReview() {
                   { value: 'consultation', label: 'Hội chẩn chuyên khoa' },
                 ]} />
                 <Input value={orderJustification} onChange={(e) => setOrderJustification(e.target.value)} placeholder="Lý do chỉ định..." style={{ marginBottom: 10 }} />
-                <Button loading={busy} onClick={handleCreateOrder}>Tạo chỉ định</Button>
+                <Button loading={busy} disabled={!canOrder} onClick={handleCreateOrder}>Tạo chỉ định</Button>
               </Card>
             </div>
           </Col>

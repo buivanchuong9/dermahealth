@@ -4,9 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "vite --mode user",
+    "dev:user": "vite --mode user --port 5173",
+    "dev:admin": "vite --mode admin --port 5174",
+    "build": "tsc -b && vite build --mode user",
+    "build:user": "tsc -b && vite build --mode user --outDir dist-user",
+    "build:admin": "tsc -b && vite build --mode admin --outDir dist-admin",
     "lint": "eslint .",
+    "test": "node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts src/features/selfSkin/logic.test.ts",
     "security:storage-check": "node scripts/verify-sensitive-storage.mjs",
     "preview": "vite preview"
   },

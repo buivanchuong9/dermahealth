@@ -20,6 +20,8 @@ export interface User {
   id: UserId;
   name: string;
   avatarUrl?: string;
+  /** Reported by the server: this session has demo full access. */
+  demoFullAccess?: boolean;
   /** The currently active role for UI gating (nav, RoleProtectedRoute). */
   role: UserRole;
   /** Every role this account holds membership in — may be more than one;

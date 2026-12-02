@@ -19,6 +19,7 @@ import {
 } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
 import { forgotPassword, login } from "../api/auth";
+import { loginErrorMessage } from "../api/apiErrors";
 import { ApiError } from "../api/http";
 
 const { Title, Text } = Typography;
@@ -691,11 +692,7 @@ export default function Login() {
       }
       window.location.assign(returnTo);
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Đăng nhập thất bại. Vui lòng thử lại.",
-      );
+      setError(loginErrorMessage(err));
     } finally {
       setLoading(false);
     }

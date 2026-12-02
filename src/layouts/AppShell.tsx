@@ -1,12 +1,14 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Layout, Drawer, Grid } from 'antd';
+import { Layout, Drawer, Grid, Alert } from 'antd';
+import { useAppState } from '../state/useAppState';
 import Sidebar, { SidebarContent } from './Sidebar';
 import TopHeader from './TopHeader';
 import { ContentLoadingFallback } from './RouteFallback';
 
 export default function AppShell() {
   const location = useLocation();
+  const { currentUser } = useAppState();
   const contentRef = useRef<HTMLElement>(null);
   // `screens.lg` is `undefined` until the first `matchMedia` measurement
   // resolves; comparing with `=== false` (rather than `!screens.lg`) means
@@ -38,6 +40,9 @@ export default function AppShell() {
       )}
       <Layout className="app-shell__main">
         <TopHeader onOpenMobileNav={isMobile ? () => setMobileNavOpen(true) : undefined} />
+        {currentUser?.demoFullAccess && (
+          <Alert banner type="warning" message="CHẾ ĐỘ DEMO: tài khoản này đang có toàn quyền, kể cả ghi dữ liệu lâm sàng. Mọi thao tác ghi đều được ghi nhật ký." />
+        )}
         <Layout.Content ref={contentRef} className="app-content">
           <Suspense fallback={<ContentLoadingFallback />}>
             <Outlet />

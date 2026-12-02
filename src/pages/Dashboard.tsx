@@ -39,6 +39,7 @@ import Highcharts, {
   HighchartsReact,
 } from "../charts/highchartsSetup";
 import { useAppState } from "../state/useAppState";
+import { useCan } from "../security/useCan";
 import { useStore } from "../state/useStore";
 import { appointmentRepository, userRepository } from "../domain/repositories";
 import {
@@ -98,6 +99,7 @@ const QUICK_ACTIONS: Array<{
 export default function Dashboard() {
   const navigate = useNavigate();
   const { role, currentPatient, currentUser } = useAppState();
+  const canBook = useCan("appointment.book");
   const appointments = useStore(appointmentRepository);
   const users = useStore(userRepository);
   const [health, setHealth] = useState<HealthSummary>();
@@ -706,16 +708,18 @@ export default function Dashboard() {
           </div>
         </Space>
 
-        <Space size={10}>
-          <Button
-            type="primary"
-            icon={<Plus size={16} />}
-            onClick={() => navigate("/app/appointments")}
-            style={{ borderRadius: 6 }}
-          >
-            Đặt lịch hẹn mới
-          </Button>
-        </Space>
+        {canBook && (
+          <Space size={10}>
+            <Button
+              type="primary"
+              icon={<Plus size={16} />}
+              onClick={() => navigate("/app/appointments")}
+              style={{ borderRadius: 6 }}
+            >
+              Đặt lịch hẹn mới
+            </Button>
+          </Space>
+        )}
       </div>
 
       {/* 4 Clean Clinical KPI Cards */}

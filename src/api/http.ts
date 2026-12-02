@@ -5,24 +5,12 @@ import {
   setAccessToken,
 } from "./authToken";
 import type { AuthSession } from "./types";
+import { ApiError, apiErrorFromBody } from "./apiErrors";
 
-const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(
-    /\/$/,
-    "",
-  ) ?? "";
+export { ApiError };
 
-export class ApiError extends Error {
-  status: number;
-  requestId?: string;
-
-  constructor(message: string, status: number, requestId?: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.requestId = requestId;
-  }
-}
+// Always same-origin: each host proxies /api itself, so no base URL is configurable.
+const API_BASE_URL = "";
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
@@ -140,11 +128,7 @@ async function request<T>(
   const json = text ? JSON.parse(text) : undefined;
 
   if (!res.ok) {
-    const message =
-      json?.message ??
-      json?.error?.message ??
-      `Request failed with status ${res.status}`;
-    throw new ApiError(message, res.status, json?.requestId);
+    throw apiErrorFromBody(res.status, json);
   }
 
   if (json && typeof json === "object" && "data" in json && json.data !== undefined) {
