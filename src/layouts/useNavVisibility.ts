@@ -2,7 +2,7 @@ import { useAppState } from '../state/useAppState';
 import { can, type Capability } from '../security/capabilities';
 import { requireBuildPortal } from '../security/buildPortal';
 import { doctorModuleAllowed } from '../domain/core/permission';
-import { hasEffectivePermission, supportsModulePermissions, useRolePermissionSnapshot } from '../state/rolePermissionStore';
+import { hasEffectivePermission, enforcesModulePermissions, useRolePermissionSnapshot } from '../state/rolePermissionStore';
 
 /** Quy tắc ẩn/hiện mục điều hướng, dùng chung cho menu nhân viên và cổng bệnh nhân. */
 export function useNavVisibility() {
@@ -15,9 +15,7 @@ export function useNavVisibility() {
     if (i.capability && !can(role, i.capability, portal, currentUser?.demoFullAccess)) return false;
     if (role === 'super_administrator') return true;
     if (!doctorModuleAllowed(role, i.permissions)) return false;
-    const canEnforceModulePermission =
-      permissionSnapshot.loaded &&
-      supportsModulePermissions(permissionSnapshot.rows);
+    const canEnforceModulePermission = enforcesModulePermissions(permissionSnapshot);
     if (canEnforceModulePermission && i.permissions?.length) {
       return hasEffectivePermission(permissionSnapshot.rows, [role], i.permissions);
     }

@@ -1,8 +1,17 @@
 import { http } from './http';
+import type { RolePermission } from './ownerOperations';
 import type { AuthUser, UpdateMeRequest, UpdatePreferencesRequest, UserPreferences } from './types';
 
 export function getMe(): Promise<AuthUser> {
   return http.get<AuthUser>('/api/v1/me');
+}
+
+/** Quyền đang có hiệu lực của chính người gọi. Xem docs/api-phan-quyen.md. */
+export async function getMyPermissions(): Promise<RolePermission[]> {
+  const body = await http.get<{ permissions?: unknown }>('/api/v1/me/permissions');
+  // Sai định dạng thì báo lỗi, không coi là "không có quyền nào".
+  if (!Array.isArray(body?.permissions)) throw new Error('GET /me/permissions trả sai định dạng.');
+  return body.permissions as RolePermission[];
 }
 
 export function updateMe(payload: UpdateMeRequest): Promise<AuthUser> {

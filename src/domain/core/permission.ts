@@ -160,6 +160,7 @@ export const PATIENT_SELF_SERVICE_PERMISSIONS = [
  */
 export const DOCTOR_MODULE_PERMISSIONS: readonly string[] = [
   "module.dashboard.view",
+  "module.ai_analysis.access",
   "module.doctor_review.access",
   "module.queue.access",
   "module.practitioner_schedule.access",
