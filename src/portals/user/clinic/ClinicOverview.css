@@ -1,0 +1,5 @@
+/* Kiểu chung của trang; kiểu từng phần nằm cạnh component của phần đó. */
+.clinic { overflow-x: clip; color: #1f2937; }
+.clinic section { padding-block: 48px; }
+.clinic h2 { font-size: 28px; color: #123c66; margin-bottom: 20px; }
+.clinic p { color: #52606d; line-height: 1.7; }
