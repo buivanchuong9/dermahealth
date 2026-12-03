@@ -38,3 +38,21 @@ export function formatWorkingHours(
   }
   return [...byDay].map(([day, slots]) => `${DAYS[day]} ${slots.join(', ')}`).join(' · ');
 }
+
+/**
+ * Whether an inbox refresh brought a new unread message. `since` is the newest
+ * activity already seen (null on the first load, which never rings); the open
+ * conversation is left to its own thread.
+ */
+export function inboxArrivals(
+  items: Array<{ id: string; unreadCount: number; lastMessageAt: string }>,
+  since: string | null,
+  openId: string | null,
+): { ring: boolean; since: string } {
+  return {
+    ring:
+      since !== null &&
+      items.some((item) => item.id !== openId && item.unreadCount > 0 && item.lastMessageAt > since),
+    since: items.reduce((max, item) => (item.lastMessageAt > max ? item.lastMessageAt : max), since ?? ''),
+  };
+}
