@@ -1,0 +1,136 @@
+.clinic { overflow-x: clip; color: #1f2937; }
+.clinic section { padding-block: 48px; }
+.clinic h2 { font-size: 28px; color: #123c66; margin-bottom: 20px; }
+.clinic p { color: #52606d; line-height: 1.7; }
+
+.clinic-hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; min-height: 70vh; }
+.clinic-hero h1 { font-size: clamp(30px, 4vw, 50px); line-height: 1.2; color: #123c66; }
+.clinic-hero p { font-size: 17px; margin-block: 16px 24px; }
+.clinic-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.clinic-hero__stage { position: relative; margin-inline: 14px; }
+.clinic-hero__frame { position: relative; z-index: 1; }
+.clinic-hero__tilt { overflow: hidden; border-radius: 6px; box-shadow: 0 20px 40px rgba(18, 60, 102, 0.2); transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.15s ease-out; }
+.clinic-hero__tilt img { display: block; width: 100%; }
+.clinic-orb { position: absolute; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #8fc1ee 55%, #1e5e9e); animation: clinic-float 6s ease-in-out infinite; }
+.clinic-orb--a { width: 76px; height: 76px; top: -30px; right: 8px; z-index: 2; }
+.clinic-orb--b { width: 46px; height: 46px; bottom: -20px; left: -14px; z-index: 2; animation-delay: -3s; }
+@keyframes clinic-float { 50% { transform: translateY(-18px); } }
+
+.clinic-about { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.clinic-about p { font-size: 16px; }
+.clinic-about img { display: block; width: 100%; border-radius: 6px; }
+
+.clinic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+.clinic-grid > div { perspective: 800px; }
+.clinic-card { height: 100%; padding: 24px; border: 1px solid #e5e7eb; border-radius: 6px; background: linear-gradient(160deg, #fff, #eef4fa); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform 0.15s ease-out, box-shadow 0.2s; }
+.clinic-card:hover { box-shadow: 0 20px 40px rgba(18, 60, 102, 0.18); }
+.clinic-card__icon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 6px; background: #1e5e9e; color: #fff; transform: translateZ(36px); }
+.clinic-card h3 { margin-block: 16px 8px; font-size: 17px; transform: translateZ(22px); }
+
+.clinic-gallery__window { overflow: hidden; }
+.clinic-gallery__track { display: flex; gap: 18px; }
+.clinic-gallery figure { flex: 0 0 min(80%, 520px); }
+.clinic-gallery figure > div { aspect-ratio: 16 / 9; border-radius: 6px; background-size: 200% 200%; }
+.clinic-gallery figcaption { margin-top: 10px; font-weight: 600; color: #123c66; }
+
+
+.clinic-contact { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-block: 40px 12px; padding: 40px 24px max(90px, 13%); border-radius: 6px; text-align: center; background: #eef5fd url('/footer.webp') center bottom / cover no-repeat; }
+.clinic-contact__cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; width: min(100%, 800px); margin-bottom: 16px; text-align: left; }
+.clinic-contact h3 { margin-bottom: 10px; font-size: 16px; color: #123c66; }
+.clinic-contact a { display: block; padding-block: 3px; color: #1e5e9e; font-weight: 600; }
+.clinic-contact a:hover { text-decoration: underline; }
+.clinic-contact dl > div { margin-bottom: 8px; }
+.clinic-contact dt, .clinic-contact small { color: #52606d; }
+.clinic-contact dd { font-weight: 600; color: #123c66; }
+@media (max-width: 767px) { .clinic-contact__cols { grid-template-columns: 1fr; text-align: center; } }
+
+@media (max-width: 767px) {
+  .clinic-hero,
+  .clinic-about { grid-template-columns: 1fr; }
+  .clinic-gallery__window { overflow-x: auto; }
+  .clinic-gallery__track { transform: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clinic-orb { animation: none; }
+  .clinic-gallery__window { overflow-x: auto; }
+}
+
+/* Rê chuột: mỗi ảnh một kiểu */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* Giới thiệu: nhấc lên và vệt sáng quét ngang */
+  .clinic-shine { position: relative; overflow: hidden; border-radius: 6px; transition: transform 0.35s, box-shadow 0.35s; }
+  .clinic-shine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%); transform: translateX(-100%); }
+  .clinic-shine:hover { transform: translateY(-8px); box-shadow: 0 22px 40px rgba(18, 60, 102, 0.22); }
+  .clinic-shine:hover::after { transform: translateX(100%); transition: transform 0.8s; }
+
+  .clinic-gallery__window { padding-block: 14px; }
+  .clinic-gallery figure > div { transition: transform 0.4s, box-shadow 0.4s, filter 0.4s, background-size 0.5s; }
+  /* 1: phóng vào bên trong khung */
+  .clinic-gallery figure:nth-child(1):hover > div { background-size: 230% 230%; }
+  /* 2: xoay nghiêng như tấm ảnh được nhấc lên */
+  .clinic-gallery figure:nth-child(2):hover > div { transform: rotate(-2deg) scale(1.03); box-shadow: 0 16px 30px rgba(18, 60, 102, 0.25); }
+  /* 3: lật nghiêng 3D */
+  .clinic-gallery figure:nth-child(3):hover > div { transform: perspective(800px) rotateY(12deg); box-shadow: -18px 14px 30px rgba(18, 60, 102, 0.22); }
+  /* 4: nổi lên và rực màu hơn */
+  .clinic-gallery figure:nth-child(4):hover > div { transform: translateY(-10px); filter: saturate(1.35) brightness(1.06); box-shadow: 0 22px 34px rgba(18, 60, 102, 0.25); }
+}
+
+/* Chân trang bản gọn */
+.clinic .clinic-contact { gap: 4px; padding: 22px 24px 64px; margin-top: 24px; }
+.clinic-contact__cols { gap: 20px; width: min(100%, 860px); margin-bottom: 10px; }
+.clinic-contact h3 { margin-bottom: 4px; font-size: 15px; }
+.clinic-contact p { line-height: 1.4; }
+.clinic-contact a { display: inline-block; margin-right: 12px; padding-block: 1px; }
+.clinic-contact dl > div { display: flex; gap: 8px; margin-bottom: 2px; }
+.clinic-contact dt::after { content: ':'; }
+.clinic-contact small { font-size: 12px; }
+@media (max-width: 767px) {
+  .clinic-contact__cols { gap: 12px; }
+  .clinic-contact dl > div { justify-content: center; }
+}
+
+/* Quy trình khám: bốn thẻ 3D, số lớn chìm ở góc, mũi tên nối các bước */
+.clinic-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; text-align: center; }
+.clinic-step { position: relative; perspective: 800px; }
+.clinic-step:not(:last-child)::after { content: '›'; position: absolute; top: 50%; right: -20px; translate: 0 -50%; font-size: 30px; color: #8fc1ee; }
+@media (max-width: 1023px) {
+  .clinic-steps { grid-template-columns: repeat(2, 1fr); }
+  .clinic-step::after { display: none; }
+}
+@media (max-width: 575px) {
+  .clinic-steps { grid-template-columns: 1fr; }
+}
+
+/* Thẻ dịch vụ: ảnh thật làm nền, phủ tối phía dưới để chữ trắng dễ đọc */
+.clinic-card--service { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 320px; overflow: hidden; border: 0; text-align: center; }
+.clinic-card__photo { position: absolute; inset: 0; background-repeat: no-repeat; transition: transform 0.5s; }
+.clinic-card--service::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgba(8, 30, 52, 0.9)); }
+.clinic-card--service:hover .clinic-card__photo { transform: scale(1.08); }
+.clinic-card--service h3, .clinic-card--service p { position: relative; z-index: 1; color: #fff; }
+
+/* Chữ thẻ dịch vụ: giữa thẻ, tiêu đề viết hoa */
+.clinic-card--service { justify-content: center; align-items: center; }
+.clinic-card--service::after { background: rgba(8, 30, 52, 0.52); transition: background 0.35s; }
+.clinic-card--service:hover::after { background: rgba(8, 30, 52, 0.4); }
+.clinic-card--service h3 { margin: 0 0 12px; font-size: 19px; font-weight: 600; line-height: 1.45; text-transform: uppercase; letter-spacing: 0.06em; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+.clinic-card--service h3::after { content: ''; display: block; width: 44px; height: 2px; margin: 10px auto 0; background: #8fc1ee; }
+.clinic-card--service p { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+
+/* Thẻ bước: ảnh thật, rê chuột thì phần chi tiết trượt lên phủ ảnh */
+.clinic-step__card { height: 100%; overflow: hidden; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; transition: transform 0.35s, box-shadow 0.35s; }
+.clinic-step__card:hover, .clinic-step__card:focus { transform: translateY(-8px); box-shadow: 0 20px 36px rgba(18, 60, 102, 0.2); }
+.clinic-step__media { position: relative; height: 220px; overflow: hidden; }
+.clinic-step__photo { position: absolute; inset: 0; background-repeat: no-repeat; }
+.clinic-step__media b { position: absolute; top: 10px; left: 10px; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #1e5e9e; color: #fff; }
+.clinic-step__media ul { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 52px 18px 14px 32px; text-align: left; line-height: 1.45; color: #fff; background: rgba(18, 60, 102, 0.93); transform: translateY(101%); transition: transform 0.45s ease; }
+.clinic-step__card:hover ul, .clinic-step__card:focus ul { transform: none; }
+.clinic-step__card h3 { margin: 14px 12px 6px; font-size: 17px; color: #123c66; }
+.clinic-step__card p { margin: 0 14px 16px; }
+
+/* Chữ thẻ bước: tiêu đề viết hoa, chi tiết canh giữa không dấu chấm */
+.clinic-step__card h3 { margin-top: 16px; font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; }
+.clinic-step__card h3::after { content: ''; display: block; width: 36px; height: 2px; margin: 8px auto 0; background: #8fc1ee; }
+.clinic-step__media ul { list-style: none; align-items: center; gap: 0; padding: 44px 18px 12px; text-align: center; font-size: 13.5px; letter-spacing: 0.02em; }
+.clinic-step__media li { padding-block: 10px; }
+.clinic-step__media li + li { border-top: 1px solid rgba(255, 255, 255, 0.22); }

@@ -104,7 +104,7 @@ export default function Register() {
         phone: values.phone.trim(),
         address: values.address?.trim() || undefined,
       });
-      window.location.assign("/app/dashboard");
+      window.location.assign("/app/clinic");
     } catch (err) {
       setError(
         err instanceof ApiError
