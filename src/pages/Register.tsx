@@ -82,6 +82,7 @@ interface RegisterFormValues {
   dob: Dayjs;
   gender: "male" | "female" | "other";
   phone: string;
+  address?: string;
 }
 
 export default function Register() {
@@ -95,12 +96,13 @@ export default function Register() {
     setLoading(true);
     try {
       await registerAccount({
-        email: values.email,
+        email: values.email.trim(),
         password: values.password,
-        displayName: values.fullname,
+        displayName: values.fullname.trim(),
         dob: values.dob.format("YYYY-MM-DD"),
         gender: values.gender,
-        phone: values.phone,
+        phone: values.phone.trim(),
+        address: values.address?.trim() || undefined,
       });
       window.location.assign("/app/dashboard");
     } catch (err) {
@@ -177,7 +179,8 @@ export default function Register() {
                   label="Họ và tên"
                   name="fullname"
                   rules={[
-                    { required: true, message: "Vui lòng nhập họ tên!" },
+                    { required: true, whitespace: true, message: "Vui lòng nhập họ tên!" },
+                    { min: 2, max: 120, transform: (v?: string) => v?.trim(), message: "Họ tên từ 2 đến 120 ký tự!" },
                   ]}
                 >
                   <Input
@@ -205,6 +208,7 @@ export default function Register() {
                       type: "email",
                       message: "Vui lòng nhập email hợp lệ!",
                     },
+                    { max: 254, message: "Email tối đa 254 ký tự!" },
                   ]}
                 >
                   <Input
@@ -233,6 +237,7 @@ export default function Register() {
                   <DatePicker
                     size="large"
                     format="DD/MM/YYYY"
+                    disabledDate={(date) => date.isAfter(new Date())}
                     style={{ width: "100%" }}
                   />
                 </Form.Item>
@@ -264,9 +269,18 @@ export default function Register() {
                       required: true,
                       message: "Vui lòng nhập số điện thoại!",
                     },
+                    {
+                      pattern: /^\s*\+?[0-9][0-9 .-]{7,18}[0-9]\s*$/,
+                      message: "Số điện thoại không hợp lệ!",
+                    },
                   ]}
                 >
                   <Input size="large" />
+                </Form.Item>
+              </div>
+              <div>
+                <Form.Item label="Địa chỉ (không bắt buộc)" name="address">
+                  <Input size="large" maxLength={500} />
                 </Form.Item>
               </div>
               <div>
@@ -279,6 +293,7 @@ export default function Register() {
                       min: 12,
                       message: "Mật khẩu phải có ít nhất 12 ký tự!",
                     },
+                    { max: 128, message: "Mật khẩu tối đa 128 ký tự!" },
                   ]}
                 >
                   <Input.Password
