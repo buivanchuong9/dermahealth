@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { App as AntApp, Alert, Card, Checkbox, Input, Modal, Select, Space, Table, Tag, Typography, Button } from 'antd';
 import {
   DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors, closestCorners,
@@ -122,10 +122,13 @@ export default function WorkQueue() {
   const tasks = useStore(workflowRepository.tasks());
   const encounters = useStore(encounterRepository);
   const clinicalOrders = useStore(clinicalOrderRepository.orders());
+  const [searchParams] = useSearchParams();
   const [department, setDepartment] = useState('all');
   const [statusFilter, setStatusFilter] = useState<WorkflowTaskStatus | 'all'>('all');
   const [priorityFilter, setPriorityFilter] = useState<Priority | 'all'>('all');
-  const [urgencyFilter, setUrgencyFilter] = useState<Urgency | 'all'>('all');
+  const [urgencyFilter, setUrgencyFilter] = useState<Urgency | 'all'>(
+    () => (searchParams.get('urgency') === 'emergency' ? 'emergency' : 'all'),
+  );
   const [activeTask, setActiveTask] = useState<WorkflowTask | null>(null);
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const [pendingDrop, setPendingDrop] = useState<PendingDrop | null>(null);
