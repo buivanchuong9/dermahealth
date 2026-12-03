@@ -1,0 +1,13 @@
+/* Thẻ dịch vụ: ảnh thật làm nền, nghiêng 3D theo chuột, chữ giữa thẻ */
+.clinic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+.clinic-grid > div { perspective: 800px; }
+.clinic-card { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; min-height: 320px; padding: 24px; overflow: hidden; border-radius: 6px; text-align: center; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.15s ease-out, box-shadow 0.2s; }
+.clinic-card:hover { box-shadow: 0 20px 40px rgba(18, 60, 102, 0.18); }
+.clinic-card__photo { position: absolute; inset: 0; background-repeat: no-repeat; transition: transform 0.5s; }
+.clinic-card:hover .clinic-card__photo { transform: scale(1.08); }
+.clinic-card::after { content: ''; position: absolute; inset: 0; background: rgba(8, 30, 52, 0.52); transition: background 0.35s; }
+.clinic-card:hover::after { background: rgba(8, 30, 52, 0.4); }
+.clinic-card h3, .clinic-card p { position: relative; z-index: 1; color: #fff; }
+.clinic-card h3 { margin: 0 0 12px; font-size: 19px; font-weight: 600; line-height: 1.45; text-transform: uppercase; letter-spacing: 0.06em; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+.clinic-card h3::after { content: ''; display: block; width: 44px; height: 2px; margin: 10px auto 0; background: #8fc1ee; }
+.clinic .clinic-card p { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }

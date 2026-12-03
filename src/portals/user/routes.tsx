@@ -4,7 +4,8 @@ import { RoleProtectedRoute } from '../../components/feedback/AccessDenied';
 import Layout from './Layout';
 
 // Routes of the user portal only. A screen listed here is shipped in the user build.
-const ClinicOverview = lazy(() => import('../../pages/ClinicOverview'));
+const ClinicOverview = lazy(() => import('./clinic/ClinicOverview'));
+const PublicClinic = lazy(() => import('./clinic/PublicClinic'));
 const Login = lazy(() => import('../../pages/Login'));
 const ActivateAccount = lazy(() => import('../../pages/ActivateAccount'));
 const ResetPassword = lazy(() => import('../../pages/ResetPassword'));
@@ -27,7 +28,7 @@ const Dashboard = lazy(() => import('../../pages/Dashboard'));
 export default function PortalRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<PublicClinic />} />
       <Route path="/login" element={<Login />} />
       <Route path="/activate-account" element={<ActivateAccount />} />
       <Route path="/reset-password" element={<ResetPassword />} />

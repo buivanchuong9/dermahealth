@@ -1,0 +1,21 @@
+/* Quy trình khám: bốn thẻ ảnh, rê chuột thì phần chi tiết trượt lên phủ ảnh */
+.clinic-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; text-align: center; }
+.clinic-step { position: relative; }
+.clinic-step:not(:last-child)::after { content: '›'; position: absolute; top: 50%; right: -20px; translate: 0 -50%; font-size: 30px; color: #8fc1ee; }
+.clinic-step__card { height: 100%; overflow: hidden; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; transition: transform 0.35s, box-shadow 0.35s; }
+.clinic-step__card:hover, .clinic-step__card:focus { transform: translateY(-8px); box-shadow: 0 20px 36px rgba(18, 60, 102, 0.2); }
+.clinic-step__card h3 { margin: 16px 12px 6px; font-size: 15px; font-weight: 600; color: #123c66; text-transform: uppercase; letter-spacing: 0.07em; }
+.clinic-step__card h3::after { content: ''; display: block; width: 36px; height: 2px; margin: 8px auto 0; background: #8fc1ee; }
+.clinic-step__card p { margin: 0 14px 16px; }
+.clinic-step__media { position: relative; height: 220px; overflow: hidden; }
+.clinic-step__photo { position: absolute; inset: 0; background-repeat: no-repeat; }
+.clinic-step__media b { position: absolute; top: 10px; left: 10px; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #1e5e9e; color: #fff; }
+.clinic-step__media ul { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 44px 18px 12px; list-style: none; text-align: center; font-size: 13.5px; letter-spacing: 0.02em; line-height: 1.45; color: #fff; background: rgba(18, 60, 102, 0.93); transform: translateY(101%); transition: transform 0.45s ease; }
+.clinic-step__card:hover ul, .clinic-step__card:focus ul { transform: none; }
+.clinic-step__media li { padding-block: 10px; }
+.clinic-step__media li + li { border-top: 1px solid rgba(255, 255, 255, 0.22); }
+@media (max-width: 1023px) {
+  .clinic-steps { grid-template-columns: repeat(2, 1fr); }
+  .clinic-step::after { display: none; }
+}
+@media (max-width: 575px) { .clinic-steps { grid-template-columns: 1fr; } }

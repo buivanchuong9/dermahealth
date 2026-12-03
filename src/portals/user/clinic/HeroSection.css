@@ -1,0 +1,14 @@
+.clinic-hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; min-height: 70vh; }
+.clinic-hero h1 { font-size: clamp(30px, 4vw, 50px); line-height: 1.2; color: #123c66; }
+.clinic-hero p { font-size: 17px; margin-block: 16px 24px; }
+.clinic-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.clinic-hero__stage { position: relative; margin-inline: 14px; }
+.clinic-hero__frame { position: relative; z-index: 1; }
+.clinic-hero__tilt { overflow: hidden; border-radius: 6px; box-shadow: 0 20px 40px rgba(18, 60, 102, 0.2); transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.15s ease-out; }
+.clinic-hero__tilt img { display: block; width: 100%; }
+.clinic-orb { position: absolute; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #8fc1ee 55%, #1e5e9e); animation: clinic-float 6s ease-in-out infinite; }
+.clinic-orb--a { width: 76px; height: 76px; top: -30px; right: 8px; z-index: 2; }
+.clinic-orb--b { width: 46px; height: 46px; bottom: -20px; left: -14px; z-index: 2; animation-delay: -3s; }
+@keyframes clinic-float { 50% { transform: translateY(-18px); } }
+@media (max-width: 767px) { .clinic-hero { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .clinic-orb { animation: none; } }

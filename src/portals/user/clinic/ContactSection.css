@@ -1,0 +1,16 @@
+/* Chân trang: nền ảnh footer, ba cột */
+.clinic-contact { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-block: 24px 12px; padding: 22px 24px 64px; border-radius: 6px; text-align: center; background: #eef5fd url('/footer.webp') center bottom / cover no-repeat; }
+.clinic-contact__cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: min(100%, 860px); margin-bottom: 10px; text-align: left; }
+.clinic-contact h3 { margin-bottom: 4px; font-size: 15px; color: #123c66; }
+.clinic .clinic-contact p { line-height: 1.4; }
+.clinic-contact a { display: inline-block; margin-right: 12px; padding-block: 1px; color: #1e5e9e; font-weight: 600; }
+.clinic-contact a:hover { text-decoration: underline; }
+.clinic-contact dl > div { display: flex; gap: 8px; margin-bottom: 2px; }
+.clinic-contact dt, .clinic-contact small { color: #52606d; }
+.clinic-contact dt::after { content: ':'; }
+.clinic-contact dd { font-weight: 600; color: #123c66; }
+.clinic-contact small { font-size: 12px; }
+@media (max-width: 767px) {
+  .clinic-contact__cols { grid-template-columns: 1fr; gap: 12px; text-align: center; }
+  .clinic-contact dl > div { justify-content: center; }
+}

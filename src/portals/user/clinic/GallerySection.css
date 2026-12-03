@@ -1,0 +1,18 @@
+/* Vòng xoay 3D */
+.clinic-carousel__stage { position: relative; width: 100%; aspect-ratio: 16 / 6.4; perspective: 1400px; }
+.clinic-carousel__slide { position: absolute; top: 0; left: 22%; width: 56%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 6px; background-size: 202% 202%; box-shadow: 0 24px 44px rgba(18, 60, 102, 0.25); cursor: pointer; transition: transform 0.9s ease, opacity 0.9s, filter 0.9s; }
+.clinic-carousel__slide[data-slot='0'] { z-index: 3; }
+.clinic-carousel__slide[data-slot='-1'] { z-index: 2; transform: translateX(-52%) scale(0.76) rotateY(32deg); filter: brightness(0.8); }
+.clinic-carousel__slide[data-slot='1'] { z-index: 2; transform: translateX(52%) scale(0.76) rotateY(-32deg); filter: brightness(0.8); }
+.clinic-carousel__slide[data-slot='2'] { z-index: 1; transform: scale(0.6); opacity: 0; pointer-events: none; }
+.clinic-carousel__slide span { position: absolute; inset: auto 0 0; padding: 28px 12px 12px; border-radius: 0 0 6px 6px; color: #fff; font-size: 15px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; background: linear-gradient(transparent, rgba(8, 30, 52, 0.82)); }
+.clinic-carousel__controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 18px; }
+.clinic-carousel__controls button { width: 36px; height: 36px; border: 1px solid #d5e3f0; border-radius: 50%; background: #fff; color: #1e5e9e; font-size: 20px; cursor: pointer; }
+.clinic-carousel__controls .clinic-carousel__dot { width: 10px; height: 10px; padding: 0; border: 0; background: #c5d8ea; transition: width 0.3s; }
+.clinic-carousel__controls .clinic-carousel__dot[aria-current] { width: 26px; border-radius: 5px; background: #1e5e9e; }
+@media (max-width: 767px) {
+  .clinic-carousel__stage { aspect-ratio: 16 / 9; }
+  .clinic-carousel__slide { left: 8%; width: 84%; }
+  .clinic-carousel__slide[data-slot='-1'], .clinic-carousel__slide[data-slot='1'] { opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { .clinic-carousel__slide { transition: none; } }
