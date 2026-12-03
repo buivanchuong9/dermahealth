@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
+import { requireBuildPortal } from "../../security/buildPortal";
 import "./authGlass.css";
 
 const E_OUT = [0.22, 1, 0.36, 1] as const;
@@ -52,6 +53,12 @@ export function AuthCard({
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.45, ease: E_OUT, delay: 0.15 }}
         >
+          {/* Chỉ cổng bệnh nhân có trang giới thiệu công khai ở "/" */}
+          {requireBuildPortal() === "user" && (
+            <Link to="/" style={{ display: "inline-block", marginBottom: 4, fontWeight: 600, color: "#1e5e9e" }}>
+              ← Về trang chủ
+            </Link>
+          )}
           <img
             src="/logo-mark.png"
             alt="DermaHealth"

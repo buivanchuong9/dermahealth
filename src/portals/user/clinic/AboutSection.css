@@ -1,0 +1,13 @@
+.clinic-about { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.clinic-about p { font-size: 16px; }
+.clinic-about img { display: block; width: 100%; border-radius: 6px; }
+@media (max-width: 767px) { .clinic-about { grid-template-columns: 1fr; } }
+
+/* Rê chuột: mỗi ảnh một kiểu */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* Giới thiệu: nhấc lên và vệt sáng quét ngang */
+  .clinic-shine { position: relative; overflow: hidden; border-radius: 6px; transition: transform 0.35s, box-shadow 0.35s; }
+  .clinic-shine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%); transform: translateX(-100%); }
+  .clinic-shine:hover { transform: translateY(-8px); box-shadow: 0 22px 40px rgba(18, 60, 102, 0.22); }
+  .clinic-shine:hover::after { transform: translateX(100%); transition: transform 0.8s; }
+}
