@@ -7,6 +7,7 @@ import TopHeader from '../../layouts/TopHeader';
 import { ContentLoadingFallback } from '../../layouts/RouteFallback';
 import { useNavVisibility } from '../../layouts/useNavVisibility';
 import { navigation } from './navigation';
+import PatientSidebar from './PatientSidebar';
 import './patientShell.css';
 import './patientRadius.css';
 
@@ -59,7 +60,7 @@ export default function PatientShell() {
 
   const brand = (
     <button type="button" className="patient-brand" onClick={() => go('/app/dashboard')}>
-      <AppLogo size={38} />
+      <AppLogo size={32} />
       <span>
         <strong>DermaHealth</strong>
         <small>Chăm sóc da toàn diện</small>
@@ -100,25 +101,7 @@ export default function PatientShell() {
         />
 
         <div className="patient-body">
-          {!isMobile && (
-            <nav className="patient-nav" aria-label="Điều hướng chính">
-              {[main, more].map((group, index) => (
-                <div key={index} className="patient-nav__items">
-                  {group.map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      className="patient-nav__link"
-                      aria-current={isActive(item.key) ? 'page' : undefined}
-                      onClick={() => go(item.key)}
-                    >
-                      <item.icon size={18} /> {item.label}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </nav>
-          )}
+          {!isMobile && <PatientSidebar items={[...main, ...more]} isActive={isActive} go={go} />}
 
           <main ref={contentRef} className="app-content patient-content">
             <div className="patient-content__inner">

@@ -1,6 +1,6 @@
 .clinic-public { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: #fff; }
-.clinic-public__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px clamp(16px, 3vw, 36px); border-bottom: 1px solid #e5e7eb; background: #eef5fd url('/Baneer.png') center 55% / cover no-repeat; }
-.clinic-public__brand { display: flex; align-items: center; gap: 10px; font-size: 17px; color: #123c66; }
+.clinic-public__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px clamp(16px, 3vw, 36px); border-bottom: 1px solid #e5e7eb; background: #eef5fd url('/Baneer.png') center 55% / cover no-repeat; }
+.clinic-public__brand { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #123c66; }
 .clinic-public__header nav { display: flex; gap: 8px; }
 .clinic-public__scroll { flex: 1; overflow-y: auto; padding: 24px clamp(16px, 3vw, 36px); }
 .clinic-public__inner { max-width: 1240px; margin: 0 auto; }
