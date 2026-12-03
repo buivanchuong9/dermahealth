@@ -24,6 +24,7 @@ const PatientJourneyDetail = lazy(() => import('../../pages/PatientJourneyDetail
 const SettingsPage = lazy(() => import('../../pages/SettingsPage'));
 const Support = lazy(() => import('../../pages/Support'));
 const Dashboard = lazy(() => import('../../pages/Dashboard'));
+const MessagesPage = lazy(() => import('./messages/MessagesPage'));
 
 export default function PortalRoutes() {
   return (
@@ -50,8 +51,9 @@ export default function PortalRoutes() {
         <Route path="progress" element={<RoleProtectedRoute capability="screen.progress" permissions={['module.progress.access']} featureName="Theo dõi tiến triển"><Progress /></RoleProtectedRoute>} />
         <Route path="care" element={<RoleProtectedRoute capability="screen.care" permissions={['module.care.access']} featureName="Chăm sóc sau khám"><Care /></RoleProtectedRoute>} />
         <Route path="patient-journey/:encounterId" element={<PatientJourneyDetail />} />
+        <Route path="messages" element={<RoleProtectedRoute capability="screen.messages" featureName="Tin nhắn"><MessagesPage /></RoleProtectedRoute>} />
         <Route path="settings" element={<RoleProtectedRoute capability="screen.settings" permissions={['module.settings.access']} featureName="Cài đặt"><SettingsPage /></RoleProtectedRoute>} />
-        <Route path="support" element={<RoleProtectedRoute capability="screen.support" permissions={['module.support.access']} featureName="Hỗ trợ"><Support /></RoleProtectedRoute>} />
+        <Route path="support" element={<RoleProtectedRoute capability="screen.support" permissions={['module.support.access']} featureName="Hỗ trợ"><Support chatPath="/app/messages" /></RoleProtectedRoute>} />
       </Route>
     </Routes>
   );
