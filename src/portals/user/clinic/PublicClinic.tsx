@@ -10,12 +10,12 @@ export default function PublicClinic() {
     <div className="clinic-public">
       <header className="clinic-public__header">
         <div className="clinic-public__brand">
-          <AppLogo size={38} />
+          <AppLogo size={30} />
           <strong>DermaHealth</strong>
         </div>
         <nav aria-label="Tài khoản">
-          <Link to="/login"><Button>Đăng nhập</Button></Link>
-          <Link to="/register"><Button type="primary">Đăng ký</Button></Link>
+          <Link to="/login"><Button size="small">Đăng nhập</Button></Link>
+          <Link to="/register"><Button size="small" type="primary">Đăng ký</Button></Link>
         </nav>
       </header>
       <main className="clinic-public__scroll">

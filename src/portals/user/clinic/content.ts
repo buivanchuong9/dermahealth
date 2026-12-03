@@ -11,10 +11,10 @@ export const SERVICES = [
 
 // Bốn góc của ảnh ghép COLLAGE
 export const GALLERY = [
-  { position: "0% 0%", caption: "Thăm khám" },
-  { position: "100% 0%", caption: "Điều trị" },
-  { position: "0% 100%", caption: "Chăm sóc da" },
-  { position: "100% 100%", caption: "Soi da" },
+  { position: "0% 0%", caption: "Thăm khám", text: "Bác sĩ trực tiếp quan sát và tư vấn." },
+  { position: "100% 0%", caption: "Điều trị", text: "Thực hiện thủ thuật theo phác đồ." },
+  { position: "0% 100%", caption: "Chăm sóc da", text: "Sản phẩm và hướng dẫn chăm sóc." },
+  { position: "100% 100%", caption: "Soi da", text: "Phóng đại để xem kỹ tổn thương." },
 ];
 
 export const STEPS = [

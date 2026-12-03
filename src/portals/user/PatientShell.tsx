@@ -59,7 +59,7 @@ export default function PatientShell() {
 
   const brand = (
     <button type="button" className="patient-brand" onClick={() => go('/app/dashboard')}>
-      <AppLogo size={38} />
+      <AppLogo size={32} />
       <span>
         <strong>DermaHealth</strong>
         <small>Chăm sóc da toàn diện</small>

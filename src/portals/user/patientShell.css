@@ -159,9 +159,9 @@
 
 /* Banner nằm ở hàng trên cùng (logo, chuông, tài khoản) */
 .patient-shell .top-header.ant-layout-header {
-  height: 72px;
+  height: 56px;
   background: #eef5fd url('/Baneer.png') center 55% / cover no-repeat;
 }
 @media (max-width: 767px) {
-  .patient-shell .top-header.ant-layout-header { height: 64px; }
+  .patient-shell .top-header.ant-layout-header { height: 52px; }
 }
