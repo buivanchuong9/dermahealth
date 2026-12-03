@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { App, Row, Col, Card, Collapse, Select, Input, Button, Typography } from 'antd';
 import { MessageCircle, Phone, Mail, Send } from 'lucide-react';
 import { createSupportTicket, type CreateSupportTicketRequest } from '../api/support';
+import SupportChatWidget from '../components/support/SupportChatWidget';
 
 const { Title, Text } = Typography;
 
@@ -14,7 +15,7 @@ const FAQS = [
 ];
 
 const CHANNELS = [
-  { icon: <MessageCircle size={22} color="var(--medical-blue-700)" />, label: 'Chat trực tiếp', desc: 'Phản hồi trong 5 phút', action: 'Bắt đầu chat' },
+  { icon: <MessageCircle size={22} color="var(--medical-blue-700)" />, label: 'Chat trực tiếp', desc: 'Trao đổi 1-1 với bác sĩ', action: 'Bắt đầu chat' },
   { icon: <Phone size={22} color="var(--success)" />, label: 'Gọi hotline', desc: '1800-1234 (miễn phí)', action: 'Gọi ngay' },
   { icon: <Mail size={22} color="var(--warning)" />, label: 'Gửi email', desc: 'support@dermahealth.vn', action: 'Gửi email' },
 ];
@@ -24,6 +25,8 @@ export default function Support() {
   const [msg, setMsg] = useState('');
   const [category, setCategory] = useState<CreateSupportTicketRequest['topic']>('tech');
   const [submitting, setSubmitting] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMinimized, setChatMinimized] = useState(false);
 
   const submit = async () => {
     const content = msg.trim();
@@ -58,7 +61,14 @@ export default function Support() {
               <div style={{ width: 48, height: 48, borderRadius: 10, background: 'var(--medical-blue-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>{c.icon}</div>
               <Text strong style={{ display: 'block', marginBottom: 2 }}>{c.label}</Text>
               <Text type="secondary" style={{ fontSize: 12.5, display: 'block', marginBottom: 12 }}>{c.desc}</Text>
-              <Button type="primary" size="small" block>{c.action}</Button>
+              <Button
+                type="primary"
+                size="small"
+                block
+                onClick={c.action === 'Bắt đầu chat' ? () => { setChatOpen(true); setChatMinimized(false); } : undefined}
+              >
+                {c.action}
+              </Button>
             </Card>
           </Col>
         ))}
@@ -94,6 +104,14 @@ export default function Support() {
           </Card>
         </Col>
       </Row>
+
+      <SupportChatWidget
+        open={chatOpen}
+        minimized={chatMinimized}
+        onMinimize={() => setChatMinimized(true)}
+        onRestore={() => setChatMinimized(false)}
+        onClose={() => setChatOpen(false)}
+      />
     </div>
   );
 }
