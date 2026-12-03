@@ -1,0 +1,102 @@
+// Chat calls both portals use. Portal-specific calls live under src/portals/<portal>.
+import { ensureAccessToken, fetchBlob, http } from "./http";
+import { ApiError, apiErrorFromBody } from "./apiErrors";
+
+export type ConversationStatus = "open" | "waiting_patient" | "waiting_staff" | "closed";
+
+export interface ConversationSummary {
+  id: string;
+  status: ConversationStatus;
+  lastSeq: number;
+  lastMessageAt: string;
+  unreadCount: number;
+  clinic: { id: string; name: string };
+  assignedStaff: { id: string; name: string } | null;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  canManage: boolean;
+  workingHours: Array<{ dayOfWeek: number; startMinute: number; endMinute: number }>;
+  expectedResponseHours: number | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  seq: number;
+  senderRole: string;
+  senderName: string | null;
+  mine: boolean;
+  clientMessageId: string | null;
+  body: string;
+  createdAt: string;
+  deleted: boolean;
+  attachmentCount: number;
+  attachments: Array<{ id: string; width: number; height: number }>;
+}
+
+export interface MessagePage {
+  items: ChatMessage[];
+  hasMore: boolean;
+  status: ConversationStatus;
+  lastSeq: number;
+  assignedStaffId: string | null;
+}
+
+const conversationPath = (id: string) => `/api/v1/chat/conversations/${encodeURIComponent(id)}`;
+const attachmentPath = (id: string) => `/api/v1/chat/attachments/${encodeURIComponent(id)}`;
+
+export const getConversation = <T extends ConversationDetail = ConversationDetail>(id: string) =>
+  http.get<T>(conversationPath(id));
+
+export const listMessages = (id: string, afterSeq: number) =>
+  http.get<MessagePage>(`${conversationPath(id)}/messages?afterSeq=${afterSeq}&limit=100`);
+
+export const sendMessage = (
+  id: string,
+  message: { clientMessageId: string; body?: string; attachmentIds?: string[] },
+) => http.post<ChatMessage>(`${conversationPath(id)}/messages`, message);
+
+export const markRead = (id: string, lastReadSeq: number) =>
+  http.post<unknown>(`${conversationPath(id)}/read`, { lastReadSeq });
+
+export const discardAttachment = (id: string) => http.delete<unknown>(attachmentPath(id));
+
+export const loadAttachment = (id: string, thumbnail: boolean, signal?: AbortSignal) =>
+  fetchBlob(`${attachmentPath(id)}/content${thumbnail ? "?variant=thumb" : ""}`, signal);
+
+/** Uploads one image. XMLHttpRequest, because fetch reports no upload progress. */
+export async function uploadAttachment(
+  conversationId: string,
+  file: File,
+  onProgress: (percent: number) => void,
+  signal: AbortSignal,
+): Promise<{ id: string }> {
+  const token = await ensureAccessToken();
+  if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${conversationPath(conversationId)}/attachments`);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      let body;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        body = undefined; // e.g. an HTML error page from the proxy
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && body?.data) resolve(body.data);
+      else if (xhr.status === 413) reject(new ApiError("Ảnh quá lớn (tối đa 10 MB).", 413));
+      else reject(apiErrorFromBody(xhr.status, body));
+    };
+    xhr.onerror = () => reject(new ApiError("Mất kết nối khi tải ảnh lên.", 0));
+    xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+    signal.addEventListener("abort", () => xhr.abort(), { once: true });
+    const form = new FormData();
+    form.append("file", file);
+    xhr.send(form);
+  });
+}

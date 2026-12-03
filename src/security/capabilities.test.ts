@@ -93,3 +93,17 @@ test('demo full access widens only the super administrator on the admin portal',
   assert.equal(can('nurse', 'screen.owner', 'admin', true), false);
   assert.equal(can('patient', 'screen.owner', 'user', true), false);
 });
+
+test('patient messages: patients get their thread, clinic chat roles the inbox, nobody else', () => {
+  assert.equal(can('patient', 'screen.messages', 'user'), true);
+  assert.equal(can('patient', 'screen.inbox', 'user'), false);
+  for (const role of ['doctor', 'nurse', 'medical_administrator'] as const) {
+    assert.equal(can(role, 'screen.inbox', 'admin'), true);
+    assert.equal(can(role, 'screen.messages', 'admin'), false);
+  }
+  for (const role of ['super_administrator', 'receptionist', 'system_administrator'] as const) {
+    assert.equal(can(role, 'screen.inbox', 'admin'), false);
+  }
+  // Demo full access never opens patient messages.
+  assert.equal(can('super_administrator', 'screen.inbox', 'admin', true), false);
+});

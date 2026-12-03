@@ -29,6 +29,9 @@ export type Capability =
   | 'screen.profile'
   | 'screen.settings'
   | 'screen.support'
+  // patient <-> clinic chat: the patient's own thread, and the staff inbox
+  | 'screen.messages'
+  | 'screen.inbox'
   // actions
   | 'appointment.book'
   | 'encounter.create'
@@ -87,11 +90,13 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     'screen.consultation',
     'screen.progress',
     'screen.care',
+    'screen.messages',
     'appointment.book',
     'allergy.record',
   ],
   doctor: [
     ...EVERYONE,
+    'screen.inbox',
     'screen.patients',
     'screen.consultation',
     'screen.doctor-review',
@@ -108,6 +113,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   ],
   nurse: [
     ...EVERYONE,
+    'screen.inbox',
     'screen.workflow',
     'screen.work-queue',
     'screen.queue',
@@ -132,6 +138,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   customer_care_employee: [...EVERYONE, 'screen.care'],
   medical_administrator: [
     ...EVERYONE,
+    'screen.inbox',
     'screen.care',
     'screen.workflow',
     'screen.work-queue',
@@ -165,7 +172,8 @@ export function can(
 ): boolean {
   if (!roleBelongsToPortal(role, portal)) return false;
   // Demo mode (reported by the server for one account): every staff capability, admin portal only.
-  if (demoFullAccess && portal === 'admin' && role === 'super_administrator') {
+  // Patient messages are never part of it: the server refuses a platform administrator.
+  if (demoFullAccess && portal === 'admin' && role === 'super_administrator' && capability !== 'screen.inbox') {
     return STAFF_ROLES.some((staff) => CAPABILITIES_BY_ROLE[staff].includes(capability));
   }
   return CAPABILITIES_BY_ROLE[role].includes(capability);

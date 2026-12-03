@@ -165,3 +165,22 @@ export const http = {
     options?: Omit<RequestOptions, "method" | "body">,
   ) => request<T>(path, { ...options, method: "DELETE", body }),
 };
+
+/** A usable access token, refreshed first when needed (for XHR uploads). */
+export async function ensureAccessToken(): Promise<string> {
+  const token = getAccessToken();
+  return token && !isAccessTokenExpired() ? token : refreshAccessToken();
+}
+
+/** Authenticated download of a binary response, e.g. a protected image. */
+export async function fetchBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+  const token = await ensureAccessToken();
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: "include",
+    cache: "no-store",
+    signal,
+  });
+  if (!res.ok) throw new ApiError("Không tải được tệp.", res.status);
+  return res.blob();
+}
