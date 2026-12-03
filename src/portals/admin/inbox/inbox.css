@@ -1,0 +1,12 @@
+.inbox { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(180px, 240px); gap: 12px; height: calc(100dvh - 140px); min-height: 520px; }
+.inbox__list, .inbox__thread, .inbox__patient { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.inbox__items { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.inbox__item { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 10px; text-align: left; border: 1px solid var(--border-default, #e5e7eb); border-radius: 8px; background: #fff; cursor: pointer; }
+.inbox__item > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.inbox__item[aria-current='true'] { border-color: #2878c8; background: #eef5fd; }
+.inbox__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 991px) {
+  .inbox { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .inbox__items { max-height: 320px; }
+  .inbox__thread { min-height: 520px; }
+}
