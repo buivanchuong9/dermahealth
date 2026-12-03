@@ -14,6 +14,7 @@ import { useState } from "react";
 import { forgotPassword, login } from "../api/auth";
 import { loginErrorMessage } from "../api/apiErrors";
 import { ApiError } from "../api/http";
+import { BUILD_PORTAL } from "../security/buildPortal";
 import { AuthBackground } from "../components/auth/AuthBackground";
 import { AuthCard } from "../components/auth/AuthCard";
 
@@ -428,35 +429,37 @@ export default function Login() {
           />
         </div>
 
-        {/* Register link */}
-        <div
-        >
-          <Text
-            type="secondary"
-            style={{
-              display: "block",
-              textAlign: "center",
-              marginTop: 22,
-              fontSize: 13.5,
-              color: "#374151",
-            }}
+        {/* Register link: the admin portal has no self-registration */}
+        {BUILD_PORTAL === "user" && (
+          <div
           >
-            Chưa có tài khoản?{" "}
-            <a
-              href="/register"
+            <Text
+              type="secondary"
               style={{
-                color: "#1a5494",
-                fontWeight: 600,
-              }}
-              onClick={(e) => {
-                e.preventDefault();
-                nav("/register", { state: { authSwitch: true } });
+                display: "block",
+                textAlign: "center",
+                marginTop: 22,
+                fontSize: 13.5,
+                color: "#374151",
               }}
             >
-              Đăng ký ngay →
-            </a>
-          </Text>
-        </div>
+              Chưa có tài khoản?{" "}
+              <a
+                href="/register"
+                style={{
+                  color: "#1a5494",
+                  fontWeight: 600,
+                }}
+                onClick={(e) => {
+                  e.preventDefault();
+                  nav("/register", { state: { authSwitch: true } });
+                }}
+              >
+                Đăng ký ngay →
+              </a>
+            </Text>
+          </div>
+        )}
       </AuthCard>
     </div>
   );
