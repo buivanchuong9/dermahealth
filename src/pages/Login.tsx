@@ -1,3 +1,4 @@
+import { requireBuildPortal } from "../security/buildPortal";
 import { useNavigate } from "react-router-dom";
 import {
   Form,
@@ -86,7 +87,8 @@ export default function Login() {
         password: values.password,
         rememberMe: values.remember,
       });
-      let returnTo = "/app/dashboard";
+      // Bệnh nhân vào trang giới thiệu phòng khám; nhân viên vào tổng quan.
+      let returnTo = requireBuildPortal() === "user" ? "/app/clinic" : "/app/dashboard";
       try {
         const stored = sessionStorage.getItem("dermahealth:returnTo");
         if (stored?.startsWith("/app/")) returnTo = stored;

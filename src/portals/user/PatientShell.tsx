@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Button, ConfigProvider, Drawer, Dropdown, Grid, Tooltip } from 'antd';
-import { ChevronDown, LayoutGrid, TriangleAlert } from 'lucide-react';
+import { Button, ConfigProvider, Drawer, Grid, Tooltip } from 'antd';
+import { LayoutGrid, TriangleAlert } from 'lucide-react';
 import { AppLogo } from '../../components/brand';
 import TopHeader from '../../layouts/TopHeader';
 import { ContentLoadingFallback } from '../../layouts/RouteFallback';
@@ -32,7 +32,7 @@ const PATIENT_THEME = {
   },
 };
 
-/** Khung giao diện riêng cho bệnh nhân: điều hướng trên (máy tính) / tab dưới (điện thoại). */
+/** Khung giao diện riêng cho bệnh nhân: menu dọc bên trái (máy tính) / tab dưới (điện thoại). */
 export default function PatientShell() {
   const { pathname } = useLocation();
   const nav = useNavigate();
@@ -82,39 +82,6 @@ export default function PatientShell() {
               {brand}
               {!isMobile && (
                 <>
-                  <nav className="patient-nav" aria-label="Điều hướng chính">
-                    <div className="patient-nav__items">
-                      {main.map((item) => (
-                        <button
-                          key={item.key}
-                          type="button"
-                          className="patient-nav__link"
-                          aria-current={isActive(item.key) ? 'page' : undefined}
-                          onClick={() => go(item.key)}
-                        >
-                          <item.icon size={16} /> {item.label}
-                        </button>
-                      ))}
-                      {more.length > 0 && (
-                        <Dropdown
-                          trigger={['click']}
-                          menu={{
-                            selectedKeys: more.filter((i) => isActive(i.key)).map((i) => i.key),
-                            items: more.map((i) => ({ key: i.key, label: i.label, icon: <i.icon size={15} /> })),
-                            onClick: ({ key }) => go(key),
-                          }}
-                        >
-                          <button
-                            type="button"
-                            className="patient-nav__link"
-                            aria-current={more.some((i) => isActive(i.key)) ? 'page' : undefined}
-                          >
-                            Thêm <ChevronDown size={14} />
-                          </button>
-                        </Dropdown>
-                      )}
-                    </div>
-                  </nav>
                   <Tooltip title="Báo tình trạng bất thường">
                     <Button
                       danger
@@ -132,13 +99,35 @@ export default function PatientShell() {
           }
         />
 
-        <main ref={contentRef} className="app-content patient-content">
-          <div className="patient-content__inner">
-            <Suspense fallback={<ContentLoadingFallback />}>
-              <Outlet />
-            </Suspense>
-          </div>
-        </main>
+        <div className="patient-body">
+          {!isMobile && (
+            <nav className="patient-nav" aria-label="Điều hướng chính">
+              {[main, more].map((group, index) => (
+                <div key={index} className="patient-nav__items">
+                  {group.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className="patient-nav__link"
+                      aria-current={isActive(item.key) ? 'page' : undefined}
+                      onClick={() => go(item.key)}
+                    >
+                      <item.icon size={18} /> {item.label}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </nav>
+          )}
+
+          <main ref={contentRef} className="app-content patient-content">
+            <div className="patient-content__inner">
+              <Suspense fallback={<ContentLoadingFallback />}>
+                <Outlet />
+              </Suspense>
+            </div>
+          </main>
+        </div>
 
         {isMobile && (
           <nav className="patient-tabs" aria-label="Điều hướng chính">
