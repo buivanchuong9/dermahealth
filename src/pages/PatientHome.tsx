@@ -59,7 +59,7 @@ export default function PatientHome({
         <div>
           <h1>Lịch khám và hồ sơ của bạn</h1>
           <Space size={8} wrap>
-            <Avatar size={28} src={avatarUrl}>{!avatarUrl && name.charAt(0).toUpperCase()}</Avatar>
+            <Avatar size={28} src={avatarUrl}>{!avatarUrl && name?.charAt(0).toUpperCase()}</Avatar>
             <Text>{name}</Text>
             {code && <Text type="secondary">Mã hồ sơ {code}</Text>}
           </Space>
@@ -117,7 +117,7 @@ export default function PatientHome({
             <div className="patient-stat">
               <small>Điểm sức khỏe</small>
               <b>{hasScore ? health?.score : "Chưa đánh giá"}</b>
-              <small>{health?.dataAvailability.clinicalScoringModel ? "Mô hình AI lâm sàng" : "Chưa phê duyệt công thức"}</small>
+              <small>{health?.dataAvailability?.clinicalScoringModel ? "Mô hình AI lâm sàng" : "Chưa phê duyệt công thức"}</small>
             </div>
             <div className="patient-stat">
               <small>Mức rủi ro</small>
@@ -126,7 +126,7 @@ export default function PatientHome({
             </div>
             <div className="patient-stat">
               <small>Ảnh tiến triển</small>
-              <b>{health?.dataAvailability.progressPhotos ?? 0} ảnh</b>
+              <b>{health?.dataAvailability?.progressPhotos ?? 0} ảnh</b>
               <Button type="link" style={{ padding: 0, height: "auto" }} onClick={() => navigate("/app/progress")}>
                 Quản lý danh mục ảnh →
               </Button>
