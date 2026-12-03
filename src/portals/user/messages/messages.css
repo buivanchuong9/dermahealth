@@ -1,0 +1,2 @@
+/* Fills the content area, so the composer stays in view and covers nothing. */
+.messages-page { display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 200px); min-height: 480px; }

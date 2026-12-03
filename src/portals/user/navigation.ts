@@ -1,4 +1,4 @@
-import { Activity, Calendar, Cpu, Heart, Home, Hospital, MapPinned, MessageCircle, Settings, TrendingUp, User } from 'lucide-react';
+import { Activity, Calendar, Cpu, Heart, Home, Hospital, MapPinned, MessageCircle, MessagesSquare, Settings, TrendingUp, User } from 'lucide-react';
 import type { PortalNavigation } from '../../shared/navigation';
 
 /** main: thanh điều hướng trên; bottom: mục "Thêm". */
@@ -8,6 +8,7 @@ export const navigation: PortalNavigation = {
     { key: '/app/clinic', label: 'Phòng khám', icon: Hospital },
     { key: '/app/ai-analysis', label: 'Soi da bằng AI', short: 'Soi da', icon: Cpu, capability: 'screen.ai-analysis', permissions: ['module.ai_analysis.access'] },
     { key: '/app/appointments', label: 'Lịch hẹn', icon: Calendar, capability: 'screen.appointments', permissions: ['module.appointments.access'] },
+    { key: '/app/messages', label: 'Tin nhắn', icon: MessagesSquare, capability: 'screen.messages' },
     { key: '/app/records', label: 'Hồ sơ trọn đời', short: 'Hồ sơ', icon: Activity, capability: 'screen.records', permissions: ['module.records.access'] },
     { key: '/app/progress', label: 'Tiến triển', icon: TrendingUp, capability: 'screen.progress', permissions: ['module.progress.access'] },
     { key: '/app/care', label: 'Chăm sóc sau khám', icon: Heart, capability: 'screen.care', permissions: ['module.care.access'] },

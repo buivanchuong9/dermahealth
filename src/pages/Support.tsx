@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { App, Row, Col, Card, Collapse, Select, Input, Button, Typography } from 'antd';
 import { MessageCircle, Phone, Mail, Send } from 'lucide-react';
 import { createSupportTicket, type CreateSupportTicketRequest } from '../api/support';
@@ -14,12 +15,14 @@ const FAQS = [
 ];
 
 const CHANNELS = [
-  { icon: <MessageCircle size={22} color="var(--medical-blue-700)" />, label: 'Chat trực tiếp', desc: 'Phản hồi trong 5 phút', action: 'Bắt đầu chat' },
+  { icon: <MessageCircle size={22} color="var(--medical-blue-700)" />, label: 'Chat trực tiếp', desc: 'Trao đổi 1-1 với bác sĩ', action: 'Bắt đầu chat' },
   { icon: <Phone size={22} color="var(--success)" />, label: 'Gọi hotline', desc: '1800-1234 (miễn phí)', action: 'Gọi ngay' },
   { icon: <Mail size={22} color="var(--warning)" />, label: 'Gửi email', desc: 'support@dermahealth.vn', action: 'Gửi email' },
 ];
 
-export default function Support() {
+/** `chatPath` is given by a portal that offers chat from this page. */
+export default function Support({ chatPath }: { chatPath?: string }) {
+  const navigate = useNavigate();
   const { message } = App.useApp();
   const [msg, setMsg] = useState('');
   const [category, setCategory] = useState<CreateSupportTicketRequest['topic']>('tech');
@@ -52,13 +55,20 @@ export default function Support() {
       </div>
 
       <Row gutter={12}>
-        {CHANNELS.map((c) => (
+        {CHANNELS.filter((c) => chatPath || c.action !== 'Bắt đầu chat').map((c) => (
           <Col xs={24} sm={12} md={8} key={c.label}>
             <Card size="small" style={{ textAlign: 'center' }}>
               <div style={{ width: 48, height: 48, borderRadius: 10, background: 'var(--medical-blue-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>{c.icon}</div>
               <Text strong style={{ display: 'block', marginBottom: 2 }}>{c.label}</Text>
               <Text type="secondary" style={{ fontSize: 12.5, display: 'block', marginBottom: 12 }}>{c.desc}</Text>
-              <Button type="primary" size="small" block>{c.action}</Button>
+              <Button
+                type="primary"
+                size="small"
+                block
+                onClick={c.action === 'Bắt đầu chat' && chatPath ? () => navigate(chatPath) : undefined}
+              >
+                {c.action}
+              </Button>
             </Card>
           </Col>
         ))}

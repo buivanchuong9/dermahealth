@@ -1,10 +1,11 @@
-import { Activity, Calendar, Clock, Cpu, Heart, Home, KeyRound, ListChecks, MapPinned, MessageCircle, MonitorPlay, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
+import { Activity, Calendar, Clock, Cpu, Heart, Home, Inbox, KeyRound, ListChecks, MapPinned, MessageCircle, MonitorPlay, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
 import type { PortalNavigation } from '../../shared/navigation';
 
 export const navigation: PortalNavigation = {
   main: [
     { key: '/app/dashboard', label: 'Tổng quan', icon: Home, capability: 'screen.dashboard', permissions: ['module.dashboard.view'] },
     { key: '/app/appointments', label: 'Lịch hẹn', icon: Calendar, capability: 'screen.appointments', permissions: ['module.appointments.access'] },
+    { key: '/app/inbox', label: 'Hộp thư bệnh nhân', icon: Inbox, capability: 'screen.inbox' },
   {
     key: 'group:exam', label: 'Khám bệnh', icon: Stethoscope,
     children: [
