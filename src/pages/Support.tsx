@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { App, Row, Col, Card, Collapse, Select, Input, Button, Typography } from 'antd';
 import { MessageCircle, Phone, Mail, Send } from 'lucide-react';
 import { createSupportTicket, type CreateSupportTicketRequest } from '../api/support';
-import SupportChatWidget from '../components/support/SupportChatWidget';
 
 const { Title, Text } = Typography;
 
@@ -20,13 +20,13 @@ const CHANNELS = [
   { icon: <Mail size={22} color="var(--warning)" />, label: 'Gửi email', desc: 'support@dermahealth.vn', action: 'Gửi email' },
 ];
 
-export default function Support() {
+/** `chatPath` is given by a portal that offers chat from this page. */
+export default function Support({ chatPath }: { chatPath?: string }) {
+  const navigate = useNavigate();
   const { message } = App.useApp();
   const [msg, setMsg] = useState('');
   const [category, setCategory] = useState<CreateSupportTicketRequest['topic']>('tech');
   const [submitting, setSubmitting] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatMinimized, setChatMinimized] = useState(false);
 
   const submit = async () => {
     const content = msg.trim();
@@ -55,7 +55,7 @@ export default function Support() {
       </div>
 
       <Row gutter={12}>
-        {CHANNELS.map((c) => (
+        {CHANNELS.filter((c) => chatPath || c.action !== 'Bắt đầu chat').map((c) => (
           <Col xs={24} sm={12} md={8} key={c.label}>
             <Card size="small" style={{ textAlign: 'center' }}>
               <div style={{ width: 48, height: 48, borderRadius: 10, background: 'var(--medical-blue-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>{c.icon}</div>
@@ -65,7 +65,7 @@ export default function Support() {
                 type="primary"
                 size="small"
                 block
-                onClick={c.action === 'Bắt đầu chat' ? () => { setChatOpen(true); setChatMinimized(false); } : undefined}
+                onClick={c.action === 'Bắt đầu chat' && chatPath ? () => navigate(chatPath) : undefined}
               >
                 {c.action}
               </Button>
@@ -104,14 +104,6 @@ export default function Support() {
           </Card>
         </Col>
       </Row>
-
-      <SupportChatWidget
-        open={chatOpen}
-        minimized={chatMinimized}
-        onMinimize={() => setChatMinimized(true)}
-        onRestore={() => setChatMinimized(false)}
-        onClose={() => setChatOpen(false)}
-      />
     </div>
   );
 }
