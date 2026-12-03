@@ -44,6 +44,7 @@ import {
   clearRolePermissions,
   replaceRolePermissions,
 } from "./rolePermissionStore";
+import { useMyPermissionSync } from "./useMyPermissionSync";
 
 const activeRoleStorageKey = (userId: string) =>
   `dermahealth:v1:auth:activeRole:${userId}`;
@@ -255,6 +256,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   // Re-sync the role→permission matrix whenever the active role changes so
   // grants/revocations made since login apply immediately, without a reload.
+  // Quản trị cấp cao đã tải cả ma trận và không bị chặn theo ma trận.
+  useMyPermissionSync(
+    currentUser && !currentUser.roles.includes("super_administrator") ? currentUser.id : undefined,
+  );
+
   const activeRole = currentUser?.role;
   const holdsOwnerRole = currentUser?.roles.includes("super_administrator");
   useEffect(() => {

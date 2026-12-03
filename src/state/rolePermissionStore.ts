@@ -5,6 +5,8 @@ import type { UserRole } from "../domain/core/role";
 interface Snapshot {
   loaded: boolean;
   rows: RolePermission[];
+  /** Dữ liệu là quyền của chính người dùng: danh sách rỗng nghĩa là không có quyền. */
+  own?: boolean;
 }
 
 let snapshot: Snapshot = { loaded: false, rows: [] };
@@ -17,6 +19,18 @@ function emit(next: Snapshot) {
 
 export function replaceRolePermissions(rows: RolePermission[]) {
   emit({ loaded: true, rows });
+}
+
+export function replaceOwnPermissions(rows: RolePermission[]) {
+  const key = (list: RolePermission[]) => list.map((r) => `${r.role}:${r.permissionCode}`).sort().join("|");
+  // Hỏi lại định kỳ mà không đổi gì thì không render lại toàn app.
+  if (snapshot.own && key(snapshot.rows) === key(rows)) return;
+  emit({ loaded: true, rows, own: true });
+}
+
+/** True khi được phép chặn trang/menu theo ma trận quyền module. */
+export function enforcesModulePermissions(current: Snapshot): boolean {
+  return current.loaded && (current.own === true || supportsModulePermissions(current.rows));
 }
 
 export function clearRolePermissions() {
