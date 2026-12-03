@@ -4,6 +4,7 @@ import { RoleProtectedRoute } from '../../components/feedback/AccessDenied';
 import Layout from './Layout';
 
 // Routes of the user portal only. A screen listed here is shipped in the user build.
+const ClinicOverview = lazy(() => import('../../pages/ClinicOverview'));
 const Login = lazy(() => import('../../pages/Login'));
 const ActivateAccount = lazy(() => import('../../pages/ActivateAccount'));
 const ResetPassword = lazy(() => import('../../pages/ResetPassword'));
@@ -34,7 +35,8 @@ export default function PortalRoutes() {
       <Route path="/queue/join" element={<WalkInQueue />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
       <Route path="/app" element={<Layout />}>
-        <Route index element={<Navigate to="/app/dashboard" replace />} />
+        <Route index element={<Navigate to="/app/clinic" replace />} />
+        <Route path="clinic" element={<ClinicOverview />} />
         <Route path="dashboard" element={<RoleProtectedRoute capability="screen.dashboard" permissions={['module.dashboard.view']} featureName="Tổng quan"><Dashboard /></RoleProtectedRoute>} />
         <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />

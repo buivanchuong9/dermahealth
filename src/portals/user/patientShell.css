@@ -29,18 +29,23 @@
 .patient-brand strong { display: block; font-size: 16px; color: #172033; line-height: 1.25; }
 .patient-brand small { display: block; font-size: 11.5px; color: #5f6b7a; }
 
-/* Logo, menu, cảnh báo nằm chung một hàng với chuông và tài khoản */
+/* Hàng trên: logo, cảnh báo, chuông, tài khoản. Menu là cột dọc bên trái. */
 .patient-bar { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; }
 .patient-brand { flex: 0 0 auto; }
-.patient-nav { flex: 1; display: flex; justify-content: center; min-width: 0; }
-.patient-nav__items { display: flex; gap: 2px; overflow-x: auto; min-width: 0; scrollbar-width: none; }
-.patient-bar__alert { flex: 0 0 auto; }
+.patient-body { flex: 1; display: flex; min-height: 0; }
+.patient-body > .patient-content { min-width: 0; }
+.patient-nav { flex: 0 0 232px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 16px 12px; background: #fff; border-right: 1px solid #e5e7eb; }
+.patient-nav__items { display: flex; flex-direction: column; gap: 4px; }
+.patient-nav__items + .patient-nav__items { padding-top: 12px; border-top: 1px solid #e5e7eb; }
+.patient-bar__alert { flex: 0 0 auto; margin-left: auto; }
 .patient-nav__link {
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 0 12px;
-  height: 38px;
+  flex: 0 0 auto;
+  height: 42px;
+  text-align: left;
   line-height: 1;
   border-radius: 8px;
   white-space: nowrap;
@@ -97,13 +102,6 @@
 @media (max-width: 1599px) {
   .patient-bar__alert-text { display: none; }
 }
-@media (max-width: 1439px) {
-  .patient-nav__link > svg:first-child:not(:last-child) { display: none; }
-  .patient-shell .patient-nav__link { padding: 0 10px; }
-}
-@media (min-width: 1200px) and (max-width: 1359px) {
-  .patient-brand > span:last-child { display: none; }
-}
 
 /* ── Trang chủ ── */
 .patient-home { display: flex; flex-direction: column; gap: 20px; }
@@ -158,3 +156,12 @@
 /* Nền trắng, kể cả vùng nội dung và các trang tự đặt nền riêng */
 .patient-shell .patient-content,
 .patient-shell .profile-page-wrapper { background: #fff; }
+
+/* Banner nằm ở hàng trên cùng (logo, chuông, tài khoản) */
+.patient-shell .top-header.ant-layout-header {
+  height: 72px;
+  background: #eef5fd url('/Baneer.png') center 55% / cover no-repeat;
+}
+@media (max-width: 767px) {
+  .patient-shell .top-header.ant-layout-header { height: 64px; }
+}
