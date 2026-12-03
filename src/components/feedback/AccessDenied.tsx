@@ -6,7 +6,7 @@ import { ROLE_LABEL, type UserRole } from '../../domain/core/role';
 import { can, rolesWith, type Capability } from '../../security/capabilities';
 import { requireBuildPortal } from '../../security/buildPortal';
 import { doctorModuleAllowed } from '../../domain/core/permission';
-import { hasEffectivePermission, supportsModulePermissions, useRolePermissionSnapshot } from '../../state/rolePermissionStore';
+import { hasEffectivePermission, enforcesModulePermissions, useRolePermissionSnapshot } from '../../state/rolePermissionStore';
 
 const { Title, Text } = Typography;
 const noAccessImage = `${import.meta.env.BASE_URL}no%20access.png`;
@@ -42,9 +42,7 @@ export function RoleProtectedRoute({ capability, permissions = [], featureName, 
   const permissionSnapshot = useRolePermissionSnapshot();
   // Authorization follows the ACTIVE role only. Holding another membership
   // must not leak into a session acting as a different role.
-  const canEnforceModulePermission =
-    permissionSnapshot.loaded &&
-    supportsModulePermissions(permissionSnapshot.rows);
+  const canEnforceModulePermission = enforcesModulePermissions(permissionSnapshot);
   // The capability map decides first. The server's module-permission matrix can then
   // narrow it further, but never widen it.
   const permitted =

@@ -128,6 +128,10 @@ async function request<T>(
   const json = text ? JSON.parse(text) : undefined;
 
   if (!res.ok) {
+    // Có thể quyền vừa bị thu hồi: báo để tải lại quyền ngay.
+    if (res.status === 403 && auth && path !== "/api/v1/me/permissions") {
+      window.dispatchEvent(new Event("dh:forbidden"));
+    }
     throw apiErrorFromBody(res.status, json);
   }
 

@@ -53,7 +53,7 @@ export default function PortalRoutes() {
         <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute capability="screen.consultation" featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
-        <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" featureName="Phân tích AI"><SelfSkinAnalysis /></RoleProtectedRoute>} />
+        <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><SelfSkinAnalysis /></RoleProtectedRoute>} />
         <Route path="doctor-review" element={<RoleProtectedRoute capability="screen.doctor-review" permissions={['module.doctor_review.access']} featureName="Xem xét và chẩn đoán"><DoctorReview /></RoleProtectedRoute>} />
         <Route path="journey" element={<RoleProtectedRoute capability="screen.journey" permissions={['module.journey.access']} featureName="Tiến trình khám bệnh"><Journey /></RoleProtectedRoute>} />
         <Route path="records" element={<RoleProtectedRoute capability="screen.records" permissions={['module.records.access']} featureName="Bệnh án trọn đời"><Records /></RoleProtectedRoute>} />
@@ -70,9 +70,9 @@ export default function PortalRoutes() {
         <Route path="practitioner-schedule" element={<RoleProtectedRoute capability="screen.practitioner-schedule" permissions={['module.practitioner_schedule.access']} featureName="Lịch làm việc bác sĩ"><PractitionerSchedule /></RoleProtectedRoute>} />
         <Route path="reception/qr-check-in" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.checkin.access']} featureName="Check-in QR tại lễ tân"><KioskCheckIn reception /></RoleProtectedRoute>} />
         <Route path="reception" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.reception.access']} featureName="Trung tâm lễ tân"><Reception /></RoleProtectedRoute>} />
-        <Route path="reception/queue" element={<RoleProtectedRoute capability="screen.reception" featureName="Hàng đợi lễ tân"><ClinicQueue /></RoleProtectedRoute>} />
-        <Route path="queue" element={<RoleProtectedRoute capability="screen.queue" featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
-        <Route path="queue/stations" element={<RoleProtectedRoute capability="screen.queue" featureName="Trạm phục vụ"><QueueStations /></RoleProtectedRoute>} />
+        <Route path="reception/queue" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.reception.access']} featureName="Hàng đợi lễ tân"><ClinicQueue /></RoleProtectedRoute>} />
+        <Route path="queue" element={<RoleProtectedRoute capability="screen.queue" permissions={['module.queue.access']} featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
+        <Route path="queue/stations" element={<RoleProtectedRoute capability="screen.queue" permissions={['module.queue.access']} featureName="Trạm phục vụ"><QueueStations /></RoleProtectedRoute>} />
         <Route path="clinic-queue" element={<RoleProtectedRoute capability="screen.queue" permissions={['module.queue.access']} featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
         <Route path="settings" element={<RoleProtectedRoute capability="screen.settings" permissions={['module.settings.access']} featureName="Cài đặt"><SettingsPage /></RoleProtectedRoute>} />
         <Route path="support" element={<RoleProtectedRoute capability="screen.support" permissions={['module.support.access']} featureName="Hỗ trợ"><Support /></RoleProtectedRoute>} />
