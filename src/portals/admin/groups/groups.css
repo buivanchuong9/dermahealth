@@ -1,4 +1,4 @@
-.groups { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; height: calc(100vh - 140px); min-height: 480px; }
+.groups { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; height: calc(100vh - 140px); min-height: 480px; }
 .groups__list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .groups__item { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; cursor: pointer; }
 .groups__item[aria-current='true'] { border-color: #1f5fa0; background: #e3f0fc; }
@@ -8,6 +8,16 @@
 .groups__member-name small { display: flex; align-items: center; gap: 4px; color: #6b7280; }
 .groups__key--owner { color: #d4a017; }
 .groups__key--deputy { color: #8a94a3; }
+.groups__list h4 { font-size: 16px; }
+.groups__item { font-size: 13px; }
+.groups__item > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.groups__thread .chat-thread { gap: 6px; }
+.groups__thread .chat-messages { gap: 6px; padding: 8px; }
+.groups__row { display: flex; align-items: flex-end; gap: 8px; }
+.groups__row--mine { justify-content: flex-end; }
+.groups__row > .ant-avatar { flex: none; }
+.groups__row .chat-bubble { padding: 5px 10px; gap: 2px; min-width: 0; }
+.groups__row .chat-bubble__footer { flex-wrap: nowrap; gap: 12px; }
 .groups__tools { display: flex; gap: 8px; }
 .groups__tagged { outline: 2px solid #f59e0b; }
 /* .ant-checkbox-group is inline-flex and wraps; the picker is a single column. */

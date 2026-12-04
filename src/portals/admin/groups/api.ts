@@ -24,6 +24,7 @@ export interface GroupMessage {
   id: string;
   seq: number;
   mine: boolean;
+  senderId?: string;
   senderName: string;
   body: string;
   mentions: Array<{ id: string; displayName: string }>;
