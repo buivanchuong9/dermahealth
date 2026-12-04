@@ -4,6 +4,7 @@ import { Alert, Spin, Tabs } from 'antd';
 // Everything is rendered on this device; no document leaves for a third-party viewer.
 const MAX_ROWS = 300;
 const MAX_COLUMNS = 40;
+const MAX_PAGES = 50;
 interface Sheet { name: string; rows: string[][] }
 
 export default function FilePreview({ kind, load }: { kind: string; load: () => Promise<Blob> }) {
@@ -11,6 +12,8 @@ export default function FilePreview({ kind, load }: { kind: string; load: () => 
   const [sheets, setSheets] = useState<Sheet[]>();
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const word = useRef<HTMLDivElement>(null);
+  const pages = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState(0);
   const loader = useRef(load);
 
   useEffect(() => {
@@ -19,9 +22,38 @@ export default function FilePreview({ kind, load }: { kind: string; load: () => 
     const show = async () => {
       const blob = await loader.current();
       if (!active) return;
-      if (kind === 'pdf' || kind === 'webp') {
-        made = URL.createObjectURL(new Blob([blob], { type: kind === 'pdf' ? 'application/pdf' : 'image/webp' }));
+      if (kind === 'webp') {
+        made = URL.createObjectURL(new Blob([blob], { type: 'image/webp' }));
         setUrl(made);
+      } else if (kind === 'pdf') {
+        // Drawn onto canvases: a blob: iframe is blocked by the server's CSP, and
+        // phone browsers do not show PDFs inside a frame at all.
+        const [pdfjs, { default: workerSrc }] = await Promise.all([
+          import('pdfjs-dist/legacy/build/pdf.mjs'),
+          import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker&url'),
+        ]);
+        pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+        const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+        try {
+          const document_ = await task.promise;
+          for (let n = 1; n <= Math.min(document_.numPages, MAX_PAGES); n += 1) {
+            const page = await document_.getPage(n);
+            const target = pages.current;
+            if (!active || !target) return;
+            const viewport = page.getViewport({ scale: 1.5 * Math.min(window.devicePixelRatio || 1, 2) });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            canvas.setAttribute('role', 'img');
+            canvas.setAttribute('aria-label', `Trang ${n}`);
+            await page.render({ canvas, viewport }).promise;
+            target.append(canvas);
+            setState('ready');
+          }
+          if (active) setHidden(Math.max(0, document_.numPages - MAX_PAGES));
+        } finally {
+          void task.destroy();
+        }
       } else if (kind === 'docx') {
         const { renderAsync } = await import('docx-preview');
         const target = word.current;
@@ -63,7 +95,8 @@ export default function FilePreview({ kind, load }: { kind: string; load: () => 
     <div className="chat-preview">
       {state === 'loading' && <Spin />}
       {state === 'failed' && <Alert type="warning" showIcon message="Không xem trước được. Hãy tải tệp về." />}
-      {url && kind === 'pdf' && <iframe className="chat-preview__pdf" src={url} title="Xem trước PDF" />}
+      {kind === 'pdf' && <div ref={pages} className="chat-preview__pdf" />}
+      {hidden > 0 && <Alert type="info" message={`Còn ${hidden} trang. Hãy tải tệp về để xem hết.`} />}
       {url && kind === 'webp' && <img className="chat-lightbox" src={url} alt="Xem trước" />}
       {kind === 'docx' && <div ref={word} />}
       {sheets && (

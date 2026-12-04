@@ -7,7 +7,16 @@ export interface Overview {
   groups: GroupSummary[];
   invitations: Invitation[];
 }
-export interface Member { id: string; displayName: string; accepted: boolean; me: boolean; avatarUrl: string | null }
+export type GroupRole = 'owner' | 'deputy' | 'member';
+export interface Member { id: string; displayName: string; accepted: boolean; me: boolean; avatarUrl: string | null; role: GroupRole }
+export interface GroupDetail {
+  id: string;
+  name: string;
+  myRole: GroupRole;
+  maxMembers: number;
+  maxDeputies: number;
+  members: Member[];
+}
 export interface Candidate { id: string; displayName: string; email: string; avatarUrl: string | null }
 export interface GroupMessage {
   id: string;
@@ -28,7 +37,11 @@ const one = (id: string) => `${base}/${encodeURIComponent(id)}`;
 export const getOverview = () => http.get<Overview>(base);
 export const createGroup = (organizationId: string, name: string) =>
   http.post<{ id: string }>(base, { organizationId, name });
-export const getGroup = (id: string) => http.get<{ id: string; name: string; members: Member[] }>(one(id));
+export const getGroup = (id: string) => http.get<GroupDetail>(one(id));
+const member = (id: string, userId: string) => `${one(id)}/members/${encodeURIComponent(userId)}`;
+export const removeMember = (id: string, userId: string) => http.post<unknown>(`${member(id, userId)}/remove`);
+export const setMemberRole = (id: string, userId: string, role: GroupRole) =>
+  http.post<unknown>(`${member(id, userId)}/role`, { role });
 export const listCandidates = (id: string) => http.get<Candidate[]>(`${one(id)}/candidates`);
 export const inviteMember = (id: string, email: string) => http.post<unknown>(`${one(id)}/invitations`, { email });
 export const acceptInvitation = (id: string) => http.post<unknown>(`${one(id)}/accept`);

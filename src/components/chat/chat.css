@@ -46,7 +46,7 @@
 .chat-file__name { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .chat-file__name small { color: #64748b; }
 .chat-preview { max-height: 75vh; overflow: auto; }
-.chat-preview__pdf { width: 100%; height: 72vh; border: 0; }
+.chat-preview__pdf canvas { display: block; width: 100%; height: auto; margin-bottom: 12px; border: 1px solid #e5e7eb; }
 .chat-preview__sheet { overflow: auto; max-height: 60vh; }
 .chat-preview__sheet table { border-collapse: collapse; font-size: 13px; }
 .chat-preview__sheet td { border: 1px solid #e5e7eb; padding: 4px 8px; min-width: 60px; white-space: pre-wrap; vertical-align: top; }
