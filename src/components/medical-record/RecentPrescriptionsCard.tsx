@@ -2,7 +2,6 @@ import React from 'react';
 import { Card, Typography, Tag, Empty } from 'antd';
 import { FileText } from 'lucide-react';
 import type { LifetimeMedicalRecord } from '../../api/lifetimeMedicalRecord';
-import { statusLabel } from './statusLabel';
 
 const { Title, Text } = Typography;
 
@@ -39,7 +38,7 @@ export const RecentPrescriptionsCard: React.FC<RecentPrescriptionsCardProps> = (
                     {ev.occurredAt ? new Date(ev.occurredAt).toLocaleDateString('vi-VN') : 'Mới nhất'}
                   </Text>
                 </div>
-                <Tag color="green" bordered={false}>{ev.status ? statusLabel(ev.status) : 'Đã ghi nhận'}</Tag>
+                <Tag color="green" bordered={false}>{ev.status || 'Đã ghi nhận'}</Tag>
               </div>
               <div className="emr-rx-card__body">
                 {ev.medications.map((item, itemIdx) => (
