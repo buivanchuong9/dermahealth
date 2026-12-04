@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Button, Input, Progress } from 'antd';
 import { Camera, ImagePlus, Send, X } from 'lucide-react';
-import { discardAttachment, uploadAttachment } from '../../api/chat';
+import { discardAttachment, sendTyping, uploadAttachment } from '../../api/chat';
 import { ACCEPTED_TYPES, imageProblem, MAX_BODY_LENGTH, MAX_IMAGES } from './logic';
 
 interface Draft {
@@ -32,6 +32,7 @@ export default function Composer({
   // What is waiting to be sent, emptied the moment it is: a second click or key press
   // that arrives before React re-renders finds nothing to send again.
   const textRef = useRef('');
+  const typedAt = useRef(0);
 
   useEffect(() => {
     draftsRef.current = drafts;
@@ -144,6 +145,10 @@ export default function Composer({
           onChange={(event) => {
             textRef.current = event.target.value;
             setText(event.target.value);
+            if (event.target.value.trim() && Date.now() - typedAt.current > 3_000) {
+              typedAt.current = Date.now();
+              void sendTyping(conversationId).catch(() => undefined);
+            }
           }}
           onPressEnter={(event) => {
             if (event.shiftKey || event.nativeEvent.isComposing) return;

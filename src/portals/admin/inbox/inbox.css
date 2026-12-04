@@ -10,3 +10,4 @@
   .inbox__items { max-height: 320px; }
   .inbox__thread { min-height: 520px; }
 }
+.inbox__filters { display: flex; flex-wrap: wrap; gap: 6px; }

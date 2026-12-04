@@ -172,6 +172,17 @@ export async function ensureAccessToken(): Promise<string> {
   return token && !isAccessTokenExpired() ? token : refreshAccessToken();
 }
 
+/** An authenticated long-lived response the caller reads itself (server-sent events). */
+export async function openStream(path: string, signal: AbortSignal): Promise<Response> {
+  const token = await ensureAccessToken();
+  return fetch(`${API_BASE_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
+    credentials: "include",
+    cache: "no-store",
+    signal,
+  });
+}
+
 /** Authenticated download of a binary response, e.g. a protected image. */
 export async function fetchBlob(path: string, signal?: AbortSignal): Promise<Blob> {
   const token = await ensureAccessToken();
