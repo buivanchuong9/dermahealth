@@ -1,0 +1,6 @@
+.doctor-profile section { margin-top: 20px; }
+.doctor-profile__cover { height: 96px; border-radius: 10px; background: linear-gradient(120deg, #0c304d, #1f5fa0); }
+.doctor-profile__avatar { width: 88px; height: 88px; margin: -44px 0 8px 16px; border: 4px solid #fff; border-radius: 50%; background: #1f5fa0; color: #fff; font-size: 34px; font-weight: 700; display: grid; place-items: center; }
+.doctor-profile__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.doctor-profile__place { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
+.doctor-profile-link { margin-top: 8px; padding: 0; }
