@@ -3,6 +3,7 @@ import { listMessages, markRead, sendMessage, type ChatMessage, type MessagePage
 import { browserEnvironment } from './browserEnvironment';
 import { mergeBySeq } from './logic';
 import { createPoller, type Poller } from './polling';
+import { playNewMessageSound } from './sound';
 
 export interface OutgoingMessage {
   clientMessageId: string;
@@ -33,6 +34,8 @@ export function useConversation(conversationId: string) {
     let cursor = 0;
     let readUpTo = 0;
     let active = true;
+    // The history shown on opening is not news.
+    let primed = false;
     const created = createPoller(
       async () => {
         let page: MessagePage;
@@ -41,8 +44,10 @@ export function useConversation(conversationId: string) {
           if (!active) return;
           cursor = page.items.at(-1)?.seq ?? cursor;
           const items = page.items;
+          if (primed && items.some((item) => !item.mine)) playNewMessageSound();
           setMessages((current) => mergeBySeq(current, items));
         } while (page.hasMore);
+        primed = true;
         setMeta({ status: page.status, assignedStaffId: page.assignedStaffId });
         setLoaded(true);
         setOffline(false);

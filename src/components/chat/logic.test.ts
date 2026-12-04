@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatWorkingHours, imageProblem, mergeBySeq } from './logic.ts';
+import { formatWorkingHours, imageProblem, mergeBySeq, inboxArrivals } from './logic.ts';
 
 test('explains why a file cannot be sent', () => {
   const ok = { name: 'a.jpg', type: 'image/jpeg', size: 1000 };
@@ -23,4 +23,19 @@ test('groups working hours by day', () => {
     ]),
     'Thứ 2 08:00–12:00, 13:30–17:00',
   );
+});
+
+test('the inbox rings only for new unread messages outside the open conversation', () => {
+  const item = (id: string, unreadCount: number, lastMessageAt: string) => ({ id, unreadCount, lastMessageAt });
+  const first = inboxArrivals([item('a', 2, '2026-01-01T10:00:00.000Z')], null, null);
+  assert.equal(first.ring, false);
+  const same = inboxArrivals([item('a', 2, '2026-01-01T10:00:00.000Z')], first.since, null);
+  assert.equal(same.ring, false);
+  const next = [item('b', 1, '2026-01-01T10:05:00.000Z')];
+  assert.equal(inboxArrivals(next, first.since, null).ring, true);
+  assert.equal(inboxArrivals(next, first.since, 'b').ring, false);
+  // My own reply moves the conversation up but leaves nothing unread.
+  assert.equal(inboxArrivals([item('a', 0, '2026-01-01T10:09:00.000Z')], first.since, null).ring, false);
+  // The first message into an empty inbox still rings.
+  assert.equal(inboxArrivals(next, inboxArrivals([], null, null).since, null).ring, true);
 });

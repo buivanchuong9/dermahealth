@@ -10,7 +10,7 @@ import './patientSidebar.css';
 /** Các nhóm cách nhau bằng khoảng trống; mục không thuộc nhóm nào nằm ở đáy cột. */
 const GROUPS = [
   ['/app/dashboard', '/app/clinic'],
-  ['/app/appointments', '/app/journey', '/app/care'],
+  ['/app/messages', '/app/appointments', '/app/journey', '/app/care'],
   ['/app/records', '/app/progress', '/app/ai-analysis'],
 ];
 const COLLAPSE_KEY = 'dermahealth:ui:sidebarCollapsed';

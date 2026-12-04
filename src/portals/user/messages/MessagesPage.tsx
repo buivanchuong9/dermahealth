@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Alert, Button, Card, Empty, Spin, Typography } from 'antd';
 import ChatThread from '../../../components/chat/ChatThread';
 import { formatWorkingHours } from '../../../components/chat/logic';
+import SoundToggle from '../../../components/chat/SoundToggle';
 import { getConversation, type ConversationDetail } from '../../../api/chat';
 import { listChatClinics, listMyConversations, startConversation } from './api';
 import './messages.css';
@@ -69,6 +70,7 @@ export default function MessagesPage() {
   return (
     <div className="messages-page">
       <Title level={3} style={{ margin: 0 }}>Tin nhắn với phòng khám</Title>
+      <SoundToggle />
       {view.kind === 'chat' && detail && (
         <Card size="small">
           <Text strong>{detail.assignedStaff?.name ?? 'Chưa có bác sĩ tiếp nhận'}</Text>
