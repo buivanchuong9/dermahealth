@@ -9,15 +9,29 @@
 .groups__key--owner { color: #d4a017; }
 .groups__key--deputy { color: #8a94a3; }
 .groups__list h4 { font-size: 16px; }
-.groups__item { font-size: 13px; }
-.groups__item > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.groups__item { font-size: 13px; justify-content: flex-start; padding: 8px; }
+.groups__item > .ant-avatar { flex: none; }
+.groups__item > .ant-typography { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.groups__header { display: flex; align-items: center; gap: 8px; }
+.groups__header > .ant-avatar { flex: none; }
+.groups__header > strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.groups__avatar-button { position: relative; padding: 0; border: 0; background: transparent; cursor: pointer; line-height: 0; }
+.groups__avatar-button > svg { position: absolute; right: -2px; bottom: -2px; padding: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid #d1d5db; }
 .groups__thread .chat-thread { gap: 6px; }
 .groups__thread .chat-messages { gap: 6px; padding: 8px; }
-.groups__row { display: flex; align-items: flex-end; gap: 8px; }
+.groups__row { display: flex; align-items: flex-start; gap: 8px; margin-top: -3px; }
+.groups__row--first { margin-top: 4px; }
+.groups__spacer { width: 32px; flex: none; }
 .groups__row--mine { justify-content: flex-end; }
 .groups__row > .ant-avatar { flex: none; }
 .groups__row .chat-bubble { padding: 5px 10px; gap: 2px; min-width: 0; }
-.groups__row .chat-bubble__footer { flex-wrap: nowrap; gap: 12px; }
+.groups__row .chat-bubble { position: relative; }
+.groups__row .chat-bubble__footer:not(:has(time)) { display: contents; }
+.groups__row .chat-actions { position: absolute; left: calc(100% + 6px); bottom: 2px; margin: 0; opacity: 0; }
+.groups__row--mine .chat-actions { left: auto; right: calc(100% + 6px); }
+.groups__row .chat-bubble:hover .chat-actions, .groups__row .chat-actions:focus-within { opacity: 1; }
+.groups__row .chat-actions::before { content: ''; position: absolute; inset: 0 -6px; z-index: -1; }
+@media (hover: none) { .groups__row .chat-actions { position: static; opacity: 1; } .groups__row .chat-bubble__footer:not(:has(time)) { display: flex; } }
 .groups__tools { display: flex; gap: 8px; }
 .groups__tagged { outline: 2px solid #f59e0b; }
 /* .ant-checkbox-group is inline-flex and wraps; the picker is a single column. */

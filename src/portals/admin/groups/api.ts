@@ -1,6 +1,6 @@
 import { fetchBlob, http } from '../../../api/http';
 
-export interface GroupSummary { id: string; name: string; direct?: boolean; unreadCount: number; mentioned: boolean }
+export interface GroupSummary { id: string; name: string; direct?: boolean; avatarUrl?: string | null; unreadCount: number; mentioned: boolean }
 export interface Invitation { groupId: string; name: string; invitedBy: string | null }
 export interface Overview {
   clinics: Array<{ id: string; name: string; code: string }>;
@@ -17,6 +17,7 @@ export interface GroupDetail {
   maxDeputies: number;
   members: Member[];
   direct: boolean;
+  avatarUrl?: string | null;
   banned: Array<{ id: string; displayName: string }>;
 }
 export interface Candidate { id: string; displayName: string; email: string; avatarUrl: string | null }
@@ -71,4 +72,9 @@ export const sendGroupFile = (id: string, file: File, clientMessageId: string) =
   const form = new FormData();
   form.append('file', file);
   return http.post<GroupMessage>(`${one(id)}/files?clientMessageId=${clientMessageId}`, form);
+};
+export const setGroupAvatar = (id: string, file: File) => {
+  const form = new FormData();
+  form.append('file', file);
+  return http.post<unknown>(`${one(id)}/avatar`, form);
 };
