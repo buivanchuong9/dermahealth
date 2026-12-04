@@ -3,6 +3,9 @@ import { Alert, App, Badge, Button, Checkbox, Descriptions, Empty, Modal, Select
 import ChatThread from '../../../components/chat/ChatThread';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import { createPoller, type Poller } from '../../../components/chat/polling';
+import { inboxArrivals } from '../../../components/chat/logic';
+import { playNewMessageSound } from '../../../components/chat/sound';
+import SoundToggle from '../../../components/chat/SoundToggle';
 import { getConversation, type ConversationStatus } from '../../../api/chat';
 import {
   claimConversation,
@@ -51,11 +54,15 @@ export default function InboxPage() {
   useEffect(() => {
     let active = true;
     paged.current = false;
+    let since: string | null = null;
     const created = createPoller(
       async () => {
         const page = await listInbox({ status, unread });
         if (!active) return;
         setItems(page.items);
+        const arrivals = inboxArrivals(page.items, since, selectedRef.current);
+        since = arrivals.since;
+        if (arrivals.ring) playNewMessageSound();
         // Keep the "load more" position once the user has gone further.
         if (!paged.current) setCursor(page.nextCursor);
         setLoaded(true);
@@ -126,6 +133,7 @@ export default function InboxPage() {
     <div className="inbox">
       <section className="inbox__list" aria-label="Danh sách hội thoại">
         <Title level={4} style={{ margin: 0 }}>Hộp thư bệnh nhân</Title>
+        <SoundToggle />
         <Select
           allowClear
           placeholder="Mọi trạng thái"
