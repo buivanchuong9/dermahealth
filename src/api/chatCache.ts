@@ -1,5 +1,6 @@
 // What was already loaded, so reopening a chat paints at once. Memory only: this is
 // medical content, so nothing is written to disk, and signing out empties it.
+import { onAccessTokenCleared } from './authToken';
 
 const MAX_THREADS = 30;
 const MAX_FILES = 150;
@@ -34,3 +35,5 @@ export function clearChatCache(): void {
   files.forEach((url) => URL.revokeObjectURL(url));
   files.clear();
 }
+
+onAccessTokenCleared(clearChatCache);
