@@ -1,6 +1,6 @@
 import { fetchBlob, http } from '../../../api/http';
 
-export interface GroupSummary { id: string; name: string; unreadCount: number; mentioned: boolean }
+export interface GroupSummary { id: string; name: string; direct?: boolean; unreadCount: number; mentioned: boolean }
 export interface Invitation { groupId: string; name: string; invitedBy: string | null }
 export interface Overview {
   clinics: Array<{ id: string; name: string; code: string }>;
@@ -16,6 +16,8 @@ export interface GroupDetail {
   maxMembers: number;
   maxDeputies: number;
   members: Member[];
+  direct: boolean;
+  banned: Array<{ id: string; displayName: string }>;
 }
 export interface Candidate { id: string; displayName: string; email: string; avatarUrl: string | null }
 export interface GroupMessage {
@@ -39,7 +41,10 @@ export const createGroup = (organizationId: string, name: string) =>
   http.post<{ id: string }>(base, { organizationId, name });
 export const getGroup = (id: string) => http.get<GroupDetail>(one(id));
 const member = (id: string, userId: string) => `${one(id)}/members/${encodeURIComponent(userId)}`;
-export const removeMember = (id: string, userId: string) => http.post<unknown>(`${member(id, userId)}/remove`);
+export const removeMember = (id: string, userId: string, ban = false) =>
+  http.post<unknown>(`${member(id, userId)}/remove`, { ban });
+export const unbanMember = (id: string, userId: string) => http.post<unknown>(`${member(id, userId)}/unban`);
+export const openDirect = (id: string, userId: string) => http.post<{ id: string }>(`${member(id, userId)}/direct`);
 export const setMemberRole = (id: string, userId: string, role: GroupRole) =>
   http.post<unknown>(`${member(id, userId)}/role`, { role });
 export const listCandidates = (id: string) => http.get<Candidate[]>(`${one(id)}/candidates`);
