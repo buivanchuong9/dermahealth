@@ -31,7 +31,15 @@ export interface ChatMessage {
   createdAt: string;
   deleted: boolean;
   attachmentCount: number;
-  attachments: Array<{ id: string; width: number; height: number }>;
+  attachments: Array<{
+    id: string;
+    width: number;
+    height: number;
+    /** Absent on a server older than 2.9.8, which only had images. */
+    kind?: "image" | "document";
+    name?: string | null;
+    size?: number;
+  }>;
   replyTo?: QuotedMessage | null;
 }
 
