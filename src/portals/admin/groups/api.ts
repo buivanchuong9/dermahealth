@@ -17,6 +17,7 @@ export interface GroupMessage {
   body: string;
   mentions: Array<{ id: string; displayName: string }>;
   mentionsMe: boolean;
+  replyTo?: { seq: number; senderName: string; excerpt: string } | null;
   createdAt: string;
 }
 
@@ -32,10 +33,15 @@ export const inviteMember = (id: string, email: string) => http.post<unknown>(`$
 export const acceptInvitation = (id: string) => http.post<unknown>(`${one(id)}/accept`);
 export const leaveGroup = (id: string) => http.post<unknown>(`${one(id)}/leave`);
 export const listGroupMessages = (id: string, afterSeq: number) =>
-  http.get<{ items: GroupMessage[]; hasMore: boolean }>(`${one(id)}/messages?afterSeq=${afterSeq}`);
+  http.get<{ items: GroupMessage[]; hasMore: boolean; pinned?: GroupMessage[] }>(`${one(id)}/messages?afterSeq=${afterSeq}`);
 export const sendGroupMessage = (
   id: string,
-  message: { body: string; clientMessageId: string; mentionIds: string[] },
+  message: { body: string; clientMessageId: string; mentionIds: string[]; replyToId?: string },
 ) => http.post<GroupMessage>(`${one(id)}/messages`, message);
 export const markGroupRead = (id: string, lastReadSeq: number) =>
   http.post<unknown>(`${one(id)}/read`, { lastReadSeq });
+export const pinGroupMessage = (id: string, messageId: string, pinned: boolean) =>
+  http.post<unknown>(`${one(id)}/messages/${encodeURIComponent(messageId)}/pin`, { pinned });
+/** Unread messages plus invitations waiting, for the menu badge. */
+export const getGroupsUnread = () =>
+  getOverview().then((o) => o.groups.reduce((sum, g) => sum + g.unreadCount, o.invitations.length));
