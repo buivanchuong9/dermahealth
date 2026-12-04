@@ -1,0 +1,16 @@
+/* Chữ của cổng bệnh nhân: Source Sans 3, màu đen. Cổng admin không nạp file này. */
+:root {
+  --font-system: 'Source Sans 3', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --text-primary: #111111;
+  --text-secondary: #3f3f46;
+  --text-muted: #5f6368;
+}
+body { font-size: 15px; }
+
+.patient-shell .patient-nav .patient-nav__link,
+.patient-shell .patient-nav .patient-nav__link[aria-current='page'],
+.patient-shell .patient-nav .patient-nav__tools button,
+.patient-shell .patient-nav .patient-nav__hello strong,
+.patient-shell .patient-nav .patient-nav__next b { color: #111111; }
+.patient-shell .patient-nav .patient-nav__link { font-size: 17px; }
+.patient-shell .patient-nav :is(.patient-nav__hello small, .patient-nav__next small) { color: #5f6368; }

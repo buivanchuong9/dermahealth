@@ -90,44 +90,47 @@ export default function PatientSidebar({ items, isActive, go }: Props) {
         </div>
       )}
 
-      {GROUPS.map((keys) => {
-        const shown = keys.flatMap((key) => items.filter((item) => item.key === key));
-        if (!shown.length) return null;
-        return <div key={keys[0]} className="patient-nav__items">{shown.map(link)}</div>;
-      })}
+      {/* Chỉ phần giữa cuộn; tên ở trên và hàng icon ở dưới luôn đứng yên */}
+      <div className="patient-nav__scroll">
+        {GROUPS.map((keys) => {
+          const shown = keys.flatMap((key) => items.filter((item) => item.key === key));
+          if (!shown.length) return null;
+          return <div key={keys[0]} className="patient-nav__items">{shown.map(link)}</div>;
+        })}
 
-      <div className="patient-nav__foot">
-        {/* Thẻ ảnh gộp lịch sắp tới và nút đặt lịch */}
-        {seesAppointments && (
-          <div className="patient-nav__card">
-            <img src={encodeURI('/anh LOGIN 2.jpg')} alt="" />
-            <button
-              type="button"
-              className="patient-nav__next"
-              onClick={() => go(upcoming ? `/app/appointments/${upcoming.id}` : '/app/appointments')}
-            >
-              <small><CalendarClock size={13} /> {upcoming ? 'Lịch sắp tới' : 'Da có gì lạ?'}</small>
-              <b>{upcoming ? `${upcoming.date} · ${upcoming.time}` : 'Chưa có lịch hẹn'}</b>
-            </button>
-            {canBook && (
-              <button type="button" className="patient-nav__book" aria-label="Đặt lịch khám" title="Đặt lịch khám" onClick={() => go('/app/appointments')}>
-                <CalendarPlus size={17} />
-                <span className="patient-nav__text">Đặt lịch khám</span>
+        <div className="patient-nav__foot">
+          {/* Thẻ ảnh gộp lịch sắp tới và nút đặt lịch */}
+          {seesAppointments && (
+            <div className="patient-nav__card">
+              <img src={encodeURI('/anh LOGIN 2.jpg')} alt="" />
+              <button
+                type="button"
+                className="patient-nav__next"
+                onClick={() => go(upcoming ? `/app/appointments/${upcoming.id}` : '/app/appointments')}
+              >
+                <small><CalendarClock size={13} /> {upcoming ? 'Lịch sắp tới' : 'Da có gì lạ?'}</small>
+                <b>{upcoming ? `${upcoming.date} · ${upcoming.time}` : 'Chưa có lịch hẹn'}</b>
               </button>
-            )}
-          </div>
-        )}
-
-        <div className="patient-nav__tools">
-          {rest.map((item) => (
-            <button key={item.key} type="button" aria-label={item.label} title={item.label} aria-current={isActive(item.key) ? 'page' : undefined} onClick={() => go(item.key)}>
-              <item.icon size={18} />
-            </button>
-          ))}
-          <button type="button" aria-expanded={!collapsed} aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'} title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'} onClick={toggle}>
-            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-          </button>
+              {canBook && (
+                <button type="button" className="patient-nav__book" aria-label="Đặt lịch khám" title="Đặt lịch khám" onClick={() => go('/app/appointments')}>
+                  <CalendarPlus size={17} />
+                  <span className="patient-nav__text">Đặt lịch khám</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
+      </div>
+
+      <div className="patient-nav__tools">
+        {rest.map((item) => (
+          <button key={item.key} type="button" aria-label={item.label} title={item.label} aria-current={isActive(item.key) ? 'page' : undefined} onClick={() => go(item.key)}>
+            <item.icon size={18} />
+          </button>
+        ))}
+        <button type="button" aria-expanded={!collapsed} aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'} title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'} onClick={toggle}>
+          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
       </div>
     </nav>
   );

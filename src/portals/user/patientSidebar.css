@@ -1,33 +1,35 @@
 /* Cột menu bệnh nhân (máy tính). Khung cột ở patientShell.css. */
-.patient-shell .patient-nav { gap: 22px; padding: 16px 12px 10px; background: #faf8f4; border-right-color: #eeeae2; transition: flex-basis 0.25s ease; }
+.patient-shell .patient-nav { flex-basis: 264px; overflow: hidden; gap: 12px; padding: 16px 12px 10px; background: #faf8f4; border-right-color: #eeeae2; transition: flex-basis 0.25s ease; }
 .patient-nav > * { flex: 0 0 auto; }
+.patient-nav > .patient-nav__scroll { display: flex; flex: 1 1 0; flex-direction: column; gap: 22px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.patient-nav__scroll > * { flex: 0 0 auto; }
 
-.patient-nav__hello { display: flex; align-items: center; gap: 10px; padding-inline: 4px; }
-.patient-nav__hello :is(img, span:first-child) { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.patient-nav__hello { display: flex; align-items: center; gap: 12px; padding-inline: 4px; }
+.patient-nav__hello :is(img, span:first-child) { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
 .patient-nav__hello span:first-child { display: grid; place-items: center; background: #1e5e9e; color: #fff; font-weight: 600; }
-.patient-nav__hello strong { display: block; color: #1f2933; font-size: 14px; line-height: 1.35; }
-.patient-nav__hello small { color: #8b857a; font-size: 12px; }
+.patient-nav__hello strong { display: block; color: #1f2933; font-size: 16px; line-height: 1.35; }
+.patient-nav__hello small { color: #8b857a; font-size: 13.5px; }
 
-.patient-shell .patient-nav .patient-nav__items { gap: 1px; }
-.patient-shell .patient-nav .patient-nav__link { position: relative; height: 36px; color: #4a4f57; font-weight: 500; }
+.patient-shell .patient-nav .patient-nav__items { gap: 4px; }
+.patient-shell .patient-nav .patient-nav__link { position: relative; height: 44px; gap: 12px; color: #4a4f57; font-size: 15.5px; font-weight: 500; }
 .patient-shell .patient-nav .patient-nav__link:hover { background: #f1ede5; }
 .patient-shell .patient-nav .patient-nav__link[aria-current='page'] { background: #fff; color: #123c66; font-weight: 600; box-shadow: 0 1px 6px rgba(60, 50, 30, 0.1); }
 .patient-nav__link[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: #1e5e9e; }
-.patient-nav__link svg { flex: 0 0 auto; transition: transform 0.2s; }
+.patient-nav__link svg { flex: 0 0 auto; width: 20px; height: 20px; transition: transform 0.2s; }
 .patient-nav__link:hover svg { transform: translateX(3px) scale(1.1); }
-.patient-nav__link em { margin-left: auto; min-width: 20px; padding: 3px 6px; border-radius: 10px; background: #1e5e9e; color: #fff; font-size: 11px; font-style: normal; text-align: center; }
+.patient-nav__link em { margin-left: auto; min-width: 20px; padding: 3px 6px; border-radius: 10px; background: #1e5e9e; color: #fff; font-size: 12px; font-style: normal; text-align: center; }
 
 .patient-nav__foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
 .patient-nav__card { overflow: hidden; border-radius: 6px; background: #fff; box-shadow: 0 6px 18px rgba(60, 50, 30, 0.1); }
 .patient-nav__card img { display: block; width: 100%; height: 96px; object-fit: cover; object-position: 60% 30%; }
 .patient-shell .patient-nav button.patient-nav__next { display: block; width: 100%; padding: 10px 12px 8px; text-align: left; }
-.patient-nav__next small { display: flex; align-items: center; gap: 6px; color: #8b857a; font-size: 12px; }
-.patient-nav__next b { display: block; margin-top: 2px; color: #123c66; font-size: 13.5px; }
-.patient-shell .patient-nav button.patient-nav__book { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 20px); height: 38px; margin: 0 10px 10px; border-radius: 6px; background: #1e5e9e; color: #fff; font-weight: 600; }
+.patient-nav__next small { display: flex; align-items: center; gap: 6px; color: #8b857a; font-size: 13.5px; }
+.patient-nav__next b { display: block; margin-top: 2px; color: #123c66; font-size: 15.5px; }
+.patient-shell .patient-nav button.patient-nav__book { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 20px); height: 44px; margin: 0 10px 10px; border-radius: 6px; background: #1e5e9e; color: #fff; font-size: 15px; font-weight: 600; }
 .patient-shell .patient-nav button.patient-nav__book:hover { background: #174a7c; }
 
 .patient-nav__tools { display: flex; justify-content: space-between; }
-.patient-shell .patient-nav .patient-nav__tools button { display: grid; place-items: center; width: 38px; height: 34px; border-radius: 6px; color: #6b665c; }
+.patient-shell .patient-nav .patient-nav__tools button { display: grid; place-items: center; width: 44px; height: 40px; border-radius: 6px; color: #6b665c; }
 .patient-shell .patient-nav .patient-nav__tools button:is(:hover, [aria-current='page']) { background: #f1ede5; color: #123c66; }
 
 /* Thu gọn: chỉ còn ảnh đại diện, icon và nút đặt lịch */

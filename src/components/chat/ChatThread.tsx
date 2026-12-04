@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, App, Button, Spin } from 'antd';
+import { Alert, App, Avatar, Button, Spin } from 'antd';
 import MessageActions from './MessageActions';
 import ChatImage from './ChatImage';
 import FileCard from './FileCard';
-import { loadAttachment } from '../../api/chat';
+import { getConversation, loadAttachment, type ConversationDetail } from '../../api/chat';
 import Composer from './Composer';
 import PinnedBar from './PinnedBar';
 import { jumpTo } from './jumpTo';
 import { useConversation } from './useConversation';
+import { listPractitioners, type Practitioner } from '../../api/clinical';
 import type { ChatMessage, ConversationStatus } from '../../api/chat';
 import './chat.css';
 
@@ -42,6 +43,25 @@ export default function ChatThread({
   const chat = useConversation(conversationId, side);
   const { message: toast } = App.useApp();
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [practitioners, setPractitioners] = useState<Practitioner[]>([]);
+  useEffect(() => {
+    // Không tải được thì chỉ hiện chữ cái đầu, không chặn việc nhắn tin.
+    void listPractitioners().then(setPractitioners).catch(() => undefined);
+  }, []);
+  // Y tá và nhân viên không có trong danh sách bác sĩ, ảnh của họ đi kèm người phụ trách hội thoại.
+  const [assigned, setAssigned] = useState<ConversationDetail['assignedStaff']>(null);
+  const assignedId = chat.meta?.assignedStaffId;
+  useEffect(() => {
+    void getConversation(conversationId).then((detail) => setAssigned(detail.assignedStaff)).catch(() => undefined);
+  }, [conversationId, assignedId]);
+  // Tin nhắn chỉ có tên người gửi, không có id: trùng tên thì không lấy ảnh để khỏi gắn nhầm người.
+  const avatarOf = (message: ChatMessage) => {
+    if (message.senderRole === 'patient') return undefined;
+    const same = practitioners.filter((item) => item.name === message.senderName);
+    if (same.length > 1) return undefined;
+    const fromAssigned = assigned?.name === message.senderName ? assigned?.avatarUrl : undefined;
+    return same[0]?.avatarUrl ?? fromAssigned ?? undefined;
+  };
   const peer = side === 'patient' ? 'Phòng khám' : 'Bệnh nhân';
   // Only the newest of my messages carries "seen", as in other chat apps.
   const lastMine = [...chat.messages].reverse().find((message) => message.mine)?.seq;
@@ -95,51 +115,58 @@ export default function ChatThread({
         {!chat.loaded && <Spin />}
         {chat.loaded && count === 0 && empty}
         {chat.messages.map((message) => (
-          <div key={message.seq} data-seq={message.seq} className={message.mine ? 'chat-bubble chat-bubble--mine' : 'chat-bubble'}>
-            <strong>{author(message)}</strong>
-            {message.replyTo && (
-              <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
-                <b>{message.replyTo.senderRole === 'patient' ? 'Bệnh nhân' : (message.replyTo.senderName ?? 'Nhân viên phòng khám')}</b>
-                {preview(message.replyTo.excerpt, message.replyTo.attachmentCount)}
-              </blockquote>
+          <div key={message.seq} className={message.mine ? 'chat-row chat-row--mine' : 'chat-row'}>
+            {!message.mine && (
+              <Avatar className="chat-row__avatar" size={40} src={avatarOf(message)} alt="">
+                {author(message).trim().split(' ').pop()?.[0]}
+              </Avatar>
             )}
-            {message.attachments.map((file, index) =>
-              file.kind === 'document' ? (
-                <FileCard key={file.id} name={file.name ?? 'tai-lieu'} size={file.size} load={() => loadAttachment(file.id, false)} />
-              ) : (
-                <ChatImage key={file.id} id={file.id} alt={`Ảnh ${index + 1} do ${author(message)} gửi lúc ${time(message.createdAt)}`} />
-              ),
-            )}
-            {message.attachmentCount > message.attachments.length && (
-              <em>{message.attachmentCount - message.attachments.length} tệp đã hết thời hạn lưu trữ</em>
-            )}
-            {/* Plain text: React escapes it; never render this as HTML. */}
-            {message.body && <p>{message.body}</p>}
-            <time dateTime={message.createdAt}>{time(message.createdAt)}{message.mine && receipt(message.seq)}</time>
-            {chat.reactions && (
-              <div className="chat-bubble__footer">
-                {chat.reactions
-                  .filter((item) => item.messageId === message.id)
-                  .map((item) => (
-                    <button
-                      key={item.emoji}
-                      type="button"
-                      className="chat-reaction"
-                      aria-pressed={item.mine}
-                      onClick={() => react(message.id, item.mine ? null : item.emoji)}
-                    >
-                      {item.emoji} {item.count}
-                    </button>
-                  ))}
-                <MessageActions
-                  current={chat.reactions.find((item) => item.mine && item.messageId === message.id)?.emoji}
-                  onReply={blocked ? undefined : () => setReplyTo(message)}
-                  onReact={(emoji) => react(message.id, emoji)}
-                  pinned={chat.pinned?.some((item) => item.id === message.id)}
-                  onPin={chat.pinned && (() => pin(message.id, !chat.pinned?.some((item) => item.id === message.id)))}
-                />
-              </div>
-            )}
+            <div data-seq={message.seq} className={message.mine ? 'chat-bubble chat-bubble--mine' : 'chat-bubble'}>
+              <strong data-role={message.senderRole}>{author(message)}</strong>
+              {message.replyTo && (
+                <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
+                  <b data-role={message.replyTo.senderRole}>{message.replyTo.senderRole === 'patient' ? 'Bệnh nhân' : (message.replyTo.senderName ?? 'Nhân viên phòng khám')}</b>
+                  {preview(message.replyTo.excerpt, message.replyTo.attachmentCount)}
+                </blockquote>
+              )}
+              {message.attachments.map((file, index) =>
+                file.kind === 'document' ? (
+                  <FileCard key={file.id} name={file.name ?? 'tai-lieu'} size={file.size} load={() => loadAttachment(file.id, false)} />
+                ) : (
+                  <ChatImage key={file.id} id={file.id} alt={`Ảnh ${index + 1} do ${author(message)} gửi lúc ${time(message.createdAt)}`} />
+                ),
+              )}
+              {message.attachmentCount > message.attachments.length && (
+                <em>{message.attachmentCount - message.attachments.length} tệp đã hết thời hạn lưu trữ</em>
+              )}
+              {/* Plain text: React escapes it; never render this as HTML. */}
+              {message.body && <p>{message.body}</p>}
+              <time dateTime={message.createdAt}>{time(message.createdAt)}{message.mine && receipt(message.seq)}</time>
+              {chat.reactions && (
+                <div className="chat-bubble__footer">
+                  {chat.reactions
+                    .filter((item) => item.messageId === message.id)
+                    .map((item) => (
+                      <button
+                        key={item.emoji}
+                        type="button"
+                        className="chat-reaction"
+                        aria-pressed={item.mine}
+                        onClick={() => react(message.id, item.mine ? null : item.emoji)}
+                      >
+                        {item.emoji} {item.count}
+                      </button>
+                    ))}
+                  <MessageActions
+                    current={chat.reactions.find((item) => item.mine && item.messageId === message.id)?.emoji}
+                    onReply={blocked ? undefined : () => setReplyTo(message)}
+                    onReact={(emoji) => react(message.id, emoji)}
+                    pinned={chat.pinned?.some((item) => item.id === message.id)}
+                    onPin={chat.pinned && (() => pin(message.id, !chat.pinned?.some((item) => item.id === message.id)))}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         ))}
         {chat.outbox.map((item) => (

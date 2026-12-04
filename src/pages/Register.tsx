@@ -27,7 +27,7 @@ function SocialBtn({ label, icon }: { label: string; icon: React.ReactNode }) {
       className="auth-social"
       style={{
         flex: 1,
-        height: 50,
+        height: 40,
         borderRadius: 8,
         background: "rgba(255,255,255,0.92)",
         border: "1.5px solid rgba(16,34,90,0.10)",
@@ -118,6 +118,7 @@ export default function Register() {
 
   return (
     <div
+      className="auth-register"
       style={{
         display: "flex",
         height: "100dvh",
@@ -133,7 +134,7 @@ export default function Register() {
         {/* Header */}
         <div
         >
-          <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <div style={{ textAlign: "center", marginBottom: 14 }}>
             <Title
               level={3}
               style={{
@@ -170,7 +171,7 @@ export default function Register() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
                 columnGap: 16,
               }}
             >
@@ -188,7 +189,7 @@ export default function Register() {
                     placeholder="Nguyễn Văn A"
                     style={{
                       borderRadius: 8,
-                      padding: "11px 14px",
+                      padding: "7px 14px",
                       fontSize: 14,
                       background: "rgba(248,250,255,0.9)",
                       border: "1.5px solid rgba(16,34,90,0.11)",
@@ -216,7 +217,7 @@ export default function Register() {
                     placeholder="example@gmail.com"
                     style={{
                       borderRadius: 8,
-                      padding: "11px 14px",
+                      padding: "7px 14px",
                       fontSize: 14,
                       background: "rgba(248,250,255,0.9)",
                       border: "1.5px solid rgba(16,34,90,0.11)",
@@ -302,7 +303,7 @@ export default function Register() {
                     onChange={(e) => setPassword(e.target.value)}
                     style={{
                       borderRadius: 8,
-                      padding: "11px 14px",
+                      padding: "7px 14px",
                       fontSize: 14,
                       background: "rgba(248,250,255,0.9)",
                       border: "1.5px solid rgba(16,34,90,0.11)",
@@ -323,7 +324,7 @@ export default function Register() {
                     size="large"
                     loading={loading}
                     style={{
-                      height: 52,
+                      height: 44,
                       borderRadius: 8,
                       fontWeight: 600,
                       letterSpacing: "0.02em",
@@ -345,7 +346,7 @@ export default function Register() {
         >
           <Divider
             plain
-            style={{ fontSize: 12, color: "#4b5563", margin: "18px 0" }}
+            style={{ fontSize: 12, color: "#4b5563", margin: "10px 0" }}
           >
             Hoặc đăng ký bằng
           </Divider>
@@ -401,7 +402,7 @@ export default function Register() {
               color: "#374151",
               display: "block",
               textAlign: "center",
-              marginTop: 20,
+              marginTop: 10,
               fontSize: 13.5,
             }}
           >
