@@ -1,5 +1,6 @@
 import { http } from './http';
 import { clearAccessToken, setAccessToken } from './authToken';
+import { clearChatCache } from './chatCache';
 import type {
   AuthSession,
   ForgotPasswordRequest,
@@ -9,6 +10,8 @@ import type {
 
 export async function login(payload: LoginRequest): Promise<AuthSession> {
   const session = await http.post<AuthSession>('/api/v1/auth/sessions', payload, { auth: false });
+  // Whoever signed in before in this tab must leave nothing behind.
+  clearChatCache();
   setAccessToken(session.accessToken, session.accessTokenExpiresAt);
   return session;
 }

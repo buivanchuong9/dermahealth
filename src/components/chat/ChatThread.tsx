@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, App, Avatar, Button, Spin } from 'antd';
 import MessageActions from './MessageActions';
 import { shatter } from './shatter';
@@ -76,6 +76,42 @@ export default function ChatThread({
   };
   const end = useRef<HTMLDivElement>(null);
   const count = chat.messages.length + chat.outbox.length;
+  const lastSeq = chat.messages.at(-1)?.seq;
+  const firstSeq = chat.messages[0]?.seq;
+  const list = useRef<HTMLDivElement>(null);
+  const anchor = useRef<{ height: number; top: number } | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const loadOlder = async () => {
+    setLoadingOlder(true);
+    try {
+      return await chat.loadOlder(() => {
+        const box = list.current;
+        if (box) anchor.current = { height: box.scrollHeight, top: box.scrollTop };
+      });
+    } catch (error) {
+      void toast.error((error as Error).message);
+      return undefined;
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+  // A quoted or pinned message may be further back than what is loaded.
+  const jump = async (seq: number) => {
+    let oldest = firstSeq ?? Number.MAX_SAFE_INTEGER;
+    while (oldest > seq) {
+      const next = await loadOlder();
+      if (next === undefined || next >= oldest) break;
+      oldest = next;
+    }
+    // After the newly loaded rows have been painted.
+    window.setTimeout(() => jumpTo(seq), 50);
+  };
+  // Older messages go in above: keep what the reader was looking at in place.
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (box && anchor.current) box.scrollTop = anchor.current.top + box.scrollHeight - anchor.current.height;
+    anchor.current = null;
+  }, [firstSeq]);
   const metaKey = chat.meta ? `${chat.meta.status}:${chat.meta.assignedStaffId}` : '';
   const metaRef = useRef(onMeta);
 
@@ -89,7 +125,7 @@ export default function ChatThread({
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });
-  }, [count]);
+  }, [lastSeq, chat.outbox.length]);
 
   const blocked = composerBlock?.(chat.meta?.status);
   const preview = (body: string, images: number) => body.slice(0, 80) || (images ? 'Tệp đính kèm' : 'Tin nhắn');
@@ -120,11 +156,26 @@ export default function ChatThread({
         </div>
       )}
       <PinnedBar
-        items={(chat.pinned ?? []).filter((item) => chat.messages.some((message) => message.id === item.id) || !chat.loaded).map((item) => ({ id: item.id, seq: item.seq, text: preview(item.excerpt, item.attachmentCount) }))}
+        items={(chat.pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: preview(item.excerpt, item.attachmentCount) }))}
         onUnpin={(id) => pin(id, false)}
+        onJump={(seq) => void jump(seq)}
       />
-      <div className="chat-messages" role="log" aria-label="Tin nhắn">
+      <div
+        ref={list}
+        className="chat-messages"
+        role="log"
+        aria-label="Tin nhắn"
+        onScroll={(event) => {
+          if (chat.hasOlder && !loadingOlder && event.currentTarget.scrollTop < 400) void loadOlder();
+        }}
+      >
         {!chat.loaded && <Spin />}
+        {chat.hasOlder && (
+          // Also the way in when one page is too short to scroll.
+          <Button type="link" size="small" loading={loadingOlder} onClick={() => void loadOlder()}>
+            Xem tin cũ hơn
+          </Button>
+        )}
         {chat.loaded && count === 0 && empty}
         {chat.messages.map((message) => (
           <div key={message.seq} className={message.mine ? 'chat-row chat-row--mine' : 'chat-row'}>
@@ -136,7 +187,7 @@ export default function ChatThread({
             <div data-seq={message.seq} className={message.mine ? 'chat-bubble chat-bubble--mine' : 'chat-bubble'}>
               <strong data-role={message.senderRole}>{author(message)}</strong>
               {message.replyTo && (
-                <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
+                <blockquote className="chat-quote" onClick={() => void jump(message.replyTo!.seq)}>
                   <b data-role={message.replyTo.senderRole}>{message.replyTo.senderRole === 'patient' ? 'Bệnh nhân' : (message.replyTo.senderName ?? 'Nhân viên phòng khám')}</b>
                   {preview(message.replyTo.excerpt, message.replyTo.attachmentCount)}
                 </blockquote>
