@@ -1,13 +1,42 @@
-.inbox { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(180px, 240px); gap: 12px; height: calc(100dvh - 140px); min-height: 520px; }
-.inbox__list, .inbox__thread, .inbox__patient { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.inbox__items { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-.inbox__item { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 10px; text-align: left; border: 1px solid var(--border-default, #e5e7eb); border-radius: 8px; background: #fff; cursor: pointer; }
-.inbox__item > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.inbox__item[aria-current='true'] { border-color: #2878c8; background: #eef5fd; }
-.inbox__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Bố cục kiểu Telegram: danh sách | khung chat | thông tin (mở khi cần). */
+.app-content:has(.inbox) { position: relative; overflow: hidden; padding: 0; }
+.inbox { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: #fff; }
+.inbox--info { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) 320px; }
+.inbox__list, .inbox__thread, .inbox__patient { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.inbox__list { padding: 12px 8px; border-right: 1px solid var(--border-default, #e5e7eb); }
+.inbox__thread { padding: 8px 12px 20px; }
+.inbox__thread > .ant-empty { margin: auto; }
+.inbox__items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.inbox__item { display: flex; flex-shrink: 0; gap: 10px; width: 100%; padding: 10px 8px; text-align: left; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.inbox__item:hover { background: #f1f4f8; }
+.inbox__item[aria-current='true'] { background: #e3f0fc; }
+.inbox__item > .ant-avatar { flex-shrink: 0; }
+.inbox__summary { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.inbox__summary > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.inbox__title { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 4px; }
+.inbox__title label { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; cursor: pointer; white-space: nowrap; }
+.inbox__header { display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; gap: 8px; min-height: 48px; }
+.inbox__who { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.inbox__who > span:last-child { display: flex; flex-direction: column; }
+.inbox__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.inbox__back.ant-btn { display: none; }
+.inbox .chat-messages { min-height: 0; }
+.inbox .chat-messages > * { flex-shrink: 0; }
+.inbox__patient { overflow-y: auto; padding: 12px 16px; border-left: 1px solid var(--border-default, #e5e7eb); background: #fff; animation: inbox-slide 0.25s ease; }
+.inbox__patient > * { flex-shrink: 0; }
+.inbox__patient-title { display: flex; justify-content: space-between; align-items: center; }
+.inbox__patient-name { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.inbox__media { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.inbox__media .chat-image { min-width: 0; min-height: 0; aspect-ratio: 1; }
+.inbox__media .chat-image img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+.inbox__files { display: flex; flex-direction: column; gap: 6px; }
+@keyframes inbox-slide { from { transform: translateX(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .inbox__patient { animation: none; } }
+/* Màn hình hẹp: mỗi lúc một cột. */
 @media (max-width: 991px) {
-  .inbox { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .inbox__items { max-height: 320px; }
-  .inbox__thread { min-height: 520px; }
+  .inbox, .inbox--info { grid-template-columns: minmax(0, 1fr); }
+  .inbox__thread, .inbox--chat .inbox__list { display: none; }
+  .inbox--chat .inbox__thread { display: flex; }
+  .inbox__back.ant-btn { display: inline-flex; }
+  .inbox__patient { position: absolute; inset: 0; z-index: 2; }
 }
-.inbox__filters { display: flex; flex-wrap: wrap; gap: 6px; }
