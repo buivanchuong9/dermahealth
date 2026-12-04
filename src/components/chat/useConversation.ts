@@ -3,9 +3,11 @@ import {
   listMessages,
   markRead,
   openConversationEvents,
+  reactToMessage,
   sendMessage,
   type ChatMessage,
   type MessagePage,
+  type Reaction,
 } from '../../api/chat';
 import { followSignals } from './stream';
 import { browserEnvironment } from './browserEnvironment';
@@ -17,6 +19,7 @@ export interface OutgoingMessage {
   clientMessageId: string;
   body: string;
   attachmentIds: string[];
+  replyToId?: string;
   state: 'sending' | 'failed';
   error?: string;
 }
@@ -37,6 +40,7 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
   const [offline, setOffline] = useState(false);
   const [fatal, setFatal] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
+  const [reactions, setReactions] = useState<Reaction[] | undefined>();
   const poller = useRef<Poller | null>(null);
   const inFlight = useRef(new Set<string>());
 
@@ -62,6 +66,7 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
           setMessages((current) => mergeBySeq(current, items));
         } while (page.hasMore);
         primed = true;
+        setReactions(page.reactions);
         setMeta({
           status: page.status,
           assignedStaffId: page.assignedStaffId,
@@ -134,6 +139,7 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
           clientMessageId,
           body: message.body || undefined,
           attachmentIds: message.attachmentIds.length ? message.attachmentIds : undefined,
+          replyToId: message.replyToId,
         });
         setMessages((current) => mergeBySeq(current, [sent]));
         setOutbox((current) => current.filter((item) => item.clientMessageId !== clientMessageId));
@@ -155,9 +161,23 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
 
   /** The id is made here once; retries reuse it, so the server stores the message once. */
   const send = useCallback(
-    (body: string, attachmentIds: string[]) =>
-      void deliver({ clientMessageId: crypto.randomUUID(), body, attachmentIds, state: 'sending' }),
+    (body: string, attachmentIds: string[], replyToId?: string) =>
+      void deliver({
+        clientMessageId: crypto.randomUUID(),
+        body,
+        attachmentIds,
+        replyToId,
+        state: 'sending',
+      }),
     [deliver],
+  );
+
+  const react = useCallback(
+    async (messageId: string, emoji: string | null) => {
+      await reactToMessage(conversationId, messageId, emoji);
+      poller.current?.poke();
+    },
+    [conversationId],
   );
 
   const dismiss = useCallback(
@@ -172,6 +192,8 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
     outbox: outbox.filter((item) => !messages.some((m) => m.clientMessageId === item.clientMessageId)),
     meta,
     typing,
+    reactions,
+    react,
     loaded,
     offline,
     fatal,
