@@ -2,6 +2,7 @@ import React from 'react';
 import { Card, Typography, Empty, Tag } from 'antd';
 import { Activity } from 'lucide-react';
 import type { LifetimeMedicalRecord, LifetimeRecordClinicalItem } from '../../api/lifetimeMedicalRecord';
+import { recordStatusLabel } from '../../domain/medicalLabels';
 
 const { Title } = Typography;
 
@@ -54,7 +55,7 @@ export const LatestLabResultsCard: React.FC<LatestLabResultsCardProps> = ({ reco
                     </span>
                   </td>
                   <td>
-                    <Tag color="blue" bordered={false}>{item.status || 'Hoàn tất'}</Tag>
+                    <Tag color="blue" bordered={false}>{item.status ? recordStatusLabel(item.status) : 'Hoàn tất'}</Tag>
                   </td>
                 </tr>
               ))}
