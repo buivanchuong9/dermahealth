@@ -16,6 +16,8 @@ export default function StaffHeader({ detail, online }: { detail: ConversationDe
   // Matched by id only: two staff members can share a name.
   const profile = practitioners.find((item) => item.id === staff?.id);
 
+  const avatar = staff?.avatarUrl ?? profile?.avatarUrl;
+
   useEffect(() => {
     if (open) void listPractitioners().then(setPractitioners).catch(() => undefined);
   }, [open]);
@@ -23,7 +25,7 @@ export default function StaffHeader({ detail, online }: { detail: ConversationDe
   return (
     <>
       <button type="button" className="messages-staff" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={`Xem thông tin ${name}`}>
-        <Avatar size={40}>{initial(name)}</Avatar>
+        <Avatar size={40} src={avatar}>{initial(name)}</Avatar>
         <span>
           <strong>{name}</strong>
           {online !== undefined && (
@@ -40,7 +42,7 @@ export default function StaffHeader({ detail, online }: { detail: ConversationDe
           <Button type="text" aria-label="Đóng" icon={<X size={18} />} onClick={() => setOpen(false)} />
         </div>
         <div style={{ textAlign: 'center', marginBottom: 16 }}>
-          <Avatar size={72}>{initial(name)}</Avatar>
+          <Avatar size={72} src={avatar}>{initial(name)}</Avatar>
           <Typography.Title level={4}>{staff?.name ?? 'Chưa có người tiếp nhận'}</Typography.Title>
         </div>
         <Descriptions column={1} size="small">

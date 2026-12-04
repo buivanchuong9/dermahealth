@@ -11,7 +11,7 @@ export interface ConversationSummary {
   lastMessageAt: string;
   unreadCount: number;
   clinic: { id: string; name: string };
-  assignedStaff: { id: string; name: string } | null;
+  assignedStaff: { id: string; name: string; avatarUrl?: string | null } | null;
 }
 
 export interface ConversationDetail extends ConversationSummary {
