@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, Empty, Spin, Typography } from 'antd';
+import { Alert, Button, Empty, Spin, Typography } from 'antd';
 import ChatThread from '../../../components/chat/ChatThread';
-import { formatWorkingHours } from '../../../components/chat/logic';
-import SoundToggle from '../../../components/chat/SoundToggle';
+import StaffHeader from './StaffHeader';
 import { getConversation, type ConversationDetail } from '../../../api/chat';
 import { listChatClinics, listMyConversations, startConversation } from './api';
 import './messages.css';
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 
 type View =
   | { kind: 'loading' }
@@ -54,40 +53,9 @@ export default function MessagesPage() {
     }
   };
 
-  const emergency = (
-    <Alert
-      type="warning"
-      showIcon
-      message={
-        <>
-          <strong>Không dùng cho trường hợp khẩn cấp.</strong> Nếu khó thở, sưng mặt hoặc môi, nổi ban lan nhanh,
-          sốt cao: <a href="tel:115">gọi cấp cứu 115</a> hoặc đến cơ sở y tế gần nhất.
-        </>
-      }
-    />
-  );
-
   return (
     <div className="messages-page">
-      <Title level={3} style={{ margin: 0 }}>Tin nhắn với phòng khám</Title>
-      <SoundToggle />
-      {view.kind === 'chat' && detail && (
-        <Card size="small">
-          <Text strong>{detail.assignedStaff?.name ?? 'Chưa có bác sĩ tiếp nhận'}</Text>
-          <Text type="secondary"> · {detail.clinic.name}</Text>
-          <br />
-          <Text type="secondary">
-            Giờ làm việc: {detail.workingHours.length ? formatWorkingHours(detail.workingHours) : 'chưa có thông tin'}
-          </Text>
-          <br />
-          <Text type="secondary">
-            {detail.expectedResponseHours
-              ? `Thời gian phản hồi dự kiến: trong ${detail.expectedResponseHours} giờ.`
-              : 'Phòng khám chưa công bố thời gian phản hồi.'}
-          </Text>
-        </Card>
-      )}
-      {emergency}
+      {view.kind !== 'chat' && <Title level={3} style={{ margin: 0 }}>Tin nhắn với phòng khám</Title>}
       {view.kind === 'loading' && <Spin />}
       {view.kind === 'error' && (
         <Alert type="error" showIcon message={view.message} action={<Button onClick={() => void load()}>Thử lại</Button>} />
@@ -110,6 +78,7 @@ export default function MessagesPage() {
           conversationId={view.id}
           side="patient"
           onMeta={refreshDetail}
+          header={(online) => detail && <StaffHeader detail={detail} online={online} />}
           empty={<Empty description="Hãy mô tả tình trạng da và gửi kèm ảnh để bác sĩ nắm rõ hơn." />}
         />
       )}

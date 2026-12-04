@@ -1,2 +1,26 @@
 /* Fills the content area, so the composer stays in view and covers nothing. */
-.messages-page { display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 200px); min-height: 480px; }
+.messages-page { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 420px; }
+.messages-staff { display: flex; align-items: center; gap: 10px; align-self: flex-start; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.messages-staff > span:last-child { display: flex; flex-direction: column; }
+/* Chỉ trên trang tin nhắn: kéo khung chat hết chiều cao để ô nhập nằm sát đáy. */
+.patient-shell .patient-content:has(.messages-page) { display: flex; flex-direction: column; padding-bottom: 24px; }
+.patient-content:has(.messages-page) > .patient-content__inner { flex: 1; display: flex; flex-direction: column; width: 100%; min-height: 0; }
+/* Khoá chiều cao: tên người nhắn và ô nhập đứng yên, chỉ danh sách tin nhắn cuộn. */
+.patient-shell .patient-content:has(.messages-page) { overflow: hidden; }
+.patient-content:has(.messages-page) > .patient-content__inner { position: relative; }
+.patient-content .messages-page { position: absolute; inset: 0; min-height: 0; }
+.messages-page .chat-messages { min-height: 0; }
+.messages-page .chat-messages > * { flex-shrink: 0; }
+.messages-staff { flex-shrink: 0; }
+/* Bảng thông tin trượt từ phải vào, khung chat thu về bên trái. */
+.patient-content .messages-page { overflow: hidden; }
+.messages-page .chat-thread { transition: margin-right 0.25s ease; }
+.messages-page:has(.messages-info--open) .chat-thread { margin-right: 332px; }
+.messages-info { position: absolute; top: 0; right: 0; bottom: 0; width: 320px; overflow-y: auto; padding: 12px 16px; background: #fff; border: 1px solid var(--border-default, #e5e7eb); border-radius: 8px; transform: translateX(100%); visibility: hidden; transition: transform 0.25s ease, visibility 0.25s; }
+.messages-info--open { transform: none; visibility: visible; }
+.messages-info__title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+/* Màn hình hẹp không đủ chỗ cho hai cột: bảng phủ lên khung chat. */
+@media (max-width: 899px) {
+  .messages-page:has(.messages-info--open) .chat-thread { margin-right: 0; }
+  .messages-info { width: 100%; z-index: 2; }
+}
