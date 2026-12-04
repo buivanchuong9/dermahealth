@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Alert, Button, Spin } from 'antd';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, App, Button, Spin } from 'antd';
+import MessageActions from './MessageActions';
 import ChatImage from './ChatImage';
 import Composer from './Composer';
 import { useConversation } from './useConversation';
@@ -32,6 +33,8 @@ export default function ChatThread({
   empty?: ReactNode;
 }) {
   const chat = useConversation(conversationId, side);
+  const { message: toast } = App.useApp();
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const peer = side === 'patient' ? 'Phòng khám' : 'Bệnh nhân';
   // Only the newest of my messages carries "seen", as in other chat apps.
   const lastMine = [...chat.messages].reverse().find((message) => message.mine)?.seq;
@@ -57,6 +60,11 @@ export default function ChatThread({
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [count]);
 
+  const blocked = composerBlock?.(chat.meta?.status);
+  const preview = (body: string, images: number) => body.slice(0, 80) || (images ? 'Ảnh' : 'Tin nhắn');
+  const react = (id: string, emoji: string | null) =>
+    void chat.react(id, emoji).catch((error: Error) => void toast.error(error.message));
+
   if (chat.fatal) {
     return <Alert type="error" showIcon message="Không thể tiếp tục xem hội thoại này" description={chat.fatal} />;
   }
@@ -75,6 +83,12 @@ export default function ChatThread({
         {chat.messages.map((message) => (
           <div key={message.seq} className={message.mine ? 'chat-bubble chat-bubble--mine' : 'chat-bubble'}>
             <strong>{author(message)}</strong>
+            {message.replyTo && (
+              <blockquote className="chat-quote">
+                <b>{message.replyTo.senderRole === 'patient' ? 'Bệnh nhân' : (message.replyTo.senderName ?? 'Nhân viên phòng khám')}</b>
+                {preview(message.replyTo.excerpt, message.replyTo.attachmentCount)}
+              </blockquote>
+            )}
             {message.attachments.map((file, index) => (
               <ChatImage key={file.id} id={file.id} alt={`Ảnh ${index + 1} do ${author(message)} gửi lúc ${time(message.createdAt)}`} />
             ))}
@@ -84,6 +98,28 @@ export default function ChatThread({
             {/* Plain text: React escapes it; never render this as HTML. */}
             {message.body && <p>{message.body}</p>}
             <time dateTime={message.createdAt}>{time(message.createdAt)}{message.mine && receipt(message.seq)}</time>
+            {chat.reactions && (
+              <div className="chat-bubble__footer">
+                {chat.reactions
+                  .filter((item) => item.messageId === message.id)
+                  .map((item) => (
+                    <button
+                      key={item.emoji}
+                      type="button"
+                      className="chat-reaction"
+                      aria-pressed={item.mine}
+                      onClick={() => react(message.id, item.mine ? null : item.emoji)}
+                    >
+                      {item.emoji} {item.count}
+                    </button>
+                  ))}
+                <MessageActions
+                  current={chat.reactions.find((item) => item.mine && item.messageId === message.id)?.emoji}
+                  onReply={blocked ? undefined : () => setReplyTo(message)}
+                  onReact={(emoji) => react(message.id, emoji)}
+                />
+              </div>
+            )}
           </div>
         ))}
         {chat.outbox.map((item) => (
@@ -104,7 +140,16 @@ export default function ChatThread({
         <div ref={end} />
       </div>
       <div className="chat-typing" role="status">{chat.typing ? `${peer} đang soạn tin…` : ''}</div>
-      <Composer conversationId={conversationId} disabled={composerBlock?.(chat.meta?.status)} onSend={chat.send} />
+      <Composer
+        conversationId={conversationId}
+        disabled={blocked}
+        replyingTo={replyTo ? `Trả lời ${author(replyTo)}: ${preview(replyTo.body, replyTo.attachmentCount)}` : undefined}
+        onCancelReply={() => setReplyTo(null)}
+        onSend={(body, attachmentIds) => {
+          chat.send(body, attachmentIds, replyTo?.id);
+          setReplyTo(null);
+        }}
+      />
     </div>
   );
 }

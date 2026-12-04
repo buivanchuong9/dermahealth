@@ -1,0 +1,39 @@
+import { http } from '../../../api/http';
+
+export interface GroupSummary { id: string; name: string; unreadCount: number; mentioned: boolean }
+export interface Invitation { groupId: string; name: string; invitedBy: string | null }
+export interface Overview {
+  clinics: Array<{ id: string; name: string; code: string }>;
+  groups: GroupSummary[];
+  invitations: Invitation[];
+}
+export interface Member { id: string; displayName: string; accepted: boolean; me: boolean }
+export interface GroupMessage {
+  id: string;
+  seq: number;
+  mine: boolean;
+  senderName: string;
+  body: string;
+  mentions: Array<{ id: string; displayName: string }>;
+  mentionsMe: boolean;
+  createdAt: string;
+}
+
+const base = '/api/v1/staff-groups';
+const one = (id: string) => `${base}/${encodeURIComponent(id)}`;
+
+export const getOverview = () => http.get<Overview>(base);
+export const createGroup = (organizationId: string, name: string) =>
+  http.post<{ id: string }>(base, { organizationId, name });
+export const getGroup = (id: string) => http.get<{ id: string; name: string; members: Member[] }>(one(id));
+export const inviteMember = (id: string, email: string) => http.post<unknown>(`${one(id)}/invitations`, { email });
+export const acceptInvitation = (id: string) => http.post<unknown>(`${one(id)}/accept`);
+export const leaveGroup = (id: string) => http.post<unknown>(`${one(id)}/leave`);
+export const listGroupMessages = (id: string, afterSeq: number) =>
+  http.get<{ items: GroupMessage[]; hasMore: boolean }>(`${one(id)}/messages?afterSeq=${afterSeq}`);
+export const sendGroupMessage = (
+  id: string,
+  message: { body: string; clientMessageId: string; mentionIds: string[] },
+) => http.post<GroupMessage>(`${one(id)}/messages`, message);
+export const markGroupRead = (id: string, lastReadSeq: number) =>
+  http.post<unknown>(`${one(id)}/read`, { lastReadSeq });

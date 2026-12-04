@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Button, Input, Progress } from 'antd';
 import { Camera, ImagePlus, Send, X } from 'lucide-react';
+import EmojiPicker from './EmojiPicker';
 import { discardAttachment, sendTyping, uploadAttachment } from '../../api/chat';
 import { ACCEPTED_TYPES, imageProblem, MAX_BODY_LENGTH, MAX_IMAGES } from './logic';
 
@@ -17,11 +18,16 @@ export default function Composer({
   conversationId,
   disabled,
   onSend,
+  replyingTo,
+  onCancelReply,
 }: {
   conversationId: string;
   /** Why nothing can be written, or undefined. */
   disabled?: string;
   onSend: (body: string, attachmentIds: string[]) => void;
+  /** One line naming the message being answered. */
+  replyingTo?: string;
+  onCancelReply?: () => void;
 }) {
   const [text, setText] = useState('');
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -131,11 +137,25 @@ export default function Composer({
           ))}
         </ul>
       )}
+      {replyingTo && (
+        <div className="chat-replying">
+          <span>{replyingTo}</span>
+          <button type="button" onClick={onCancelReply} aria-label="Bỏ trả lời"><X size={14} /></button>
+        </div>
+      )}
       <div className="chat-composer__row">
         <input ref={library} type="file" hidden multiple accept={ACCEPTED_TYPES.join(',')} onChange={pick} />
         <input ref={camera} type="file" hidden accept={ACCEPTED_TYPES.join(',')} capture="environment" onChange={pick} />
         <Button icon={<ImagePlus size={18} />} aria-label="Chọn ảnh từ thư viện" title="Chọn ảnh" onClick={() => library.current?.click()} />
         <Button icon={<Camera size={18} />} aria-label="Chụp ảnh" title="Chụp ảnh" onClick={() => camera.current?.click()} />
+        <EmojiPicker
+          onPick={(emoji) => {
+            const next = textRef.current + emoji;
+            if (next.length > MAX_BODY_LENGTH) return;
+            textRef.current = next;
+            setText(next);
+          }}
+        />
         <Input.TextArea
           value={text}
           maxLength={MAX_BODY_LENGTH}

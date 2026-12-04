@@ -107,3 +107,11 @@ test('patient messages: patients get their thread, clinic chat roles the inbox, 
   // Demo full access never opens patient messages.
   assert.equal(can('super_administrator', 'screen.inbox', 'admin', true), false);
 });
+
+test('staff groups include the director, who still has no patient inbox', () => {
+  for (const role of ['doctor', 'nurse', 'medical_administrator', 'super_administrator'] as const) {
+    assert.equal(can(role, 'screen.groups', 'admin'), true);
+  }
+  assert.equal(can('super_administrator', 'screen.inbox', 'admin'), false);
+  assert.equal(can('patient', 'screen.groups', 'user'), false);
+});

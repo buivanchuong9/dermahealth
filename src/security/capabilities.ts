@@ -32,6 +32,8 @@ export type Capability =
   // patient <-> clinic chat: the patient's own thread, and the staff inbox
   | 'screen.messages'
   | 'screen.inbox'
+  // staff-only group chat
+  | 'screen.groups'
   // actions
   | 'appointment.book'
   | 'encounter.create'
@@ -97,6 +99,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   doctor: [
     ...EVERYONE,
     'screen.inbox',
+    'screen.groups',
     'screen.patients',
     'screen.consultation',
     'screen.doctor-review',
@@ -114,6 +117,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   nurse: [
     ...EVERYONE,
     'screen.inbox',
+    'screen.groups',
     'screen.workflow',
     'screen.work-queue',
     'screen.queue',
@@ -139,6 +143,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   medical_administrator: [
     ...EVERYONE,
     'screen.inbox',
+    'screen.groups',
     'screen.care',
     'screen.workflow',
     'screen.work-queue',
@@ -159,6 +164,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     'screen.queue',
     'screen.practitioner-schedule',
     'screen.staff',
+    'screen.groups',
     'screen.owner',
   ],
 };
