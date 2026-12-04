@@ -6,5 +6,5 @@ export const listMyConversations = () => http.get<ConversationSummary[]>('/api/v
 export const listChatClinics = () =>
   http.get<Array<{ organizationId: string; name: string }>>('/api/v1/chat/my/clinics');
 
-export const startConversation = (organizationId: string) =>
-  http.post<ConversationDetail>('/api/v1/chat/my/conversations', { organizationId });
+export const startConversation = (organizationId: string, appointmentId?: string) =>
+  http.post<ConversationDetail>('/api/v1/chat/my/conversations', { organizationId, ...(appointmentId && { appointmentId }) });

@@ -12,6 +12,9 @@ export interface ConversationSummary {
   unreadCount: number;
   clinic: { id: string; name: string };
   assignedStaff: { id: string; name: string; avatarUrl?: string | null } | null;
+  /** Lịch khám mà hội thoại thuộc về. Server chưa hỗ trợ chat theo lịch thì không có trường này. */
+  appointment?: { id: string } | null;
+  lastMessagePreview?: string | null;
 }
 
 export interface ConversationDetail extends ConversationSummary {

@@ -56,6 +56,7 @@ export const mapAppointment = (row: ApiAppointment): Appointment => ({
   id: row.id as Appointment["id"],
   patientId: row.patientId as Appointment["patientId"],
   doctorId: row.doctorId as Appointment["doctorId"],
+  organizationId: row.organizationId,
   clinicLocationId: row.clinicLocationId,
   department: row.department,
   consultationType: row.consultationType ?? undefined,
