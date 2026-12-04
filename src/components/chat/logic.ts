@@ -26,6 +26,21 @@ export function imageProblem(file: { name: string; type: string; size: number })
   return null;
 }
 
+/**
+ * Files to attach from a paste, or none to let the text paste as usual. Copying from
+ * Word or Excel puts a picture of the text on the clipboard too: there the text wins.
+ */
+export function pastedFiles<T extends { name: string }>(data: {
+  files: ArrayLike<T>;
+  getData: (type: string) => string;
+}): T[] {
+  const files = Array.from(data.files);
+  const text = data.getData('text/plain').trim();
+  // A file copied from a folder brings its own name along as text.
+  const onlyNames = text.split(/[\r\n]+/).every((line) => files.some((file) => file.name === line.trim()));
+  return !text || onlyNames ? files : [];
+}
+
 /** Adds newer copies over older ones and keeps the thread in sequence order. */
 export function mergeBySeq<T extends { seq: number }>(current: T[], incoming: T[]): T[] {
   if (incoming.length === 0) return current;
