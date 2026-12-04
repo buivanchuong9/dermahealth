@@ -7,7 +7,8 @@ export interface Overview {
   groups: GroupSummary[];
   invitations: Invitation[];
 }
-export interface Member { id: string; displayName: string; accepted: boolean; me: boolean }
+export interface Member { id: string; displayName: string; accepted: boolean; me: boolean; avatarUrl: string | null }
+export interface Candidate { id: string; displayName: string; email: string; avatarUrl: string | null }
 export interface GroupMessage {
   id: string;
   seq: number;
@@ -26,6 +27,7 @@ export const getOverview = () => http.get<Overview>(base);
 export const createGroup = (organizationId: string, name: string) =>
   http.post<{ id: string }>(base, { organizationId, name });
 export const getGroup = (id: string) => http.get<{ id: string; name: string; members: Member[] }>(one(id));
+export const listCandidates = (id: string) => http.get<Candidate[]>(`${one(id)}/candidates`);
 export const inviteMember = (id: string, email: string) => http.post<unknown>(`${one(id)}/invitations`, { email });
 export const acceptInvitation = (id: string) => http.post<unknown>(`${one(id)}/accept`);
 export const leaveGroup = (id: string) => http.post<unknown>(`${one(id)}/leave`);

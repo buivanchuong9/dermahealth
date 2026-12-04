@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { Alert, App, Button, Input, Mentions, Popconfirm, Spin, Tag } from 'antd';
-import { Send } from 'lucide-react';
+import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin, Tag } from 'antd';
+import { Send, UserPlus } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import { mergeBySeq } from '../../../components/chat/logic';
 import { createPoller, type Poller } from '../../../components/chat/polling';
 import { playNewMessageSound } from '../../../components/chat/sound';
 import {
   getGroup,
-  inviteMember,
   leaveGroup,
   listGroupMessages,
   markGroupRead,
@@ -15,6 +14,7 @@ import {
   type GroupMessage,
   type Member,
 } from './api';
+import InviteModal from './InviteModal';
 
 /** Message text with the tagged names highlighted. Plain text only, never HTML. */
 function withMentions(message: GroupMessage): Array<string | ReactElement> {
@@ -38,7 +38,7 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
   const [loaded, setLoaded] = useState(false);
   const [fatal, setFatal] = useState('');
   const [text, setText] = useState('');
-  const [email, setEmail] = useState('');
+  const [inviting, setInviting] = useState(false);
   const [sending, setSending] = useState(false);
   const poller = useRef<Poller | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -107,17 +107,6 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
     }
   };
 
-  const invite = async () => {
-    try {
-      await inviteMember(groupId, email.trim());
-      setEmail('');
-      void toast.success('Đã gửi lời mời. Đồng nghiệp cần chấp nhận trong mục Nhóm nội bộ.');
-      poller.current?.poke();
-    } catch (error) {
-      void toast.error((error as Error).message);
-    }
-  };
-
   if (fatal) return <Alert type="error" showIcon message={fatal} />;
 
   return (
@@ -125,20 +114,16 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
       <div className="groups__members">
         {members.map((member) => (
           <Tag key={member.id} color={member.accepted ? 'blue' : 'default'}>
+            <Avatar size={18} src={member.avatarUrl ?? undefined}>{member.displayName.trim().split(' ').pop()?.[0]}</Avatar>{' '}
             {member.me ? 'Bạn' : member.displayName}
             {!member.accepted && ' (chờ chấp nhận)'}
           </Tag>
         ))}
       </div>
       <div className="groups__tools">
-        <Input.Search
-          type="email"
-          placeholder="Mời đồng nghiệp bằng email"
-          enterButton="Mời"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          onSearch={() => email.trim() && void invite()}
-        />
+        <Button type="primary" icon={<UserPlus size={16} />} onClick={() => setInviting(true)}>
+          Thêm thành viên
+        </Button>
         <Popconfirm
           title="Rời nhóm này?"
           okText="Rời nhóm"
@@ -148,6 +133,15 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
           <Button danger>Rời nhóm</Button>
         </Popconfirm>
       </div>
+      {inviting && (
+        <InviteModal
+          groupId={groupId}
+          onClose={() => {
+            setInviting(false);
+            poller.current?.poke();
+          }}
+        />
+      )}
       <div className="chat-messages" role="log" aria-label="Tin nhắn nhóm">
         {!loaded && <Spin />}
         {messages.map((message) => (
