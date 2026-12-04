@@ -3,6 +3,7 @@ import { Card, Avatar, Tag, Space, Typography, Row, Col, Divider } from 'antd';
 import { FileText, UserRound } from 'lucide-react';
 import type { Patient, PatientProfile } from '../../domain/core/entities';
 import type { LifetimeMedicalRecord } from '../../api/lifetimeMedicalRecord';
+import { bloodTypeLabel, severityLabel } from '../../domain/medicalLabels';
 
 const { Title, Text } = Typography;
 
@@ -56,9 +57,7 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
     ? 'Nữ'
     : 'Khác';
 
-  const rawBloodType = profile.bloodType || record?.patient.bloodType;
-  // Server trả 'unknown' khi chưa khai nhóm máu
-  const bloodType = rawBloodType && rawBloodType !== 'unknown' ? rawBloodType : 'Chưa cập nhật';
+  const bloodType = bloodTypeLabel(profile.bloodType || record?.patient.bloodType);
   const phone = profile.phone || record?.patient.phone || 'Chưa cập nhật';
   const address = profile.address || record?.patient.address || 'Chưa cập nhật';
   const allergies = record?.summary.allergies || [];
@@ -161,7 +160,7 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
                 <span className="emr-summary-label">Cảnh báo dị ứng:</span>
                 <span className="emr-summary-value warning-text">
                   {allergies.length > 0
-                    ? allergies.map((a) => (a.value ? `${a.display} (${a.value})` : a.display)).join('; ')
+                    ? allergies.map((a) => (a.value ? `${a.display} (${severityLabel(a.value).toLowerCase()})` : a.display)).join('; ')
                     : noKnownAllergies ? 'Không có dị ứng đã biết' : 'Chưa được đánh giá'}
                 </span>
               </div>
@@ -170,7 +169,7 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
                 <span className="emr-summary-value">
                   {currentMedications.length > 0
                     ? currentMedications.map((m) => m.display).join('; ')
-                    : 'Chưa có thông tin thuốc active'}
+                    : 'Chưa có thông tin thuốc đang dùng'}
                 </span>
               </div>
               <div className="emr-summary-row">

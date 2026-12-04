@@ -50,6 +50,7 @@ import {
   updateCurrentMedication,
 } from '../../api/lifetimeMedicalRecord';
 import { useAppState } from '../../state/useAppState';
+import { ALLERGY_SEVERITY_LABELS, PROBLEM_SEVERITY_LABELS, severityLabel } from '../../domain/medicalLabels';
 
 const { Text, Title } = Typography;
 
@@ -73,13 +74,6 @@ const SEVERITY_COLORS: Record<string, string> = {
   life_threatening: 'red',
 };
 
-const SEVERITY_LABELS: Record<string, string> = {
-  mild: 'Nhẹ',
-  moderate: 'Trung bình',
-  severe: 'Nặng',
-  life_threatening: 'Đe dọa tính mạng',
-};
-
 const PROBLEM_STATUS_LABEL: Record<string, string> = {
   active: 'Đang hoạt động',
   inactive: 'Không hoạt động',
@@ -90,13 +84,6 @@ const PROBLEM_STATUS_COLOR: Record<string, string> = {
   active: 'red',
   inactive: 'default',
   resolved: 'green',
-};
-
-const SEVERITY_LABEL_SHORT: Record<string, string> = {
-  mild: 'Nhẹ',
-  moderate: 'TB',
-  severe: 'Nặng',
-  critical: 'Nguy kịch',
 };
 
 const VITAL_LABEL: Record<string, string> = {
@@ -597,7 +584,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                           {PROBLEM_STATUS_LABEL[entry.status] ?? entry.status}
                         </Tag>
                         {entry.severity && (
-                          <Tag color="orange" style={{ fontSize: 10, padding: '0 4px' }}>{SEVERITY_LABEL_SHORT[entry.severity] ?? entry.severity}</Tag>
+                          <Tag color="orange" style={{ fontSize: 10, padding: '0 4px' }}>{severityLabel(entry.severity)}</Tag>
                         )}
                       </Space>
                       {entry.onsetDate && (
@@ -812,7 +799,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                               <Text strong style={{ fontSize: 13, color: '#dc2626' }}>{a.substance}</Text>
                               {a.severity && (
                                 <Tag color={SEVERITY_COLORS[a.severity] ?? 'default'} style={{ fontSize: 10, padding: '0 4px' }}>
-                                  {SEVERITY_LABELS[a.severity] ?? a.severity}
+                                  {severityLabel(a.severity)}
                                 </Tag>
                               )}
                               <Tag color="default" style={{ fontSize: 10, padding: '0 4px' }}>
@@ -951,7 +938,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
           </Form.Item>
           <Form.Item name="severity" label="Mức độ nặng">
             <Select allowClear placeholder="Chọn mức độ">
-              {Object.entries(SEVERITY_LABELS).map(([k, v]) => (
+              {Object.entries(ALLERGY_SEVERITY_LABELS).map(([k, v]) => (
                 <Select.Option key={k} value={k}>{v}</Select.Option>
               ))}
             </Select>
@@ -1037,12 +1024,11 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
             </Col>
             <Col span={12}>
               <Form.Item name="severity" label="Mức độ">
-                <Select allowClear placeholder="Chọn mức độ">
-                  <Select.Option value="mild">Nhẹ</Select.Option>
-                  <Select.Option value="moderate">Trung bình</Select.Option>
-                  <Select.Option value="severe">Nặng</Select.Option>
-                  <Select.Option value="critical">Nguy kịch</Select.Option>
-                </Select>
+                <Select
+                  allowClear
+                  placeholder="Chọn mức độ"
+                  options={Object.entries(PROBLEM_SEVERITY_LABELS).map(([value, label]) => ({ value, label }))}
+                />
               </Form.Item>
             </Col>
           </Row>
