@@ -108,6 +108,7 @@ export default function MessagesPage() {
         <ChatThread
           key={view.id}
           conversationId={view.id}
+          side="patient"
           onMeta={refreshDetail}
           empty={<Empty description="Hãy mô tả tình trạng da và gửi kèm ảnh để bác sĩ nắm rõ hơn." />}
         />

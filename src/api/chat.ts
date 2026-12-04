@@ -1,5 +1,5 @@
 // Chat calls both portals use. Portal-specific calls live under src/portals/<portal>.
-import { ensureAccessToken, fetchBlob, http } from "./http";
+import { ensureAccessToken, fetchBlob, http, openStream } from "./http";
 import { ApiError, apiErrorFromBody } from "./apiErrors";
 
 export type ConversationStatus = "open" | "waiting_patient" | "waiting_staff" | "closed";
@@ -40,6 +40,9 @@ export interface MessagePage {
   status: ConversationStatus;
   lastSeq: number;
   assignedStaffId: string | null;
+  /** Absent on a server older than 2.9.3. */
+  peerReadSeq?: number;
+  peerOnline?: boolean;
 }
 
 const conversationPath = (id: string) => `/api/v1/chat/conversations/${encodeURIComponent(id)}`;
@@ -58,6 +61,12 @@ export const sendMessage = (
 
 export const markRead = (id: string, lastReadSeq: number) =>
   http.post<unknown>(`${conversationPath(id)}/read`, { lastReadSeq });
+
+export const openConversationEvents = (id: string, signal: AbortSignal) =>
+  openStream(`${conversationPath(id)}/events`, signal);
+
+export const sendTyping = (id: string) =>
+  http.post<unknown>(`${conversationPath(id)}/typing`);
 
 export const discardAttachment = (id: string) => http.delete<unknown>(attachmentPath(id));
 

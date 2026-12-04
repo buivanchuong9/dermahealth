@@ -27,6 +27,10 @@ const STATUS: Record<ConversationStatus, { label: string; color: string }> = {
   waiting_patient: { label: 'Chờ bệnh nhân', color: 'default' },
   closed: { label: 'Đã đóng', color: 'default' },
 };
+const FILTERS: Array<{ value: ConversationStatus | undefined; label: string }> = [
+  { value: undefined, label: 'Tất cả' },
+  ...(Object.keys(STATUS) as ConversationStatus[]).map((value) => ({ value, label: STATUS[value].label })),
+];
 const GENDER: Record<string, string> = { male: 'Nam', female: 'Nữ', other: 'Khác', unknown: 'Chưa rõ' };
 
 export default function InboxPage() {
@@ -126,27 +130,52 @@ export default function InboxPage() {
 
   if (fatal) return <Alert type="error" showIcon message="Không mở được hộp thư" description={fatal} />;
 
-  const list = [...items, ...older.filter((old) => !items.some((item) => item.id === old.id))];
+  const matching = [...items, ...older.filter((old) => !items.some((item) => item.id === old.id))];
   const current = detail && detail.id === selected ? detail : null;
+  // The open conversation never vanishes from the list, even once a reply moves it out of the filter.
+  const list =
+    current && !matching.some((item) => item.id === current.id) ? [current, ...matching] : matching;
 
   return (
     <div className="inbox">
       <section className="inbox__list" aria-label="Danh sách hội thoại">
         <Title level={4} style={{ margin: 0 }}>Hộp thư bệnh nhân</Title>
         <SoundToggle />
-        <Select
-          allowClear
-          placeholder="Mọi trạng thái"
-          value={status}
-          onChange={(value) => changeFilter(() => setStatus(value))}
-          options={Object.entries(STATUS).map(([value, meta]) => ({ value, label: meta.label }))}
-        />
+        {/* Every choice stays in sight, so a filter that hides conversations is obvious. */}
+        <div className="inbox__filters" role="group" aria-label="Lọc theo trạng thái">
+          {FILTERS.map((filter) => (
+            <Button
+              key={filter.label}
+              size="small"
+              type={status === filter.value ? 'primary' : 'default'}
+              aria-pressed={status === filter.value}
+              onClick={() => status !== filter.value && changeFilter(() => setStatus(filter.value))}
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </div>
         <Checkbox checked={unread} onChange={(event) => changeFilter(() => setUnread(event.target.checked))}>
           Chỉ tin chưa đọc
         </Checkbox>
         <div className="inbox__items">
           {!loaded && <Spin />}
-          {loaded && list.length === 0 && <Empty description="Không có hội thoại" />}
+          {loaded && list.length === 0 && (
+            <Empty description={status || unread ? 'Không có hội thoại khớp bộ lọc' : 'Không có hội thoại'}>
+              {(status || unread) && (
+                <Button
+                  onClick={() =>
+                    changeFilter(() => {
+                      setStatus(undefined);
+                      setUnread(false);
+                    })
+                  }
+                >
+                  Xem tất cả
+                </Button>
+              )}
+            </Empty>
+          )}
           {list.map((item) => (
             <button
               key={item.id}
@@ -201,6 +230,7 @@ export default function InboxPage() {
             <ChatThread
               key={selected}
               conversationId={selected}
+              side="staff"
               onMeta={refreshDetail}
               composerBlock={(live) => {
                 if (!current) return 'Đang tải hội thoại…';
