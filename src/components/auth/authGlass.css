@@ -81,3 +81,25 @@
   background: rgba(255, 255, 255, 0.42) !important;
   border: 1px solid rgba(255, 255, 255, 0.75) !important;
 }
+
+/* Nút về trang chủ và thông báo: màn rộng nằm góc trái, màn hẹp nằm trong khung */
+.auth-side { position: fixed; top: 20px; left: 20px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; width: min(300px, calc(50vw - 250px)); }
+.auth-inline { display: none; }
+.auth-back { display: inline-block; font-weight: 600; color: #1e5e9e; }
+.auth-side .auth-back { padding: 8px 14px; border-radius: 8px; background: #fff; box-shadow: 0 4px 14px rgba(16, 34, 90, 0.12); }
+.auth-side .ant-alert { box-shadow: 0 4px 14px rgba(16, 34, 90, 0.12); }
+@media (max-width: 1099px) {
+  .auth-side { display: none; }
+  .auth-inline { display: block; }
+  .auth-inline .ant-alert { margin-top: 8px; }
+}
+
+/* Khung đăng ký rộng hơn nên cần màn rộng hơn mới đủ chỗ cho cột bên trái */
+@media (max-width: 1219px) {
+  .auth-side--wide { display: none; }
+  .auth-inline--wide { display: block; }
+}
+
+/* Đăng ký: ba cột và ô thấp hơn để vừa một màn hình */
+.auth-register .ant-form-item { margin-bottom: 12px; }
+.auth-register .auth-glass :is(.ant-input:not(.ant-input-affix-wrapper .ant-input), .ant-input-affix-wrapper, .ant-picker, .ant-select:not(.ant-select-customize-input)) { min-height: 42px; }

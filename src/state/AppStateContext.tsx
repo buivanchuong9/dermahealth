@@ -1,3 +1,4 @@
+import { BrandLoader } from "../components/brand";
 import {
   useCallback,
   useEffect,
@@ -5,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { App as AntApp, Button, Result, Spin } from "antd";
+import { App as AntApp, Button, Result } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
   clearAllRepositories,
@@ -340,14 +341,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  if (loading)
-    return (
-      <div
-        style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}
-      >
-        <Spin size="large" tip="Đang tải dữ liệu từ hệ thống…" />
-      </div>
-    );
+  if (loading) return <BrandLoader />;
   // Only pure-patient accounts (no staff/admin role) get hard-blocked here —
   // for them, "patient" role without a linked Patient row is unrecoverable
   // from inside the app (there's no other screen to reach). A staff/admin
