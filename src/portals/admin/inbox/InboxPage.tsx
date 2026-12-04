@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, App, Badge, Button, Checkbox, Descriptions, Empty, Modal, Select, Spin, Tag, Typography } from 'antd';
+import { Alert, App, Avatar, Badge, Button, Dropdown, Empty, Modal, Select, Spin, Switch, Tag, Typography } from 'antd';
 import ChatThread from '../../../components/chat/ChatThread';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import { createPoller, type Poller } from '../../../components/chat/polling';
 import { inboxArrivals } from '../../../components/chat/logic';
 import { playNewMessageSound } from '../../../components/chat/sound';
-import SoundToggle from '../../../components/chat/SoundToggle';
+import PatientPanel from './PatientPanel';
+import { ArrowLeft, ChevronDown, Info } from 'lucide-react';
 import { getConversation, type ConversationStatus } from '../../../api/chat';
 import {
   claimConversation,
@@ -31,7 +32,7 @@ const FILTERS: Array<{ value: ConversationStatus | undefined; label: string }> =
   { value: undefined, label: 'Tất cả' },
   ...(Object.keys(STATUS) as ConversationStatus[]).map((value) => ({ value, label: STATUS[value].label })),
 ];
-const GENDER: Record<string, string> = { male: 'Nam', female: 'Nữ', other: 'Khác', unknown: 'Chưa rõ' };
+const initial = (name: string) => name.trim().split(' ').pop()?.[0];
 
 export default function InboxPage() {
   const { message } = App.useApp();
@@ -47,6 +48,7 @@ export default function InboxPage() {
   const [busy, setBusy] = useState(false);
   const [targets, setTargets] = useState<Array<{ id: string; displayName: string }> | null>(null);
   const [target, setTarget] = useState<string>();
+  const [infoOpen, setInfoOpen] = useState(false);
   const poller = useRef<Poller | null>(null);
   const paged = useRef(false);
   const selectedRef = useRef(selected);
@@ -137,27 +139,31 @@ export default function InboxPage() {
     current && !matching.some((item) => item.id === current.id) ? [current, ...matching] : matching;
 
   return (
-    <div className="inbox">
+    <div className={['inbox', selected && 'inbox--chat', infoOpen && current && 'inbox--info'].filter(Boolean).join(' ')}>
       <section className="inbox__list" aria-label="Danh sách hội thoại">
-        <Title level={4} style={{ margin: 0 }}>Hộp thư bệnh nhân</Title>
-        <SoundToggle />
-        {/* Every choice stays in sight, so a filter that hides conversations is obvious. */}
-        <div className="inbox__filters" role="group" aria-label="Lọc theo trạng thái">
-          {FILTERS.map((filter) => (
-            <Button
-              key={filter.label}
-              size="small"
-              type={status === filter.value ? 'primary' : 'default'}
-              aria-pressed={status === filter.value}
-              onClick={() => status !== filter.value && changeFilter(() => setStatus(filter.value))}
-            >
-              {filter.label}
+        <div className="inbox__title">
+          <Title level={4} style={{ margin: 0 }}>Hộp thư</Title>
+          {/* The button names the active filter, so a filtered list is still obvious. */}
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              selectable: true,
+              selectedKeys: [status ?? 'all'],
+              items: FILTERS.map((filter) => ({ key: filter.value ?? 'all', label: filter.label })),
+              onClick: ({ key }) => {
+                const next = FILTERS.find((filter) => (filter.value ?? 'all') === key)?.value;
+                if (next !== status) changeFilter(() => setStatus(next));
+              },
+            }}
+          >
+            <Button size="small" type={status ? 'primary' : 'default'}>
+              {FILTERS.find((filter) => filter.value === status)?.label} <ChevronDown size={14} />
             </Button>
-          ))}
+          </Dropdown>
+          <label>
+            Chưa đọc <Switch size="small" checked={unread} onChange={(checked) => changeFilter(() => setUnread(checked))} />
+          </label>
         </div>
-        <Checkbox checked={unread} onChange={(event) => changeFilter(() => setUnread(event.target.checked))}>
-          Chỉ tin chưa đọc
-        </Checkbox>
         <div className="inbox__items">
           {!loaded && <Spin />}
           {loaded && list.length === 0 && (
@@ -184,15 +190,20 @@ export default function InboxPage() {
               aria-current={item.id === selected ? 'true' : undefined}
               onClick={() => setSelected(item.id)}
             >
-              <span>
-                <Text strong>{item.patient.name}</Text>
-                {item.id !== selected && <Badge count={item.unreadCount} />}
+              <Avatar size={44} src={item.patient.avatarUrl}>{initial(item.patient.name)}</Avatar>
+              <span className="inbox__summary">
+                <span>
+                  <Text strong ellipsis>{item.patient.name}</Text>
+                  <Text type="secondary">{new Date(item.lastMessageAt).toLocaleDateString('vi-VN')}</Text>
+                </span>
+                <span>
+                  <Text type="secondary" ellipsis>{item.assignedStaff?.name ?? 'Chưa ai nhận'}</Text>
+                  {item.id !== selected && <Badge count={item.unreadCount} />}
+                </span>
+                <span>
+                  <Tag color={STATUS[item.status].color}>{STATUS[item.status].label}</Tag>
+                </span>
               </span>
-              <span>
-                <Tag color={STATUS[item.status].color}>{STATUS[item.status].label}</Tag>
-                <Text type="secondary">{new Date(item.lastMessageAt).toLocaleDateString('vi-VN')}</Text>
-              </span>
-              <Text type="secondary">{item.assignedStaff?.name ?? 'Chưa ai nhận'}</Text>
             </button>
           ))}
           {cursor && <Button onClick={() => void loadMore()}>Tải thêm</Button>}
@@ -203,35 +214,54 @@ export default function InboxPage() {
         {!selected && <Empty description="Chọn một hội thoại" />}
         {selected && (
           <>
-            {current && (
-              <div className="inbox__actions">
-                {!current.assignedStaff && (
-                  <Button type="primary" loading={busy} onClick={() => void run(() => claimConversation(current.id))}>
-                    Nhận hội thoại
-                  </Button>
-                )}
-                {current.canManage && (
-                  <>
-                    <Button disabled={busy} onClick={() => void openTransfer(current.id)}>Chuyển người phụ trách</Button>
-                    <Button
-                      disabled={busy}
-                      onClick={() =>
-                        void run(() =>
-                          current.status === 'closed' ? reopenConversation(current.id) : closeConversation(current.id),
-                        )
-                      }
-                    >
-                      {current.status === 'closed' ? 'Mở lại' : 'Đóng hội thoại'}
-                    </Button>
-                  </>
-                )}
-              </div>
-            )}
             <ChatThread
               key={selected}
               conversationId={selected}
               side="staff"
               onMeta={refreshDetail}
+              header={(online) => (
+                <header className="inbox__header">
+                  <Button className="inbox__back" type="text" aria-label="Quay lại danh sách" icon={<ArrowLeft size={18} />} onClick={() => setSelected(null)} />
+                  {current && (
+                    <>
+                      <button type="button" className="inbox__who" aria-expanded={infoOpen} onClick={() => setInfoOpen((value) => !value)}>
+                        <Avatar size={40} src={current.patient.avatarUrl}>{initial(current.patient.name)}</Avatar>
+                        <span>
+                          <strong>{current.patient.name}</strong>
+                          {online !== undefined && (
+                            <span className={online ? 'chat-presence chat-presence--on' : 'chat-presence'}>
+                              {online ? 'Đang trực tuyến' : 'Đang ngoại tuyến'}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      <div className="inbox__actions">
+                        {!current.assignedStaff && (
+                          <Button type="primary" loading={busy} onClick={() => void run(() => claimConversation(current.id))}>
+                            Nhận hội thoại
+                          </Button>
+                        )}
+                        {current.canManage && (
+                          <>
+                            <Button disabled={busy} onClick={() => void openTransfer(current.id)}>Chuyển người phụ trách</Button>
+                            <Button
+                              disabled={busy}
+                              onClick={() =>
+                                void run(() =>
+                                  current.status === 'closed' ? reopenConversation(current.id) : closeConversation(current.id),
+                                )
+                              }
+                            >
+                              {current.status === 'closed' ? 'Mở lại' : 'Đóng hội thoại'}
+                            </Button>
+                          </>
+                        )}
+                        <Button type="text" aria-label="Thông tin bệnh nhân" icon={<Info size={18} />} onClick={() => setInfoOpen((value) => !value)} />
+                      </div>
+                    </>
+                  )}
+                </header>
+              )}
               composerBlock={(live) => {
                 if (!current) return 'Đang tải hội thoại…';
                 return (live ?? current.status) === 'closed' ? 'Hội thoại đã đóng. Mở lại để trả lời.' : undefined;
@@ -242,17 +272,7 @@ export default function InboxPage() {
         )}
       </section>
 
-      <aside className="inbox__patient" aria-label="Thông tin bệnh nhân">
-        {current && (
-          <Descriptions title="Bệnh nhân" column={1} size="small">
-            <Descriptions.Item label="Họ tên">{current.patient.name}</Descriptions.Item>
-            <Descriptions.Item label="Mã">{current.patient.code}</Descriptions.Item>
-            <Descriptions.Item label="Ngày sinh">{new Date(current.patient.dob).toLocaleDateString('vi-VN')}</Descriptions.Item>
-            <Descriptions.Item label="Giới tính">{GENDER[current.patient.gender] ?? current.patient.gender}</Descriptions.Item>
-            <Descriptions.Item label="Phòng khám">{current.clinic.name}</Descriptions.Item>
-          </Descriptions>
-        )}
-      </aside>
+      {infoOpen && current && <PatientPanel key={current.id} detail={current} onClose={() => setInfoOpen(false)} />}
 
       <Modal
         title="Chuyển người phụ trách"
