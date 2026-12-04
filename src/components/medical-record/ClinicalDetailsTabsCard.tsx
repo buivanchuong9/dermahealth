@@ -1,9 +1,12 @@
 import { lazy, Suspense } from 'react';
-import { Skeleton, Tabs } from 'antd';
+import { Col, Row, Skeleton, Tabs } from 'antd';
 import type { LifetimeMedicalRecord } from '../../api/lifetimeMedicalRecord';
+import { CareTeamCard } from './CareTeamCard';
+import { ClinicalProgressChartCard } from './ClinicalProgressChartCard';
+import { DiagnosticClassificationCard } from './DiagnosticClassificationCard';
+import { InsuranceIntegrationCard } from './InsuranceIntegrationCard';
 import { LatestLabResultsCard } from './LatestLabResultsCard';
 import { LesionGalleryCard } from './LesionGalleryCard';
-import { PatientIntroductionCard } from './PatientIntroductionCard';
 import { RecentPrescriptionsCard } from './RecentPrescriptionsCard';
 import { TreatmentRegimenCard } from './TreatmentRegimenCard';
 import { TreatmentTimelineCard } from './TreatmentTimelineCard';
@@ -18,25 +21,14 @@ interface ClinicalDetailsTabsCardProps {
   record?: LifetimeMedicalRecord;
   patientId: string;
   user: { id: string; name: string; role: string };
-  onRecordUpdated?: () => void;
 }
 
-export function ClinicalDetailsTabsCard({ record, patientId, user, onRecordUpdated }: ClinicalDetailsTabsCardProps) {
+export function ClinicalDetailsTabsCard({ record, patientId, user }: ClinicalDetailsTabsCardProps) {
   return (
     <Tabs
-      defaultActiveKey="intro"
+      className="emr-pill-tabs"
+      defaultActiveKey="timeline"
       items={[
-        {
-          key: 'intro',
-          label: 'Giới thiệu về tôi',
-          children: (
-            <PatientIntroductionCard
-              record={record}
-              patientId={patientId}
-              onRecordUpdated={onRecordUpdated}
-            />
-          ),
-        },
         {
           key: 'timeline',
           label: 'Dòng thời gian',
@@ -70,6 +62,22 @@ export function ClinicalDetailsTabsCard({ record, patientId, user, onRecordUpdat
           key: 'documents',
           label: 'Tài liệu',
           children: <LesionGalleryCard record={record} />,
+        },
+        {
+          key: 'care',
+          label: 'Chẩn đoán & BHYT',
+          children: (
+            <Row gutter={[16, 16]}>
+              <Col xs={24} lg={12}>
+                <DiagnosticClassificationCard record={record} />
+                <CareTeamCard record={record} />
+              </Col>
+              <Col xs={24} lg={12}>
+                <ClinicalProgressChartCard record={record} patientId={patientId} />
+                <InsuranceIntegrationCard record={record} />
+              </Col>
+            </Row>
+          ),
         },
       ]}
     />
