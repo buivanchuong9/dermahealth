@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
-import { DatePicker, Empty, Spin } from "antd";
+import { useState, type ReactNode } from "react";
+import { Button, DatePicker, Empty, Spin } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { Building2, Check, Clock, Video } from "lucide-react";
+import DoctorProfile from "./DoctorProfile";
 
 const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
@@ -22,10 +23,13 @@ export function DoctorPicker({
   value?: string;
   onChange: (id: string) => void;
 }) {
+  const [profile, setProfile] = useState<string | null>(null);
+  const chosen = doctors.find((doctor) => doctor.id === value);
   if (!doctors.length) {
     return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có bác sĩ trong hệ thống" />;
   }
   return (
+    <>
     <div className="doctor-grid" role="radiogroup" aria-label="Chọn bác sĩ">
       {doctors.map((doctor) => {
         const selected = doctor.id === value;
@@ -59,6 +63,13 @@ export function DoctorPicker({
         );
       })}
     </div>
+    {chosen && (
+      <Button type="link" className="doctor-profile-link" onClick={() => setProfile(chosen.id)}>
+        Xem hồ sơ {chosen.name}
+      </Button>
+    )}
+    {profile && <DoctorProfile key={profile} doctorId={profile} onClose={() => setProfile(null)} />}
+    </>
   );
 }
 
