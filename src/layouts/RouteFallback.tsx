@@ -1,4 +1,5 @@
-import { Skeleton, Spin } from 'antd';
+import { Skeleton } from 'antd';
+import { BrandLoader } from '../components/brand';
 
 /** Suspense fallback for the authenticated app shell — keeps Sidebar/TopHeader
  * mounted and only skeletons the content area while a lazy-loaded route chunk
@@ -15,9 +16,5 @@ export function ContentLoadingFallback() {
 
 /** Suspense fallback for routes rendered outside the app shell (e.g. Login). */
 export function FullPageLoadingFallback() {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', width: '100vw', background: 'var(--surface-page)' }}>
-      <Spin size="large" />
-    </div>
-  );
+  return <BrandLoader />;
 }

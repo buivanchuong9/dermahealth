@@ -45,7 +45,7 @@ function SocialBtn({
       className="auth-social"
       style={{
         flex: 1,
-        height: 50,
+        height: 42,
         borderRadius: 8,
         background: "rgba(255,255,255,0.92)",
         border: "1.5px solid rgba(16,34,90,0.10)",
@@ -205,11 +205,25 @@ export default function Login() {
       </Modal>
 
       {/* ── Form đăng nhập ở giữa trang ── */}
-      <AuthCard>
+      <AuthCard
+        notice={
+          error ? (
+            <Alert type="error" message={error} showIcon style={{ borderRadius: 12 }} />
+          ) : sessionExpired ? (
+            <Alert
+              type="info"
+              message="Phiên đăng nhập đã hết hạn"
+              description="Vui lòng đăng nhập lại. Sau đó hệ thống sẽ đưa bạn về màn hình đang làm việc."
+              showIcon
+              style={{ borderRadius: 12 }}
+            />
+          ) : null
+        }
+      >
         {/* Header */}
         <div
         >
-          <div style={{ textAlign: "center", marginBottom: 26 }}>
+          <div style={{ textAlign: "center", marginBottom: 14 }}>
             <Title
               level={3}
               style={{
@@ -239,28 +253,6 @@ export default function Login() {
           initialValues={{ remember: true }}
         >
           <div>
-            {error && (
-              <div>
-                <Alert
-                  type="error"
-                  message={error}
-                  showIcon
-                  style={{ marginBottom: 16, borderRadius: 12 }}
-                />
-              </div>
-            )}
-            {sessionExpired && !error && (
-              <div>
-                <Alert
-                  type="info"
-                  message="Phiên đăng nhập đã hết hạn"
-                  description="Vui lòng đăng nhập lại. Sau đó hệ thống sẽ đưa bạn về màn hình đang làm việc."
-                  showIcon
-                  style={{ marginBottom: 16, borderRadius: 12 }}
-                />
-              </div>
-            )}
-
             <div>
               <Form.Item
                 label={
@@ -279,7 +271,7 @@ export default function Login() {
                   placeholder="email@example.com"
                   style={{
                     borderRadius: 8,
-                    padding: "11px 14px",
+                    padding: "8px 14px",
                     fontSize: 14,
                     background: "rgba(248,250,255,0.9)",
                     border: "1.5px solid rgba(16,34,90,0.11)",
@@ -305,7 +297,7 @@ export default function Login() {
                   placeholder="••••••••"
                   style={{
                     borderRadius: 8,
-                    padding: "11px 14px",
+                    padding: "8px 14px",
                     fontSize: 14,
                     background: "rgba(248,250,255,0.9)",
                     border: "1.5px solid rgba(16,34,90,0.11)",
@@ -319,7 +311,7 @@ export default function Login() {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: 18,
+                marginBottom: 12,
               }}
             >
               <Form.Item name="remember" valuePropName="checked" noStyle>
@@ -358,7 +350,7 @@ export default function Login() {
                     icon={<ArrowRight size={16} />}
                     iconPosition="end"
                     style={{
-                      height: 52,
+                      height: 44,
                       borderRadius: 8,
                       fontWeight: 600,
                       letterSpacing: "0.02em",
@@ -382,7 +374,7 @@ export default function Login() {
             style={{
               fontSize: 12,
               color: "#4b5563",
-              margin: "20px 0",
+              margin: "12px 0",
             }}
           >
             Hoặc tiếp tục với
@@ -440,7 +432,7 @@ export default function Login() {
               style={{
                 display: "block",
                 textAlign: "center",
-                marginTop: 22,
+                marginTop: 12,
                 fontSize: 13.5,
                 color: "#374151",
               }}
