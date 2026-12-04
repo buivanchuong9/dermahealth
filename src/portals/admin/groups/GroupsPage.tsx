@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from 'react';
+import { Alert, App, Badge, Button, Empty, Input, Modal, Select, Spin, Typography } from 'antd';
+import { browserEnvironment } from '../../../components/chat/browserEnvironment';
+import { createPoller, type Poller } from '../../../components/chat/polling';
+import { acceptInvitation, createGroup, getOverview, leaveGroup, type Overview } from './api';
+import GroupThread from './GroupThread';
+import '../../../components/chat/chat.css';
+import './groups.css';
+
+const { Title, Text } = Typography;
+
+export default function GroupsPage() {
+  const { message: toast } = App.useApp();
+  const [data, setData] = useState<Overview | null>(null);
+  const [fatal, setFatal] = useState('');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState('');
+  const [clinic, setClinic] = useState<string>();
+  const poller = useRef<Poller | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const created = createPoller(
+      async () => {
+        const next = await getOverview();
+        if (active) setData(next);
+      },
+      {
+        environment: browserEnvironment,
+        intervalMs: 10_000,
+        onFatal: (error) => active && setFatal((error as Error).message),
+      },
+    );
+    poller.current = created;
+    return () => {
+      active = false;
+      created.stop();
+    };
+  }, []);
+
+  const run = async (work: () => Promise<unknown>) => {
+    try {
+      await work();
+    } catch (error) {
+      void toast.error((error as Error).message);
+    }
+    poller.current?.poke();
+  };
+
+  if (fatal) return <Alert type="error" showIcon message="Không mở được nhóm nội bộ" description={fatal} />;
+  if (!data) return <Spin />;
+
+  const organizationId = clinic ?? data.clinics[0]?.id;
+
+  return (
+    <div className="groups">
+      <section className="groups__list" aria-label="Danh sách nhóm">
+        <Title level={4} style={{ margin: 0 }}>Nhóm nội bộ</Title>
+        <Button type="primary" onClick={() => setCreating(true)}>Tạo nhóm</Button>
+        {data.invitations.map((item) => (
+          <Alert
+            key={item.groupId}
+            type="info"
+            message={`${item.invitedBy ?? 'Đồng nghiệp'} mời bạn vào "${item.name}"`}
+            description={
+              <>
+                <Button size="small" type="primary" onClick={() => void run(async () => { await acceptInvitation(item.groupId); setSelected(item.groupId); })}>
+                  Chấp nhận
+                </Button>{' '}
+                <Button size="small" onClick={() => void run(() => leaveGroup(item.groupId))}>Từ chối</Button>
+              </>
+            }
+          />
+        ))}
+        {data.groups.length === 0 && <Empty description="Chưa có nhóm" />}
+        {data.groups.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            className="groups__item"
+            aria-current={group.id === selected ? 'true' : undefined}
+            onClick={() => setSelected(group.id)}
+          >
+            <Text strong>{group.name}</Text>
+            <span>
+              {group.mentioned && group.id !== selected && <Text type="warning">@ bạn </Text>}
+              {group.id !== selected && <Badge count={group.unreadCount} />}
+            </span>
+          </button>
+        ))}
+      </section>
+      <section className="groups__thread" aria-label="Nội dung nhóm">
+        {selected ? (
+          <GroupThread
+            key={selected}
+            groupId={selected}
+            onLeft={() => {
+              setSelected(null);
+              poller.current?.poke();
+            }}
+          />
+        ) : (
+          <Empty description="Chọn một nhóm" />
+        )}
+      </section>
+      <Modal
+        title="Tạo nhóm nội bộ"
+        open={creating}
+        okText="Tạo"
+        cancelText="Hủy"
+        okButtonProps={{ disabled: !name.trim() || !organizationId }}
+        onCancel={() => setCreating(false)}
+        onOk={() =>
+          void run(async () => {
+            const group = await createGroup(organizationId!, name.trim());
+            setCreating(false);
+            setName('');
+            setSelected(group.id);
+          })
+        }
+      >
+        <Input placeholder="Tên nhóm" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
+        {data.clinics.length > 1 && (
+          <Select
+            style={{ width: '100%', marginTop: 8 }}
+            aria-label="Phòng khám"
+            value={organizationId}
+            onChange={setClinic}
+            options={data.clinics.map((c) => ({ value: c.id, label: `${c.name} (${c.code})` }))}
+          />
+        )}
+      </Modal>
+    </div>
+  );
+}

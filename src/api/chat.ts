@@ -32,9 +32,27 @@ export interface ChatMessage {
   deleted: boolean;
   attachmentCount: number;
   attachments: Array<{ id: string; width: number; height: number }>;
+  replyTo?: QuotedMessage | null;
+}
+
+export interface QuotedMessage {
+  seq: number;
+  senderRole: string;
+  senderName: string | null;
+  excerpt: string;
+  attachmentCount: number;
+}
+
+export interface Reaction {
+  messageId: string;
+  emoji: string;
+  count: number;
+  mine: boolean;
 }
 
 export interface MessagePage {
+  /** The whole conversation's. Absent on a server older than 2.9.4. */
+  reactions?: Reaction[];
   items: ChatMessage[];
   hasMore: boolean;
   status: ConversationStatus;
@@ -56,8 +74,14 @@ export const listMessages = (id: string, afterSeq: number) =>
 
 export const sendMessage = (
   id: string,
-  message: { clientMessageId: string; body?: string; attachmentIds?: string[] },
+  message: { clientMessageId: string; body?: string; attachmentIds?: string[]; replyToId?: string },
 ) => http.post<ChatMessage>(`${conversationPath(id)}/messages`, message);
+
+export const reactToMessage = (conversationId: string, messageId: string, emoji: string | null) =>
+  http.post<unknown>(
+    `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}/reaction`,
+    { emoji },
+  );
 
 export const markRead = (id: string, lastReadSeq: number) =>
   http.post<unknown>(`${conversationPath(id)}/read`, { lastReadSeq });
