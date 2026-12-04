@@ -9,6 +9,9 @@
   font-family: var(--font-system);
 }
 
+/* Trang bệnh án trọn đời: bỏ nền và lề riêng để các thẻ không bị lồng khung */
+.emr-container.emr-flat { padding: 0; background: none; min-height: 0; }
+
 /* Header Action Toolbar */
 .emr-header-toolbar {
   display: flex;
@@ -333,3 +336,29 @@
   font-size: 12.5px;
   display: block;
 }
+.emr-header-toolbar__info { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.emr-hotline { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: #b42318; }
+
+/* Tiêu đề thẻ được xuống dòng thay vì bị cắt; tab đủ chỗ hiển thị */
+.emr-flat .emr-card .ant-card-head-title { white-space: normal; }
+.emr-flat .ant-tabs-tab + .ant-tabs-tab { margin-left: 18px; }
+
+/* Tab chi tiết dạng dải, bo góc nhẹ giống thanh tab phía trên */
+.emr-pill-tabs > .ant-tabs-nav::before { border: 0 !important; }
+.emr-pill-tabs > .ant-tabs-nav .ant-tabs-nav-list { gap: 4px; padding: 4px; background: #edf1f6; border-radius: 10px; }
+.emr-flat .emr-pill-tabs > .ant-tabs-nav .ant-tabs-tab { margin: 0; padding: 7px 18px; border-radius: 8px; color: #556070; transition: background .2s, box-shadow .2s; }
+.emr-flat .emr-pill-tabs > .ant-tabs-nav .ant-tabs-tab:hover { background: rgba(255, 255, 255, .6); }
+.emr-flat .emr-pill-tabs > .ant-tabs-nav .ant-tabs-tab-active { background: #fff; box-shadow: 0 1px 4px rgba(23, 74, 124, .15); }
+.emr-pill-tabs .ant-tabs-tab-active .ant-tabs-tab-btn { font-weight: 600; }
+.emr-pill-tabs > .ant-tabs-nav .ant-tabs-ink-bar { display: none; }
+
+/* Giãn chữ cho dễ đọc: tăng nhẹ cỡ và khoảng dòng, không nới khoảng cách giữa các khối */
+.emr-flat .emr-patient-details-grid { row-gap: 10px; }
+.emr-flat .emr-patient-detail-item,
+.emr-flat .emr-summary-row { font-size: 14px; line-height: 1.6; }
+.emr-flat .emr-detail-label { font-weight: 400; color: #6b7587; }
+.emr-flat .emr-summary-rows { gap: 12px; }
+.emr-flat .emr-intro-card .ant-typography { line-height: 1.65; }
+.emr-flat .emr-intro-card [style*="font-size: 12px"] { font-size: 13.5px !important; }
+.emr-flat .emr-intro-card [style*="font-size: 11px"] { font-size: 12.5px !important; }
+.emr-flat .emr-intro-card [style*="padding: 5px 0"] { padding: 7px 0 !important; }

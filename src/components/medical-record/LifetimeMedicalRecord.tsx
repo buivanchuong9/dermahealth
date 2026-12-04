@@ -6,12 +6,8 @@ import { getLifetimeMedicalRecord, type LifetimeMedicalRecord as LifetimeMedical
 // Modular EMR Components
 import { HeaderToolbar } from './HeaderToolbar';
 import { PatientHeaderCard } from './PatientHeaderCard';
-import { ClinicalAlertsCard } from './ClinicalAlertsCard';
-import { ClinicalProgressChartCard } from './ClinicalProgressChartCard';
-import { DiagnosticClassificationCard } from './DiagnosticClassificationCard';
+import { PatientIntroductionCard } from './PatientIntroductionCard';
 import { ClinicalDetailsTabsCard } from './ClinicalDetailsTabsCard';
-import { InsuranceIntegrationCard } from './InsuranceIntegrationCard';
-import { CareTeamCard } from './CareTeamCard';
 
 import './LifetimeMedicalRecord.css';
 
@@ -73,23 +69,18 @@ export function LifetimeMedicalRecord() {
     void message.info('Hệ thống đang xuất tệp PDF hồ sơ bệnh án...');
   };
 
-  const handleDigitalSign = () => {
-    void message.success('Xác thực chữ ký số thành công.');
-  };
-
   const handleShare = () => {
     void message.success('Đã khởi tạo mã chia sẻ hồ sơ an toàn.');
   };
 
   return (
-    <div className="emr-container">
+    <div className="emr-container emr-flat">
       {/* Top Header Action Toolbar */}
       <HeaderToolbar
         nationalHealthId={record?.patient.nationalHealthId}
         synchronizedAt={record?.synchronizedAt}
         onPrint={handlePrint}
         onExportPdf={handleExportPdf}
-        onDigitalSign={handleDigitalSign}
         onShare={handleShare}
       />
 
@@ -106,45 +97,24 @@ export function LifetimeMedicalRecord() {
       <Spin spinning={loading}>
         {/* SECTION 1: Master Patient Identity & Safety Stack */}
         <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-          <Col xs={24} xl={16}>
+          <Col span={24}>
             <PatientHeaderCard patient={currentPatient} record={record} avatarUrl={avatarUrl} />
           </Col>
-          <Col xs={24} xl={8}>
-            <ClinicalAlertsCard
-              allergies={record?.summary.allergies}
-              activeConditions={record?.summary.activeConditions}
-            />
-          </Col>
         </Row>
 
-        {/* SECTION 2: Balanced 2-Column Hospital EMR Workspace (Left 65% / Right 35%) */}
-        <Row gutter={[16, 16]}>
-          {/* Main Clinical Area (Left 65%) */}
-          <Col xs={24} lg={15} xl={16}>
-            {/* 1. Highcharts 3D Progress & AI Evaluation */}
-            <ClinicalProgressChartCard record={record} patientId={currentPatient?.id} />
+        {/* SECTION 2: thông tin cơ bản và quan trọng, hiện sẵn */}
+        <PatientIntroductionCard
+          record={record}
+          patientId={currentPatient.id}
+          onRecordUpdated={handleRecordUpdated}
+        />
 
-            {/* 2. Unified Clinical Details Workspace Tabs */}
-            <ClinicalDetailsTabsCard
-              record={record}
-              patientId={currentPatient.id}
-              user={{ id: currentUser.id, name: currentUser.name, role }}
-              onRecordUpdated={handleRecordUpdated}
-            />
-          </Col>
-
-          {/* Sidebar Auxiliary Area (Right 35%) */}
-          <Col xs={24} lg={9} xl={8}>
-            {/* 1. Diagnostic & ICD-10 Classification */}
-            <DiagnosticClassificationCard record={record} />
-
-            {/* 2. BHYT & Insurance Linkage Status */}
-            <InsuranceIntegrationCard record={record} />
-
-            {/* 3. Care Team & Physician Directory */}
-            <CareTeamCard record={record} />
-          </Col>
-        </Row>
+        {/* SECTION 3: xem chi tiết khi cần */}
+        <ClinicalDetailsTabsCard
+          record={record}
+          patientId={currentPatient.id}
+          user={{ id: currentUser.id, name: currentUser.name, role }}
+        />
       </Spin>
     </div>
   );
