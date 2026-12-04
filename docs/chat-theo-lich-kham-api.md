@@ -122,6 +122,17 @@ Chỉ **người đang phụ trách** hội thoại được gửi tin. Frontend
 - Đây là trao đổi y tế: nên **xoá mềm** (ẩn khỏi người dùng, giữ bản ghi để đối soát), không xoá hẳn khỏi cơ sở dữ liệu.
 - Lỗi trả thông báo tiếng Việt, frontend hiện nguyên văn.
 
+## Nhóm nội bộ
+
+| API | Quy tắc |
+|---|---|
+| `DELETE /api/v1/staff-groups/{id}/messages/{messageId}` | Chỉ người gửi xoá được; mất với mọi thành viên |
+| `DELETE /api/v1/staff-groups/{id}` | Chỉ `owner`, không áp dụng cho chat riêng (`direct`). Nhóm và tin nhắn mất với mọi thành viên |
+| `GET /api/v1/staff-groups/{id}/messages?afterSeq=` | Trả thêm `deletedIds: string[]` (mọi tin đã xoá của nhóm) |
+
+- Nên xoá mềm, giữ bản ghi để đối soát.
+- Rời nhóm dùng API đã có (`POST .../leave`). Cần chốt: chủ nhóm rời nhóm thì ai thành chủ nhóm mới.
+
 ## 4. Câu hỏi cần chốt
 
 1. Lịch đã khám xong hoặc đã huỷ có còn nhắn được không? (Nếu không: trả `status: "closed"` và từ chối gửi tin.)

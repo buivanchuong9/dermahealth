@@ -53,8 +53,11 @@ export const listCandidates = (id: string) => http.get<Candidate[]>(`${one(id)}/
 export const inviteMember = (id: string, email: string) => http.post<unknown>(`${one(id)}/invitations`, { email });
 export const acceptInvitation = (id: string) => http.post<unknown>(`${one(id)}/accept`);
 export const leaveGroup = (id: string) => http.post<unknown>(`${one(id)}/leave`);
+export const deleteGroup = (id: string) => http.delete<unknown>(one(id));
+export const deleteGroupMessage = (id: string, messageId: string) =>
+  http.delete<unknown>(`${one(id)}/messages/${encodeURIComponent(messageId)}`);
 export const listGroupMessages = (id: string, afterSeq: number) =>
-  http.get<{ items: GroupMessage[]; hasMore: boolean; pinned?: GroupMessage[] }>(`${one(id)}/messages?afterSeq=${afterSeq}`);
+  http.get<{ items: GroupMessage[]; hasMore: boolean; pinned?: GroupMessage[]; deletedIds?: string[] }>(`${one(id)}/messages?afterSeq=${afterSeq}`);
 export const sendGroupMessage = (
   id: string,
   message: { body: string; clientMessageId: string; mentionIds: string[]; replyToId?: string },
