@@ -6,7 +6,7 @@ export const navigation: PortalNavigation = {
     { key: '/app/dashboard', label: 'Tổng quan', icon: Home, capability: 'screen.dashboard', permissions: ['module.dashboard.view'] },
     { key: '/app/appointments', label: 'Lịch hẹn', icon: Calendar, capability: 'screen.appointments', permissions: ['module.appointments.access'] },
     { key: '/app/inbox', label: 'Hộp thư bệnh nhân', icon: Inbox, capability: 'screen.inbox' },
-    { key: '/app/groups', label: 'Nhóm nội bộ', icon: Inbox, capability: 'screen.inbox' },
+    { key: '/app/groups', label: 'Nhóm nội bộ', icon: Inbox, capability: 'screen.groups' },
   {
     key: 'group:exam', label: 'Khám bệnh', icon: Stethoscope,
     children: [
