@@ -1,25 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Modal, Spin } from 'antd';
 import { loadAttachment } from '../../api/chat';
+import { readFileUrl, saveFileUrl } from '../../api/chatCache';
 
 /** Protected images are fetched with the session and shown from memory only. */
 function useAttachmentUrl(id: string, thumbnail: boolean) {
-  const [state, setState] = useState<{ url?: string; failed?: boolean }>({});
+  const key = `${id}:${thumbnail ? 'thumb' : 'full'}`;
+  const [state, setState] = useState<{ url?: string; failed?: boolean }>(() => ({ url: readFileUrl(key) }));
   useEffect(() => {
+    if (readFileUrl(key)) return;
     const controller = new AbortController();
-    let url: string | undefined;
     loadAttachment(id, thumbnail, controller.signal)
       .then((blob) => {
-        if (controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        setState({ url });
+        if (!controller.signal.aborted) setState({ url: saveFileUrl(key, blob) });
       })
       .catch(() => !controller.signal.aborted && setState({ failed: true }));
-    return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [id, thumbnail]);
+    return () => controller.abort();
+  }, [id, thumbnail, key]);
   return state;
 }
 

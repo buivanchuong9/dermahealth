@@ -4,6 +4,8 @@
 export interface ChatSignal {
   type: 'changed' | 'typing';
   side?: 'patient' | 'staff';
+  /** Only new messages: reactions, pins and read state are as they were. */
+  only?: 'messages';
 }
 
 /** Splits received text into complete signals and the unfinished remainder. */
@@ -29,6 +31,8 @@ const MAX_RETRY_MS = 30_000;
 export function followSignals(
   connect: (signal: AbortSignal) => Promise<Response>,
   onSignal: (signal: ChatSignal) => void,
+  /** Whether signals are arriving now, so polling can slow down. */
+  onConnected?: (connected: boolean) => void,
 ): () => void {
   const abort = new AbortController();
   void (async () => {
@@ -39,6 +43,7 @@ export function followSignals(
         if ([204, 401, 403, 404].includes(res.status)) return;
         if (res.ok && res.body) {
           delay = RETRY_MS;
+          onConnected?.(true);
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let buffer = '';
@@ -53,6 +58,7 @@ export function followSignals(
       } catch {
         delay = Math.min(delay * 2, MAX_RETRY_MS);
       }
+      onConnected?.(false);
       if (!abort.signal.aborted) await new Promise((resolve) => setTimeout(resolve, delay));
     }
   })();

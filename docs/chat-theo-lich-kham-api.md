@@ -140,10 +140,41 @@ Chỉ **người đang phụ trách** hội thoại được gửi tin. Frontend
 3. Ngoài người phụ trách, ai trong phòng khám được xem và trả lời?
 4. Lịch bị đổi giờ có giữ nguyên `id` không? (Nên giữ để không mất hội thoại.)
 
+## Hành vi backend hiện tại (04/12/2026)
+
+Mục 1–3 đã làm trong `be/` (migration `20261212090000_chat_per_appointment`). Chưa triển khai và chưa chạy thử cùng frontend.
+
+- Lịch khám không thuộc bệnh nhân hoặc sai phòng khám: `404 APPOINTMENT_NOT_FOUND`. Chưa đủ điều kiện nhắn tin với phòng khám: `403 CHAT_CARE_RELATIONSHIP_REQUIRED`.
+- Hội thoại mới chưa có người phụ trách (`assignedStaff: null`) cho đến khi có người nhận hoặc trả lời.
+- Câu 1: chưa đóng theo trạng thái lịch. Câu 2: hội thoại cũ giữ làm hội thoại chung. Câu 3: giữ quyền xem hiện tại (người phụ trách, đội chăm sóc / bác sĩ của bệnh nhân, quản lý chuyên môn).
+- `appointment` và `lastMessagePreview` có ở cả danh sách, chi tiết và hộp thư. Tin chỉ có tệp đính kèm hiện "Đã gửi tệp đính kèm".
+
+## Tải tin nhắn theo trang
+
+`GET /api/v1/chat/conversations/{id}/messages`
+
+| Mục đích | Tham số |
+|---|---|
+| Mở hội thoại: 20 tin mới nhất | `beforeSeq=2147483647&limit=20` |
+| Cuộn lên: 20 tin cũ hơn | `beforeSeq=<seq cũ nhất đang có>&limit=20` |
+| Hỏi tin mới | `afterSeq=<seq mới nhất>&reactionsFromSeq=<seq cũ nhất đang có>` |
+
+`items` luôn xếp từ cũ đến mới. Khi dùng `beforeSeq`, `hasMore` nghĩa là còn tin cũ hơn. Triển khai backend trước frontend.
+
+## Chạy nhiều tiến trình API (cân bằng tải)
+
+Production đang chạy PM2 fork mode, một tiến trình. Tín hiệu realtime đã đi qua Redis và tin nhắn nằm trong PostgreSQL, nên chạy được PM2 cluster mode mà không cần ghim phiên.
+
+- Chuyển bằng cách xoá tiến trình PM2 cũ và tạo lại với `-i 2`, giữ đúng thư mục, biến môi trường và Node 22 như hiện tại (xem `pm2 describe dermahealth-api` trước).
+- Giới hạn tần suất (rate limit) đang đếm riêng từng tiến trình: N tiến trình thì mức cho phép tối đa gấp N lần.
+- Tệp tải lên lưu trên đĩa cục bộ: nhiều máy chủ thì cần cấu hình S3.
+- Mỗi tiến trình có pool kết nối DB riêng: kiểm tra `connection_limit` so với `max_connections`.
+- Chưa chạy thử tải.
+
 ## Ngoài phạm vi frontend hiện tại
 
 - **Hộp thư admin** chưa hiển thị lịch khám của hội thoại. Backend nên trả `appointment` ở cả API hộp thư để làm tiếp.
-- **Ảnh bệnh nhân:** `patient` trong `GET /api/v1/chat/inbox` và `GET /api/v1/chat/conversations/{id}` cần trả `avatarUrl` (ảnh đại diện của tài khoản bệnh nhân, `null` nếu chưa đặt). Frontend đã đọc sẵn trường này.
+- **Ảnh bệnh nhân:** `patient` trong `GET /api/v1/chat/inbox` và `GET /api/v1/chat/conversations/{id}` trả `avatarUrl` (ảnh đại diện của tài khoản bệnh nhân, `null` nếu chưa đặt). Backend đã làm.
 - **Ảnh người gửi:** đề xuất mỗi tin nhắn (và `replyTo`) trả thêm `senderAvatarUrl`. Frontend chưa đọc trường này, cần sửa thêm khi có.
 
 ## Kiểm tra sau khi làm xong

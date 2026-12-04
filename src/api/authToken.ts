@@ -1,6 +1,14 @@
 let accessToken: string | null = null;
 let accessTokenExpiresAt: string | null = null;
 
+// Whatever holds data for the signed-in account registers here. This file imports nothing,
+// so scripts/verify-sensitive-storage.mjs can load it on its own.
+const onClear = new Set<() => void>();
+
+export function onAccessTokenCleared(listener: () => void): void {
+  onClear.add(listener);
+}
+
 export function getAccessToken(): string | null {
   return accessToken;
 }
@@ -17,6 +25,7 @@ export function setAccessToken(token: string, expiresAt: string): void {
 export function clearAccessToken(): void {
   accessToken = null;
   accessTokenExpiresAt = null;
+  onClear.forEach((listener) => listener());
 }
 
 export function isAccessTokenExpired(): boolean {
