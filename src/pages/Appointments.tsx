@@ -53,6 +53,8 @@ import {
   rescheduleAppointment,
 } from "../api/appointments";
 import { ApiError } from "../api/http";
+import { Link } from "react-router-dom";
+import { isExpired, useNow } from "../components/appointments/expiry";
 import "./Appointments.css";
 
 const { Title } = Typography;
@@ -126,7 +128,23 @@ const buildSlotChoices = (
     };
   });
 
-export default function Appointments() {
+type Filter = "all" | "valid" | "expired" | "done" | "cancelled";
+const FILTER_LABEL: Record<Filter, string> = {
+  all: "Tất cả",
+  valid: "Còn hạn",
+  expired: "Hết hạn",
+  done: "Đã khám",
+  cancelled: "Đã hủy",
+};
+
+/** Lịch lỡ hẹn và lịch sắp tới đã quá giờ đều tính là hết hạn. */
+const groupOf = (item: Appointment, now: number): Exclude<Filter, "all"> => {
+  if (item.status === "done" || item.status === "cancelled") return item.status;
+  return item.status === "missed" || isExpired(item, now) ? "expired" : "valid";
+};
+
+/** Cổng bệnh nhân tách hai trang: `book` (đặt lịch) và `history` (danh sách). Không truyền thì hiện cả hai. */
+export default function Appointments({ view }: { view?: "book" | "history" }) {
   const { message, modal } = App.useApp();
   const { currentPatient } = useAppState();
   const canBook = useCan("appointment.book");
@@ -156,7 +174,8 @@ export default function Appointments() {
   const [rescheduleSlots, setRescheduleSlots] = useState<AvailabilitySlot[]>([]);
   const [rescheduleSlotId, setRescheduleSlotId] = useState<string>();
   const [actionLoading, setActionLoading] = useState(false);
-  const [tab, setTab] = useState<"upcoming" | "history">("upcoming");
+  const [tab, setTab] = useState<Filter>("all");
+  const now = useNow();
   const selectedDoctorId = doctorId ?? doctors[0]?.id;
   const doctor = useMemo(
     () => doctors.find((item) => item.id === selectedDoctorId),
@@ -444,14 +463,20 @@ export default function Appointments() {
   };
   const startOf = (item: Appointment) =>
     item.startAt ? Date.parse(item.startAt) : 0;
-  const upcoming = appointments
-    .filter((item) => item.status === "upcoming")
+  const valid = appointments
+    .filter((item) => groupOf(item, now) === "valid")
     .sort((a, b) => startOf(a) - startOf(b));
-  const history = appointments
-    .filter((item) => item.status !== "upcoming")
-    .sort((a, b) => startOf(b) - startOf(a));
-  const shown = tab === "upcoming" ? upcoming : history;
-  const nextAppointment = upcoming[0];
+  // Lịch còn hạn lên đầu (gần nhất trước), còn lại mới nhất trước.
+  const ordered = [
+    ...valid,
+    ...appointments
+      .filter((item) => groupOf(item, now) !== "valid")
+      .sort((a, b) => startOf(b) - startOf(a)),
+  ];
+  const inTab = (filter: Filter) =>
+    filter === "all" ? ordered : ordered.filter((item) => groupOf(item, now) === filter);
+  const shown = inTab(tab);
+  const nextAppointment = valid[0];
 
   const doctorName = (id: string) =>
     doctors.find((entry) => entry.id === id)?.name ?? id;
@@ -480,281 +505,307 @@ export default function Appointments() {
 
   return (
     <Space direction="vertical" size={20} style={{ width: "100%" }} className="appointments-page">
-      <div className="appt-hero">
-        <div>
-          <Title level={3} style={{ margin: 0 }}>Lịch hẹn</Title>
-          <Typography.Text type="secondary">
-            Đặt lịch, theo dõi check-in và tiến trình vào phòng khám.
-          </Typography.Text>
-        </div>
-        {nextAppointment ? (
-          <div className="appt-next">
-            <span className="appt-next-icon"><Calendar size={18} /></span>
+      {view === "history" && (
+          <div className="appt-hero">
             <div>
-              <small>Lịch hẹn sắp tới</small>
-              <strong>
-                {nextAppointment.time} · {nextAppointment.date}
-              </strong>
-              <small>{doctorName(nextAppointment.doctorId)}</small>
+              <Title level={3} style={{ margin: 0 }}>Lịch sử lịch hẹn</Title>
+              <Typography.Text type="secondary">Mọi lịch hẹn của bạn, gồm còn hạn và hết hạn.</Typography.Text>
             </div>
+            <Link to="/app/appointments">
+              <Button type="primary" icon={<Calendar size={15} />}>Về trang đặt lịch</Button>
+            </Link>
           </div>
-        ) : (
-          <div className="appt-next is-empty">
-            <span className="appt-next-icon"><Calendar size={18} /></span>
+      )}
+
+      {view !== "history" && (
+        <>
+          <div className="appt-hero">
             <div>
-              <small>Lịch hẹn sắp tới</small>
-              <strong>Chưa có lịch</strong>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <Row gutter={[20, 20]} align="top">
-        {canBook && (
-        <Col xs={24} xl={16}>
-          <Card className="booking-card" styles={{ body: { padding: 0 } }}>
-            <section className="book-step">
-              <header>
-                <span className={`step-no${stepDone.doctor ? " is-done" : ""}`}>
-                  {stepDone.doctor ? <Check size={14} strokeWidth={3} /> : 1}
-                </span>
-                <div>
-                  <h4>Chọn bác sĩ</h4>
-                  <p>Bác sĩ sẽ trực tiếp khám cho bạn</p>
-                </div>
-              </header>
-              <DoctorPicker
-                doctors={doctorChoices}
-                value={selectedDoctorId}
-                onChange={setDoctorId}
-              />
-            </section>
-
-            <section className="book-step">
-              <header>
-                <span className={`step-no${stepDone.date ? " is-done" : ""}`}>
-                  {stepDone.date ? <Check size={14} strokeWidth={3} /> : 2}
-                </span>
-                <div>
-                  <h4>Chọn ngày khám</h4>
-                  <p>Chọn nhanh trong 14 ngày tới hoặc một ngày khác</p>
-                </div>
-              </header>
-              <DateStrip value={date} onChange={setDate} />
-            </section>
-
-            <section className="book-step">
-              <header>
-                <span className={`step-no${stepDone.slot ? " is-done" : ""}`}>
-                  {stepDone.slot ? <Check size={14} strokeWidth={3} /> : 3}
-                </span>
-                <div>
-                  <h4>Chọn giờ khám</h4>
-                  <p>Các khung giờ còn trống của bác sĩ trong ngày</p>
-                </div>
-              </header>
-              {availabilityError && (
-                <Alert
-                  type="warning"
-                  showIcon
-                  message="Chưa tải được giờ khám"
-                  description={availabilityError}
-                  style={{ marginBottom: 12 }}
-                />
+              <Title level={3} style={{ margin: 0 }}>Lịch hẹn</Title>
+              <Typography.Text type="secondary">
+                Đặt lịch, theo dõi check-in và tiến trình vào phòng khám.
+              </Typography.Text>
+              {view === "book" && (
+              <div style={{ marginTop: 8 }}>
+                <Link to="/app/appointments/history">
+                  <Button icon={<Clock size={15} />}>Lịch sử lịch hẹn ({appointments.length})</Button>
+                </Link>
+              </div>
               )}
-              {!date ? (
-                <div className="slot-state">Chọn ngày ở bước 2 để xem các khung giờ còn trống.</div>
-              ) : suggestionLoading ? (
-                <div className="slot-state">
-                  <Spin size="small" /> <span>Đang tìm ngày khám gần nhất…</span>
-                </div>
-              ) : (
-                <SlotPicker
-                  choices={slotChoices}
-                  value={slotId}
-                  onChange={setSlotId}
-                  loading={slotLoading}
-                  empty={availabilityError ? null : noSlotsNotice}
-                />
-              )}
-            </section>
-          </Card>
-        </Col>
-        )}
-
-        <Col xs={24} xl={8}>
-          {canBook && (
-            <Card className="booking-card mode-side" styles={{ body: { padding: 0 } }}>
-              <section className="book-step">
-                <header>
-                  <span className="step-no is-done"><Check size={14} strokeWidth={3} /></span>
-                  <div>
-                    <h4>Hình thức khám</h4>
-                    <p>Bạn có thể khám tại phòng khám hoặc trực tuyến</p>
-                  </div>
-                </header>
-                <ModePicker value={mode} onChange={setMode} />
-              </section>
-            </Card>
-          )}
-          <Card className="summary-card" styles={{ body: { padding: 0 } }}>
-            <div className="summary-head">
-              <Typography.Text strong>Tóm tắt lịch hẹn</Typography.Text>
-              <small>Kiểm tra lại trước khi xác nhận</small>
             </div>
-            <ul className="summary-list">
-              <li>
-                <UserRound size={16} />
+            {nextAppointment ? (
+              <div className="appt-next">
+                <span className="appt-next-icon"><Calendar size={18} /></span>
                 <div>
-                  <small>Bác sĩ</small>
-                  <strong>{doctor?.name ?? "Chưa chọn"}</strong>
-                  {doctor?.specialty && <span>{doctor.specialty}</span>}
-                </div>
-              </li>
-              <li>
-                <Calendar size={16} />
-                <div>
-                  <small>Ngày khám</small>
-                  <strong>{date ? `${WEEKDAY[date.day()]}, ${date.format("DD/MM/YYYY")}` : "Chưa chọn"}</strong>
-                </div>
-              </li>
-              <li>
-                <Clock size={16} />
-                <div>
-                  <small>Giờ khám</small>
+                  <small>Lịch hẹn sắp tới</small>
                   <strong>
-                    {selectedSlot
-                      ? `${dayjs(selectedSlot.startsAt).format("HH:mm")} – ${dayjs(selectedSlot.endsAt).format("HH:mm")}`
-                      : "Chưa chọn"}
+                    {nextAppointment.time} · {nextAppointment.date}
                   </strong>
+                  <small>{doctorName(nextAppointment.doctorId)}</small>
                 </div>
-              </li>
-              <li>
-                {mode === "video" ? <Video size={16} /> : <Building2 size={16} />}
+              </div>
+            ) : (
+              <div className="appt-next is-empty">
+                <span className="appt-next-icon"><Calendar size={18} /></span>
                 <div>
-                  <small>Hình thức</small>
-                  <strong>{mode === "video" ? "Trực tuyến" : "Tại phòng khám"}</strong>
-                  {mode === "in_person" && doctor?.clinicName && <span>{doctor.clinicName}</span>}
+                  <small>Lịch hẹn sắp tới</small>
+                  <strong>Chưa có lịch</strong>
                 </div>
-              </li>
-            </ul>
-            <div className="summary-foot">
-              <Button
-                type="primary"
-                size="large"
-                block
-                icon={<CheckCircle2 size={16} />}
-                disabled={!slotId}
-                loading={bookingLoading}
-                onClick={() => void submit()}
-              >
-                Xác nhận đặt lịch
-              </Button>
-              <small>
-                {slotId
-                  ? "Lễ tân sẽ nhận được lịch. Bạn vào hàng đợi sau khi check-in."
-                  : "Hoàn tất các bước bên trái để đặt lịch."}
-              </small>
-            </div>
-          </Card>
-        </Col>
-      </Row>
-
-      <Card
-        className="appointment-list-card"
-        title="Lịch hẹn của bạn"
-        extra={
-          <Segmented
-            value={tab}
-            onChange={(value) => setTab(value as "upcoming" | "history")}
-            options={[
-              { value: "upcoming", label: `Sắp tới (${upcoming.length})` },
-              { value: "history", label: `Lịch sử (${history.length})` },
-            ]}
-          />
-        }
-      >
-        {shown.length === 0 ? (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={tab === "upcoming" ? "Bạn chưa có lịch hẹn sắp tới" : "Chưa có lịch sử khám"}
-          />
-        ) : (
-          <div className="appt-list">
-            {shown.map((item, index) => {
-              const start = item.startAt ? dayjs(item.startAt) : undefined;
-              const ticket = queueTickets.find((entry) => entry.appointmentId === item.id);
-              const progress = queueTickets.some(
-                (entry) =>
-                  entry.appointmentId === item.id &&
-                  ["in_service", "completed"].includes(entry.status),
-              )
-                ? 2
-                : ticket
-                  ? 1
-                  : 0;
-              const meta = STATUS_META[item.status];
-              return (
-                <article key={item.id} className={`appt-item is-${item.status}`}>
-                  <div className="appt-date">
-                    <small>{start ? WEEKDAY[start.day()] : ""}</small>
-                    <strong>{start ? start.format("DD") : item.date}</strong>
-                    <small>{start ? `Thg ${start.format("M")}` : ""}</small>
-                  </div>
-                  <div className="appt-main">
-                    <div className="appt-title">
-                      <strong>{item.time}</strong>
-                      <Tag bordered={false} color={meta.color}>{meta.label}</Tag>
-                      {tab === "upcoming" && index === 0 && (
-                        <Tag bordered={false} color="gold">Gần nhất</Tag>
-                      )}
-                    </div>
-                    <div className="appt-meta">
-                      <span><Stethoscope size={14} /> {doctorName(item.doctorId)}</span>
-                      {item.department && <span>{item.department}</span>}
-                      <span>
-                        {item.mode === "video" ? <Video size={14} /> : <Building2 size={14} />}
-                        {item.mode === "video" ? "Trực tuyến" : "Tại phòng khám"}
-                      </span>
-                      {item.status === "cancelled" && item.cancelReason && (
-                        <span className="appt-reason">Lý do: {item.cancelReason}</span>
-                      )}
-                    </div>
-                  </div>
-                  {item.status === "upcoming" && (
-                    <>
-                      <div className="appt-progress">
-                        <Steps
-                          size="small"
-                          responsive={false}
-                          current={progress}
-                          items={[{ title: "Đã đặt" }, { title: "Check-in" }, { title: "Đang khám" }]}
-                        />
-                      </div>
-                      <div className="appt-actions">
-                        <Button
-                          icon={<CalendarClock size={15} />}
-                          onClick={() => {
-                            setRescheduleTarget(item);
-                            setRescheduleDate(null);
-                            setRescheduleSlots([]);
-                            setRescheduleSlotId(undefined);
-                          }}
-                        >
-                          Đổi lịch
-                        </Button>
-                        <Button danger type="text" onClick={() => cancel(item)}>
-                          Hủy
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                </article>
-              );
-            })}
+              </div>
+            )}
           </div>
-        )}
-      </Card>
+
+          <Row gutter={[20, 20]} align="top">
+            {canBook && (
+            <Col xs={24} xl={16}>
+              <Card className="booking-card" styles={{ body: { padding: 0 } }}>
+                <section className="book-step">
+                  <header>
+                    <span className={`step-no${stepDone.doctor ? " is-done" : ""}`}>
+                      {stepDone.doctor ? <Check size={14} strokeWidth={3} /> : 1}
+                    </span>
+                    <div>
+                      <h4>Chọn bác sĩ</h4>
+                      <p>Bác sĩ sẽ trực tiếp khám cho bạn</p>
+                    </div>
+                  </header>
+                  <DoctorPicker
+                    doctors={doctorChoices}
+                    value={selectedDoctorId}
+                    onChange={setDoctorId}
+                  />
+                </section>
+
+                <section className="book-step">
+                  <header>
+                    <span className={`step-no${stepDone.date ? " is-done" : ""}`}>
+                      {stepDone.date ? <Check size={14} strokeWidth={3} /> : 2}
+                    </span>
+                    <div>
+                      <h4>Chọn ngày khám</h4>
+                      <p>Chọn nhanh trong 14 ngày tới hoặc một ngày khác</p>
+                    </div>
+                  </header>
+                  <DateStrip value={date} onChange={setDate} />
+                </section>
+
+                <section className="book-step">
+                  <header>
+                    <span className={`step-no${stepDone.slot ? " is-done" : ""}`}>
+                      {stepDone.slot ? <Check size={14} strokeWidth={3} /> : 3}
+                    </span>
+                    <div>
+                      <h4>Chọn giờ khám</h4>
+                      <p>Các khung giờ còn trống của bác sĩ trong ngày</p>
+                    </div>
+                  </header>
+                  {availabilityError && (
+                    <Alert
+                      type="warning"
+                      showIcon
+                      message="Chưa tải được giờ khám"
+                      description={availabilityError}
+                      style={{ marginBottom: 12 }}
+                    />
+                  )}
+                  {!date ? (
+                    <div className="slot-state">Chọn ngày ở bước 2 để xem các khung giờ còn trống.</div>
+                  ) : suggestionLoading ? (
+                    <div className="slot-state">
+                      <Spin size="small" /> <span>Đang tìm ngày khám gần nhất…</span>
+                    </div>
+                  ) : (
+                    <SlotPicker
+                      choices={slotChoices}
+                      value={slotId}
+                      onChange={setSlotId}
+                      loading={slotLoading}
+                      empty={availabilityError ? null : noSlotsNotice}
+                    />
+                  )}
+                </section>
+              </Card>
+            </Col>
+            )}
+
+            <Col xs={24} xl={8}>
+              {canBook && (
+                <Card className="booking-card mode-side" styles={{ body: { padding: 0 } }}>
+                  <section className="book-step">
+                    <header>
+                      <span className="step-no is-done"><Check size={14} strokeWidth={3} /></span>
+                      <div>
+                        <h4>Hình thức khám</h4>
+                        <p>Bạn có thể khám tại phòng khám hoặc trực tuyến</p>
+                      </div>
+                    </header>
+                    <ModePicker value={mode} onChange={setMode} />
+                  </section>
+                </Card>
+              )}
+              <Card className="summary-card" styles={{ body: { padding: 0 } }}>
+                <div className="summary-head">
+                  <Typography.Text strong>Tóm tắt lịch hẹn</Typography.Text>
+                  <small>Kiểm tra lại trước khi xác nhận</small>
+                </div>
+                <ul className="summary-list">
+                  <li>
+                    <UserRound size={16} />
+                    <div>
+                      <small>Bác sĩ</small>
+                      <strong>{doctor?.name ?? "Chưa chọn"}</strong>
+                      {doctor?.specialty && <span>{doctor.specialty}</span>}
+                    </div>
+                  </li>
+                  <li>
+                    <Calendar size={16} />
+                    <div>
+                      <small>Ngày khám</small>
+                      <strong>{date ? `${WEEKDAY[date.day()]}, ${date.format("DD/MM/YYYY")}` : "Chưa chọn"}</strong>
+                    </div>
+                  </li>
+                  <li>
+                    <Clock size={16} />
+                    <div>
+                      <small>Giờ khám</small>
+                      <strong>
+                        {selectedSlot
+                          ? `${dayjs(selectedSlot.startsAt).format("HH:mm")} – ${dayjs(selectedSlot.endsAt).format("HH:mm")}`
+                          : "Chưa chọn"}
+                      </strong>
+                    </div>
+                  </li>
+                  <li>
+                    {mode === "video" ? <Video size={16} /> : <Building2 size={16} />}
+                    <div>
+                      <small>Hình thức</small>
+                      <strong>{mode === "video" ? "Trực tuyến" : "Tại phòng khám"}</strong>
+                      {mode === "in_person" && doctor?.clinicName && <span>{doctor.clinicName}</span>}
+                    </div>
+                  </li>
+                </ul>
+                <div className="summary-foot">
+                  <Button
+                    type="primary"
+                    size="large"
+                    block
+                    icon={<CheckCircle2 size={16} />}
+                    disabled={!slotId}
+                    loading={bookingLoading}
+                    onClick={() => void submit()}
+                  >
+                    Xác nhận đặt lịch
+                  </Button>
+                  <small>
+                    {slotId
+                      ? "Lễ tân sẽ nhận được lịch. Bạn vào hàng đợi sau khi check-in."
+                      : "Hoàn tất các bước bên trái để đặt lịch."}
+                  </small>
+                </div>
+              </Card>
+            </Col>
+          </Row>
+        </>
+      )}
+
+      {view !== "book" && (
+          <Card
+            className="appointment-list-card"
+            title="Lịch hẹn của bạn"
+            extra={
+              <Segmented
+                value={tab}
+                onChange={(value) => setTab(value as Filter)}
+                options={(Object.keys(FILTER_LABEL) as Filter[]).map((value) => ({
+                  value,
+                  label: `${FILTER_LABEL[value]} (${inTab(value).length})`,
+                }))}
+              />
+            }
+          >
+            {shown.length === 0 ? (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="Không có lịch hẹn nào trong mục này"
+              />
+            ) : (
+              <div className="appt-list">
+                {shown.map((item) => {
+                  const start = item.startAt ? dayjs(item.startAt) : undefined;
+                  const ticket = queueTickets.find((entry) => entry.appointmentId === item.id);
+                  const progress = queueTickets.some(
+                    (entry) =>
+                      entry.appointmentId === item.id &&
+                      ["in_service", "completed"].includes(entry.status),
+                  )
+                    ? 2
+                    : ticket
+                      ? 1
+                      : 0;
+                  const group = groupOf(item, now);
+                  const meta = group === "expired" ? { label: "Hết hạn", color: "red" } : STATUS_META[item.status];
+                  return (
+                    <article key={item.id} className={`appt-item is-${group === "expired" ? "missed" : item.status}`}>
+                      <div className="appt-date">
+                        <small>{start ? WEEKDAY[start.day()] : ""}</small>
+                        <strong>{start ? start.format("DD") : item.date}</strong>
+                        <small>{start ? `Thg ${start.format("M")}` : ""}</small>
+                      </div>
+                      <div className="appt-main">
+                        <div className="appt-title">
+                          <strong>{item.time}</strong>
+                          <Tag bordered={false} color={meta.color}>{meta.label}</Tag>
+                          {item.id === nextAppointment?.id && (
+                            <Tag bordered={false} color="gold">Gần nhất</Tag>
+                          )}
+                        </div>
+                        <div className="appt-meta">
+                          <span><Stethoscope size={14} /> {doctorName(item.doctorId)}</span>
+                          {item.department && <span>{item.department}</span>}
+                          <span>
+                            {item.mode === "video" ? <Video size={14} /> : <Building2 size={14} />}
+                            {item.mode === "video" ? "Trực tuyến" : "Tại phòng khám"}
+                          </span>
+                          {item.status === "cancelled" && item.cancelReason && (
+                            <span className="appt-reason">Lý do: {item.cancelReason}</span>
+                          )}
+                        </div>
+                      </div>
+                      {group === "valid" && (
+                        <>
+                          <div className="appt-progress">
+                            <Steps
+                              size="small"
+                              responsive={false}
+                              current={progress}
+                              items={[{ title: "Đã đặt" }, { title: "Check-in" }, { title: "Đang khám" }]}
+                            />
+                          </div>
+                          <div className="appt-actions">
+                            <Button
+                              icon={<CalendarClock size={15} />}
+                              onClick={() => {
+                                setRescheduleTarget(item);
+                                setRescheduleDate(null);
+                                setRescheduleSlots([]);
+                                setRescheduleSlotId(undefined);
+                              }}
+                            >
+                              Đổi lịch
+                            </Button>
+                            <Button danger type="text" onClick={() => cancel(item)}>
+                              Hủy
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+      )}
 
       <Modal
         title="Đổi lịch hẹn"

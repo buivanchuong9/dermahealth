@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, App, Avatar, Badge, Button, Dropdown, Empty, Modal, Select, Spin, Switch, Tag, Typography } from 'antd';
+import { Alert, App, Avatar, Badge, Button, Dropdown, Empty, Modal, Popconfirm, Select, Spin, Switch, Tag, Typography } from 'antd';
 import ChatThread from '../../../components/chat/ChatThread';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import { createPoller, type Poller } from '../../../components/chat/polling';
 import { inboxArrivals } from '../../../components/chat/logic';
 import { playNewMessageSound } from '../../../components/chat/sound';
 import PatientPanel from './PatientPanel';
-import { ArrowLeft, ChevronDown, Info } from 'lucide-react';
-import { getConversation, type ConversationStatus } from '../../../api/chat';
+import { ArrowLeft, ChevronDown, Info, Trash2 } from 'lucide-react';
+import { deleteConversation, getConversation, type ConversationStatus } from '../../../api/chat';
 import {
   claimConversation,
   closeConversation,
@@ -218,6 +218,7 @@ export default function InboxPage() {
               key={selected}
               conversationId={selected}
               side="staff"
+              patient={current?.patient}
               onMeta={refreshDetail}
               header={(online) => (
                 <header className="inbox__header">
@@ -256,6 +257,26 @@ export default function InboxPage() {
                             </Button>
                           </>
                         )}
+                        {current.canManage && (
+                          <Popconfirm
+                            title="Xoá cuộc trò chuyện này?"
+                            description="Chỉ xoá ở phía phòng khám. Bệnh nhân vẫn còn cuộc trò chuyện này."
+                            okText="Xoá"
+                            cancelText="Huỷ"
+                            okButtonProps={{ danger: true }}
+                            onConfirm={() =>
+                              run(async () => {
+                                await deleteConversation(current.id);
+                                setSelected(null);
+                                setDetail(null);
+                                setItems((list) => list.filter((item) => item.id !== current.id));
+                                setOlder((list) => list.filter((item) => item.id !== current.id));
+                              })
+                            }
+                          >
+                            <Button danger type="text" disabled={busy} aria-label="Xoá cuộc trò chuyện" title="Xoá cuộc trò chuyện" icon={<Trash2 size={18} />} />
+                          </Popconfirm>
+                        )}
                         <Button type="text" aria-label="Thông tin bệnh nhân" icon={<Info size={18} />} onClick={() => setInfoOpen((value) => !value)} />
                       </div>
                     </>
@@ -264,7 +285,10 @@ export default function InboxPage() {
               )}
               composerBlock={(live) => {
                 if (!current) return 'Đang tải hội thoại…';
-                return (live ?? current.status) === 'closed' ? 'Hội thoại đã đóng. Mở lại để trả lời.' : undefined;
+                if ((live ?? current.status) === 'closed') return 'Hội thoại đã đóng. Mở lại để trả lời.';
+                // Chỉ người phụ trách được trả lời; người khác phải nhận hoặc được chuyển giao trước.
+                if (!current.assignedStaff) return 'Bấm "Nhận hội thoại" để trả lời.';
+                return current.assignedToMe ? undefined : `Chỉ ${current.assignedStaff.name} được trả lời hội thoại này.`;
               }}
               empty={<Empty description="Chưa có tin nhắn" />}
             />
