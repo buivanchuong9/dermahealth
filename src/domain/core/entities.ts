@@ -62,6 +62,7 @@ export interface Appointment {
   mode: 'video' | 'in_person';
   status: 'upcoming' | 'done' | 'cancelled' | 'missed';
   encounterId?: EncounterId;
+  organizationId?: string;
   clinicLocationId?: string;
   clinicName?: string;
   department?: string;
