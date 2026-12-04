@@ -10,10 +10,20 @@ import { listChatClinics, listMyConversations, startConversation } from './api';
 import type { Appointment } from '../../../domain/core/entities';
 import { appointmentRepository } from '../../../domain/repositories';
 import { useStore } from '../../../state/useStore';
+import { useAppState } from '../../../state/useAppState';
 import { isExpired, useNow } from '../../../components/appointments/expiry';
 import './messages.css';
 
 const { Title } = Typography;
+
+const hiddenKey = (patientId?: string) => `dermahealth:chat:hidden:${patientId}`;
+function readHidden(patientId?: string): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(hiddenKey(patientId)) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+}
 
 type View =
   | { kind: 'loading' }
@@ -35,6 +45,8 @@ export default function MessagesPage() {
   const [starting, setStarting] = useState(false);
   const appointments = useStore(appointmentRepository);
   const now = useNow();
+  const { currentPatient } = useAppState();
+  const [hidden, setHidden] = useState(() => readHidden(currentPatient?.id));
 
   const load = useCallback(async () => {
     try {
@@ -89,6 +101,17 @@ export default function MessagesPage() {
   const removeConversation = async (conversationId: string) => {
     try {
       await deleteConversation(conversationId);
+      const appointmentId = view.kind === 'chat' ? view.appointmentId : null;
+      // Server chưa tách theo lịch thì thứ vừa xoá là hội thoại chung, không ẩn lịch nào.
+      if (appointmentId && view.kind === 'chat' && !view.unsupported) {
+        const next = [...hidden, appointmentId];
+        setHidden(next);
+        try {
+          localStorage.setItem(hiddenKey(currentPatient?.id), JSON.stringify(next));
+        } catch {
+          // không lưu được thì chỉ ẩn trong phiên này
+        }
+      }
       setView({ kind: 'loading' });
       await load();
     } catch (error) {
@@ -110,6 +133,7 @@ export default function MessagesPage() {
   // Chỉ khoá khung chat riêng của lịch. Hội thoại chung (server chưa tách theo lịch) vẫn nhắn được.
   const linked = view.kind === 'chat' && !view.unsupported ? appointments.find((item) => item.id === view.appointmentId) : undefined;
   const expired = !!linked && isExpired(linked, now);
+  const cancelled = linked?.status === 'cancelled';
 
   return (
     <div className="messages-page">
@@ -136,6 +160,7 @@ export default function MessagesPage() {
             conversations={conversations}
             activeId={view.id}
             activeAppointmentId={view.appointmentId}
+            hidden={hidden}
             onPick={pick}
             onShared={(item) => setView({ kind: 'chat', id: item.id, appointmentId: null })}
           />
@@ -149,7 +174,7 @@ export default function MessagesPage() {
             )}
             <Popconfirm
               title="Xoá cuộc trò chuyện này?"
-              description="Chỉ xoá ở phía bạn. Phòng khám vẫn còn cuộc trò chuyện này."
+              description="Cuộc trò chuyện và dòng lịch này sẽ biến khỏi danh sách tin nhắn của bạn. Phòng khám vẫn còn, lịch khám không bị huỷ."
               okText="Xoá"
               cancelText="Huỷ"
               okButtonProps={{ danger: true }}
@@ -163,7 +188,10 @@ export default function MessagesPage() {
               key={view.id}
               conversationId={view.id}
               side="patient"
-              composerBlock={() => (expired ? 'Lịch khám đã hết hạn, bạn không thể nhắn thêm trong cuộc trò chuyện này.' : undefined)}
+              composerBlock={() => {
+                if (cancelled) return 'Lịch khám đã huỷ, bạn không thể nhắn thêm trong cuộc trò chuyện này.';
+                return expired ? 'Lịch khám đã hết hạn, bạn không thể nhắn thêm trong cuộc trò chuyện này.' : undefined;
+              }}
               onMeta={() => {
                 refreshDetail();
                 refreshList();
