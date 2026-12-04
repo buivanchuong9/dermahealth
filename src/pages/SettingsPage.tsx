@@ -24,6 +24,7 @@ import {
   type ApiPatient,
 } from '../api/clinical';
 
+import SoundToggle from '../components/chat/SoundToggle';
 const { Title, Text, Paragraph } = Typography;
 
 const CONSENT_LABEL: Record<string, string> = {
@@ -357,6 +358,7 @@ export default function SettingsPage() {
         <Col xs={24} md={18}>
           {active === 'notif' && (
             <Card title="Cài đặt thông báo" size="small">
+              <div style={{ marginBottom: 12 }}><SoundToggle /></div>
               {preferences && ([
                 ['inApp', 'Thông báo trong ứng dụng', 'Hiển thị thông báo trực tiếp trong DermaHealth'],
                 ['email', 'Thông báo qua email', 'Nhận cập nhật và nhắc lịch qua email'],

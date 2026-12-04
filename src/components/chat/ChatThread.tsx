@@ -28,6 +28,7 @@ export default function ChatThread({
   composerBlock,
   onMeta,
   empty,
+  header,
 }: {
   conversationId: string;
   side: 'patient' | 'staff';
@@ -35,6 +36,8 @@ export default function ChatThread({
   /** Called when the status or assignee seen by polling changes. */
   onMeta?: () => void;
   empty?: ReactNode;
+  /** Replaces the presence line; receives whether the other side is online. */
+  header?: (peerOnline: boolean | undefined) => ReactNode;
 }) {
   const chat = useConversation(conversationId, side);
   const { message: toast } = App.useApp();
@@ -79,7 +82,7 @@ export default function ChatThread({
   return (
     <div className="chat-thread">
       {chat.offline && <Alert type="warning" banner message="Mất kết nối, đang thử lại…" />}
-      {chat.meta?.peerOnline !== undefined && (
+      {header ? header(chat.meta?.peerOnline) : chat.meta?.peerOnline !== undefined && (
         <div className={chat.meta.peerOnline ? 'chat-presence chat-presence--on' : 'chat-presence'}>
           {chat.meta.peerOnline ? `${peer} đang trực tuyến` : `${peer} đang ngoại tuyến`}
         </div>
