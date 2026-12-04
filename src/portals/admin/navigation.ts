@@ -1,12 +1,14 @@
 import { Activity, Calendar, Clock, Cpu, Heart, Home, Inbox, KeyRound, ListChecks, MapPinned, MessageCircle, MonitorPlay, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
+import { getUnreadCount } from '../../api/chat';
+import { getGroupsUnread } from './groups/api';
 import type { PortalNavigation } from '../../shared/navigation';
 
 export const navigation: PortalNavigation = {
   main: [
     { key: '/app/dashboard', label: 'Tổng quan', icon: Home, capability: 'screen.dashboard', permissions: ['module.dashboard.view'] },
     { key: '/app/appointments', label: 'Lịch hẹn', icon: Calendar, capability: 'screen.appointments', permissions: ['module.appointments.access'] },
-    { key: '/app/inbox', label: 'Hộp thư bệnh nhân', icon: Inbox, capability: 'screen.inbox' },
-    { key: '/app/groups', label: 'Nhóm nội bộ', icon: Inbox, capability: 'screen.groups' },
+    { key: '/app/inbox', label: 'Hộp thư bệnh nhân', icon: Inbox, capability: 'screen.inbox', unread: getUnreadCount },
+    { key: '/app/groups', label: 'Nhóm nội bộ', icon: Inbox, capability: 'screen.groups', unread: getGroupsUnread },
   {
     key: 'group:exam', label: 'Khám bệnh', icon: Stethoscope,
     children: [

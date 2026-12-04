@@ -53,6 +53,8 @@ export interface Reaction {
 export interface MessagePage {
   /** The whole conversation's. Absent on a server older than 2.9.4. */
   reactions?: Reaction[];
+  /** Newest pin first. Absent on a server older than 2.9.7. */
+  pinned?: Array<QuotedMessage & { id: string }>;
   items: ChatMessage[];
   hasMore: boolean;
   status: ConversationStatus;
@@ -71,6 +73,14 @@ export const getConversation = <T extends ConversationDetail = ConversationDetai
 
 export const listMessages = (id: string, afterSeq: number) =>
   http.get<MessagePage>(`${conversationPath(id)}/messages?afterSeq=${afterSeq}&limit=100`);
+
+export const pinMessage = (conversationId: string, messageId: string, pinned: boolean) =>
+  http.post<unknown>(
+    `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}/pin`,
+    { pinned },
+  );
+
+export const getUnreadCount = () => http.get<{ count: number }>("/api/v1/chat/unread").then((r) => r.count);
 
 export const sendMessage = (
   id: string,

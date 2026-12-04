@@ -3,6 +3,7 @@ import {
   listMessages,
   markRead,
   openConversationEvents,
+  pinMessage,
   reactToMessage,
   sendMessage,
   type ChatMessage,
@@ -41,6 +42,7 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
   const [fatal, setFatal] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [reactions, setReactions] = useState<Reaction[] | undefined>();
+  const [pinned, setPinned] = useState<MessagePage['pinned']>();
   const poller = useRef<Poller | null>(null);
   const inFlight = useRef(new Set<string>());
 
@@ -67,6 +69,7 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
         } while (page.hasMore);
         primed = true;
         setReactions(page.reactions);
+        setPinned(page.pinned);
         setMeta({
           status: page.status,
           assignedStaffId: page.assignedStaffId,
@@ -180,6 +183,14 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
     [conversationId],
   );
 
+  const pin = useCallback(
+    async (messageId: string, value: boolean) => {
+      await pinMessage(conversationId, messageId, value);
+      poller.current?.poke();
+    },
+    [conversationId],
+  );
+
   const dismiss = useCallback(
     (clientMessageId: string) =>
       setOutbox((current) => current.filter((item) => item.clientMessageId !== clientMessageId)),
@@ -194,6 +205,8 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
     typing,
     reactions,
     react,
+    pinned,
+    pin,
     loaded,
     offline,
     fatal,

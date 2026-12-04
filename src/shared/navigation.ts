@@ -11,6 +11,8 @@ export interface NavItem {
   capability?: Capability;
   permissions?: string[];
   children?: NavItem[];
+  /** Count for the red badge beside the item. Must be a stable function. */
+  unread?: () => Promise<number>;
 }
 
 /** The menu of one portal. Each portal supplies its own, so the other's labels are never bundled. */

@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { Alert, App, Button, Input, Mentions, Popconfirm, Spin, Tag } from 'antd';
-import { Send } from 'lucide-react';
+import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin, Tag } from 'antd';
+import { Send, UserPlus } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
+import MessageActions from '../../../components/chat/MessageActions';
+import PinnedBar from '../../../components/chat/PinnedBar';
+import { jumpTo } from '../../../components/chat/jumpTo';
 import { mergeBySeq } from '../../../components/chat/logic';
 import { createPoller, type Poller } from '../../../components/chat/polling';
 import { playNewMessageSound } from '../../../components/chat/sound';
 import {
   getGroup,
-  inviteMember,
   leaveGroup,
   listGroupMessages,
   markGroupRead,
+  pinGroupMessage,
   sendGroupMessage,
   type GroupMessage,
   type Member,
 } from './api';
+import InviteModal from './InviteModal';
 
 /** Message text with the tagged names highlighted. Plain text only, never HTML. */
 function withMentions(message: GroupMessage): Array<string | ReactElement> {
@@ -38,12 +42,14 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
   const [loaded, setLoaded] = useState(false);
   const [fatal, setFatal] = useState('');
   const [text, setText] = useState('');
-  const [email, setEmail] = useState('');
+  const [inviting, setInviting] = useState(false);
   const [sending, setSending] = useState(false);
+  const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
+  const [pinned, setPinned] = useState<GroupMessage[] | undefined>();
   const poller = useRef<Poller | null>(null);
   const end = useRef<HTMLDivElement>(null);
   // Kept until the server confirms, so a retry stores the message once.
-  const pending = useRef<{ body: string; id: string } | null>(null);
+  const pending = useRef<{ body: string; replyToId?: string; id: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +69,7 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
           setMessages((current) => mergeBySeq(current, items));
         } while (page.hasMore);
         primed = true;
+        setPinned(page.pinned);
         setMembers(group.members);
         setLoaded(true);
         if (cursor > before) await markGroupRead(groupId, cursor);
@@ -89,16 +96,21 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
   const send = async () => {
     const body = text.trim();
     if (!body || sending) return;
-    if (pending.current?.body !== body) pending.current = { body, id: crypto.randomUUID() };
+    const replyToId = replyTo?.id;
+    if (pending.current?.body !== body || pending.current.replyToId !== replyToId) {
+      pending.current = { body, replyToId, id: crypto.randomUUID() };
+    }
     setSending(true);
     try {
       await sendGroupMessage(groupId, {
         body,
         clientMessageId: pending.current.id,
+        replyToId,
         mentionIds: others.filter((m) => body.includes(`@${m.displayName}`)).map((m) => m.id),
       });
       pending.current = null;
       setText('');
+      setReplyTo(null);
       poller.current?.poke();
     } catch (error) {
       void toast.error((error as Error).message);
@@ -107,16 +119,12 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
     }
   };
 
-  const invite = async () => {
-    try {
-      await inviteMember(groupId, email.trim());
-      setEmail('');
-      void toast.success('Đã gửi lời mời. Đồng nghiệp cần chấp nhận trong mục Nhóm nội bộ.');
-      poller.current?.poke();
-    } catch (error) {
-      void toast.error((error as Error).message);
-    }
-  };
+  const isPinned = (id: string) => pinned?.some((item) => item.id === id);
+  const pin = (id: string, value: boolean) =>
+    pinGroupMessage(groupId, id, value).then(
+      () => poller.current?.poke(),
+      (error: Error) => void toast.error(error.message),
+    );
 
   if (fatal) return <Alert type="error" showIcon message={fatal} />;
 
@@ -125,20 +133,16 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
       <div className="groups__members">
         {members.map((member) => (
           <Tag key={member.id} color={member.accepted ? 'blue' : 'default'}>
+            <Avatar size={18} src={member.avatarUrl ?? undefined}>{member.displayName.trim().split(' ').pop()?.[0]}</Avatar>{' '}
             {member.me ? 'Bạn' : member.displayName}
             {!member.accepted && ' (chờ chấp nhận)'}
           </Tag>
         ))}
       </div>
       <div className="groups__tools">
-        <Input.Search
-          type="email"
-          placeholder="Mời đồng nghiệp bằng email"
-          enterButton="Mời"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          onSearch={() => email.trim() && void invite()}
-        />
+        <Button type="primary" icon={<UserPlus size={16} />} onClick={() => setInviting(true)}>
+          Thêm thành viên
+        </Button>
         <Popconfirm
           title="Rời nhóm này?"
           okText="Rời nhóm"
@@ -148,20 +152,53 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
           <Button danger>Rời nhóm</Button>
         </Popconfirm>
       </div>
+      {inviting && (
+        <InviteModal
+          groupId={groupId}
+          onClose={() => {
+            setInviting(false);
+            poller.current?.poke();
+          }}
+        />
+      )}
+      <PinnedBar
+        items={(pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: `${item.senderName}: ${item.body.slice(0, 80)}` }))}
+        onUnpin={(id) => void pin(id, false)}
+      />
       <div className="chat-messages" role="log" aria-label="Tin nhắn nhóm">
         {!loaded && <Spin />}
         {messages.map((message) => (
           <div
             key={message.seq}
+            data-seq={message.seq}
             className={`chat-bubble${message.mine ? ' chat-bubble--mine' : ''}${message.mentionsMe ? ' groups__tagged' : ''}`}
           >
             <strong>{message.mine ? 'Bạn' : message.senderName}</strong>
+            {message.replyTo && (
+              <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
+                <b>{message.replyTo.senderName}</b>
+                {message.replyTo.excerpt.slice(0, 80)}
+              </blockquote>
+            )}
             <p>{withMentions(message)}</p>
             <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>
+            <div className="chat-bubble__footer">
+              <MessageActions
+                onReply={() => setReplyTo(message)}
+                pinned={isPinned(message.id)}
+                onPin={() => void pin(message.id, !isPinned(message.id))}
+              />
+            </div>
           </div>
         ))}
         <div ref={end} />
       </div>
+      {replyTo && (
+        <div className="chat-replying">
+          <span>Trả lời {replyTo.mine ? 'chính bạn' : replyTo.senderName}: {replyTo.body.slice(0, 80)}</span>
+          <button type="button" onClick={() => setReplyTo(null)} aria-label="Hủy trả lời">✕</button>
+        </div>
+      )}
       <div className="chat-composer__row">
         <Mentions
           value={text}

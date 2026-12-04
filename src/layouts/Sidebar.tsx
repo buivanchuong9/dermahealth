@@ -3,6 +3,7 @@ import { Layout, Menu, Typography, Button, Divider, type MenuProps } from 'antd'
 import {
   TriangleAlert,
 } from 'lucide-react';
+import NavBadge from '../components/chat/NavBadge';
 import { AppLogo } from '../components/brand';
 import { useAppState } from '../state/useAppState';
 import { usePortalNavigation, type NavItem } from '../shared/navigation';
@@ -44,7 +45,12 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     list.map((i) => ({
       key: i.key,
       icon: iconEl(i.icon),
-      label: i.label,
+      label: i.unread ? (
+        <>
+          {i.label}
+          <NavBadge label={i.label} load={i.unread} here={location.pathname === i.key} />
+        </>
+      ) : i.label,
       ...(i.children ? { children: toMenuItems(i.children) } : {}),
     }));
 

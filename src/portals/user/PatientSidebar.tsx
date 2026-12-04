@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CalendarClock, CalendarPlus, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import NavBadge from '../../components/chat/NavBadge';
 import { useAppState } from '../../state/useAppState';
 import { useStore } from '../../state/useStore';
 import { appointmentRepository } from '../../domain/repositories';
@@ -66,6 +67,7 @@ export default function PatientSidebar({ items, isActive, go }: Props) {
     >
       <item.icon size={18} />
       <span className="patient-nav__text">{item.label}</span>
+      {item.unread && <NavBadge label={item.label} load={item.unread} here={isActive(item.key)} />}
       {item.key === '/app/appointments' && next.length > 0 && <em>{next.length}</em>}
     </button>
   );

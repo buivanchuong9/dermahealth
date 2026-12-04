@@ -3,6 +3,8 @@ import { Alert, App, Button, Spin } from 'antd';
 import MessageActions from './MessageActions';
 import ChatImage from './ChatImage';
 import Composer from './Composer';
+import PinnedBar from './PinnedBar';
+import { jumpTo } from './jumpTo';
 import { useConversation } from './useConversation';
 import type { ChatMessage, ConversationStatus } from '../../api/chat';
 import './chat.css';
@@ -65,6 +67,9 @@ export default function ChatThread({
   const react = (id: string, emoji: string | null) =>
     void chat.react(id, emoji).catch((error: Error) => void toast.error(error.message));
 
+  const pin = (id: string, value: boolean) =>
+    void chat.pin(id, value).catch((error: Error) => void toast.error(error.message));
+
   if (chat.fatal) {
     return <Alert type="error" showIcon message="Không thể tiếp tục xem hội thoại này" description={chat.fatal} />;
   }
@@ -77,14 +82,18 @@ export default function ChatThread({
           {chat.meta.peerOnline ? `${peer} đang trực tuyến` : `${peer} đang ngoại tuyến`}
         </div>
       )}
+      <PinnedBar
+        items={(chat.pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: preview(item.excerpt, item.attachmentCount) }))}
+        onUnpin={(id) => pin(id, false)}
+      />
       <div className="chat-messages" role="log" aria-label="Tin nhắn">
         {!chat.loaded && <Spin />}
         {chat.loaded && count === 0 && empty}
         {chat.messages.map((message) => (
-          <div key={message.seq} className={message.mine ? 'chat-bubble chat-bubble--mine' : 'chat-bubble'}>
+          <div key={message.seq} data-seq={message.seq} className={message.mine ? 'chat-bubble chat-bubble--mine' : 'chat-bubble'}>
             <strong>{author(message)}</strong>
             {message.replyTo && (
-              <blockquote className="chat-quote">
+              <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
                 <b>{message.replyTo.senderRole === 'patient' ? 'Bệnh nhân' : (message.replyTo.senderName ?? 'Nhân viên phòng khám')}</b>
                 {preview(message.replyTo.excerpt, message.replyTo.attachmentCount)}
               </blockquote>
@@ -117,6 +126,8 @@ export default function ChatThread({
                   current={chat.reactions.find((item) => item.mine && item.messageId === message.id)?.emoji}
                   onReply={blocked ? undefined : () => setReplyTo(message)}
                   onReact={(emoji) => react(message.id, emoji)}
+                  pinned={chat.pinned?.some((item) => item.id === message.id)}
+                  onPin={chat.pinned && (() => pin(message.id, !chat.pinned?.some((item) => item.id === message.id)))}
                 />
               </div>
             )}

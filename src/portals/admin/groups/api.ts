@@ -7,7 +7,8 @@ export interface Overview {
   groups: GroupSummary[];
   invitations: Invitation[];
 }
-export interface Member { id: string; displayName: string; accepted: boolean; me: boolean }
+export interface Member { id: string; displayName: string; accepted: boolean; me: boolean; avatarUrl: string | null }
+export interface Candidate { id: string; displayName: string; email: string; avatarUrl: string | null }
 export interface GroupMessage {
   id: string;
   seq: number;
@@ -16,6 +17,7 @@ export interface GroupMessage {
   body: string;
   mentions: Array<{ id: string; displayName: string }>;
   mentionsMe: boolean;
+  replyTo?: { seq: number; senderName: string; excerpt: string } | null;
   createdAt: string;
 }
 
@@ -26,14 +28,20 @@ export const getOverview = () => http.get<Overview>(base);
 export const createGroup = (organizationId: string, name: string) =>
   http.post<{ id: string }>(base, { organizationId, name });
 export const getGroup = (id: string) => http.get<{ id: string; name: string; members: Member[] }>(one(id));
+export const listCandidates = (id: string) => http.get<Candidate[]>(`${one(id)}/candidates`);
 export const inviteMember = (id: string, email: string) => http.post<unknown>(`${one(id)}/invitations`, { email });
 export const acceptInvitation = (id: string) => http.post<unknown>(`${one(id)}/accept`);
 export const leaveGroup = (id: string) => http.post<unknown>(`${one(id)}/leave`);
 export const listGroupMessages = (id: string, afterSeq: number) =>
-  http.get<{ items: GroupMessage[]; hasMore: boolean }>(`${one(id)}/messages?afterSeq=${afterSeq}`);
+  http.get<{ items: GroupMessage[]; hasMore: boolean; pinned?: GroupMessage[] }>(`${one(id)}/messages?afterSeq=${afterSeq}`);
 export const sendGroupMessage = (
   id: string,
-  message: { body: string; clientMessageId: string; mentionIds: string[] },
+  message: { body: string; clientMessageId: string; mentionIds: string[]; replyToId?: string },
 ) => http.post<GroupMessage>(`${one(id)}/messages`, message);
 export const markGroupRead = (id: string, lastReadSeq: number) =>
   http.post<unknown>(`${one(id)}/read`, { lastReadSeq });
+export const pinGroupMessage = (id: string, messageId: string, pinned: boolean) =>
+  http.post<unknown>(`${one(id)}/messages/${encodeURIComponent(messageId)}/pin`, { pinned });
+/** Unread messages plus invitations waiting, for the menu badge. */
+export const getGroupsUnread = () =>
+  getOverview().then((o) => o.groups.reduce((sum, g) => sum + g.unreadCount, o.invitations.length));

@@ -6,4 +6,10 @@
 .groups__members { display: flex; flex-wrap: wrap; gap: 4px; }
 .groups__tools { display: flex; gap: 8px; }
 .groups__tagged { outline: 2px solid #f59e0b; }
+/* .ant-checkbox-group is inline-flex and wraps; the picker is a single column. */
+.groups__picker.ant-checkbox-group { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; max-height: 50vh; overflow-y: auto; margin-top: 8px; }
+.groups__person { align-items: center; padding: 6px 4px; }
+.groups__person > span:last-child { display: flex; align-items: center; gap: 10px; }
+.groups__person strong, .groups__person small { display: block; }
+.groups__person small { color: #6b7280; }
 @media (max-width: 800px) { .groups { grid-template-columns: 1fr; height: auto; } .groups__thread { height: 70vh; } }
