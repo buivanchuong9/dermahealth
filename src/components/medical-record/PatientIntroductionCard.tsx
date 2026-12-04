@@ -49,6 +49,8 @@ import {
   addCurrentMedication,
   updateCurrentMedication,
 } from '../../api/lifetimeMedicalRecord';
+import { useAppState } from '../../state/useAppState';
+import { ALLERGY_SEVERITY_LABELS, PROBLEM_SEVERITY_LABELS, severityLabel } from '../../domain/medicalLabels';
 
 const { Text, Title } = Typography;
 
@@ -72,13 +74,6 @@ const SEVERITY_COLORS: Record<string, string> = {
   life_threatening: 'red',
 };
 
-const SEVERITY_LABELS: Record<string, string> = {
-  mild: 'Nhẹ',
-  moderate: 'Trung bình',
-  severe: 'Nặng',
-  life_threatening: 'Đe dọa tính mạng',
-};
-
 const PROBLEM_STATUS_LABEL: Record<string, string> = {
   active: 'Đang hoạt động',
   inactive: 'Không hoạt động',
@@ -89,13 +84,6 @@ const PROBLEM_STATUS_COLOR: Record<string, string> = {
   active: 'red',
   inactive: 'default',
   resolved: 'green',
-};
-
-const SEVERITY_LABEL_SHORT: Record<string, string> = {
-  mild: 'Nhẹ',
-  moderate: 'TB',
-  severe: 'Nặng',
-  critical: 'Nguy kịch',
 };
 
 const VITAL_LABEL: Record<string, string> = {
@@ -147,7 +135,7 @@ function allergyAuthorityLabel(a: AllergyIntolerance): {
     case 'entered_in_error':
       return { label: 'Đã xác định nhập sai', color: 'default', tooltip: 'Bản ghi bị đánh dấu nhập nhầm' };
     case 'patient_reported':
-      return { label: 'Bạn đã cung cấp', color: 'orange', tooltip: 'Chờ nhân viên y tế xác nhận' };
+      return { label: 'Bạn đã cung cấp', color: 'blue', tooltip: 'Thông tin do bạn tự khai' };
     default:
       return { label: 'Chờ nhân viên y tế xác nhận', color: 'default', tooltip: 'Chưa được xác minh' };
   }
@@ -284,6 +272,7 @@ interface Props {
 
 export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, onRecordUpdated }) => {
   const { message } = AntApp.useApp();
+  const { role, currentUser } = useAppState();
   const [addAllergyOpen, setAddAllergyOpen] = useState(false);
   const [narrativeOpen, setNarrativeOpen] = useState(false);
   const [addProblemOpen, setAddProblemOpen] = useState(false);
@@ -437,7 +426,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
 
   return (
     <>
-      <Card bordered={false} className="emr-card" style={{ marginBottom: 16 }}>
+      <Card bordered={false} className="emr-card emr-intro-card" style={{ marginBottom: 16 }}>
         <Title level={5} style={{ margin: '0 0 16px', color: '#0f172a', fontWeight: 700, fontSize: 15 }}>
           <User size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />
           Giới thiệu về tôi
@@ -546,6 +535,211 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                 </Text>
               )}
             </div>
+
+            {/* Vấn đề sức khỏe và thuốc nằm ngay dưới thể trạng */}
+          {/* Persistent problem list */}
+          <div style={{ marginTop: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Space>
+                <Stethoscope size={15} style={{ color: '#6366f1' }} />
+                <Text strong style={{ fontSize: 13 }}>Danh sách vấn đề sức khỏe</Text>
+                {problemList.filter((p) => p.status === 'active').length > 0 && (
+                  <Tag color="red">{problemList.filter((p) => p.status === 'active').length} đang mắc</Tag>
+                )}
+              </Space>
+              <Button
+                size="small"
+                type="dashed"
+                icon={<Plus size={12} />}
+                onClick={() => { problemForm.resetFields(); setEditProblemId(null); setAddProblemOpen(true); }}
+              >
+                Thêm
+              </Button>
+            </div>
+            {problemList.length === 0 && (
+              <Text type="secondary" style={{ fontSize: 12, fontStyle: 'italic' }}>Chưa có chẩn đoán bền vững nào được ghi nhận</Text>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {problemList.map((entry) => (
+                <div
+                  key={entry.id}
+                  style={{
+                    background: entry.status === 'active' ? '#fef2f2' : '#f8fafc',
+                    border: `1px solid ${entry.status === 'active' ? '#fecaca' : '#e2e8f0'}`,
+                    borderRadius: 8,
+                    padding: '8px 12px',
+                    opacity: entry.status === 'resolved' ? 0.65 : 1,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div>
+                      <Space size={4} wrap>
+                        <Text strong style={{ fontSize: 13, color: entry.status === 'active' ? '#dc2626' : '#475569' }}>
+                          {entry.conditionName}
+                        </Text>
+                        {entry.conditionCode && (
+                          <Tag color="default" style={{ fontSize: 10, padding: '0 4px', fontFamily: 'monospace' }}>{entry.conditionCode}</Tag>
+                        )}
+                        <Tag color={PROBLEM_STATUS_COLOR[entry.status] ?? 'default'} style={{ fontSize: 10, padding: '0 4px' }}>
+                          {PROBLEM_STATUS_LABEL[entry.status] ?? entry.status}
+                        </Tag>
+                        {entry.severity && (
+                          <Tag color="orange" style={{ fontSize: 10, padding: '0 4px' }}>{severityLabel(entry.severity)}</Tag>
+                        )}
+                      </Space>
+                      {entry.onsetDate && (
+                        <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>
+                          Khởi phát: {formatDate(entry.onsetDate)}
+                        </Text>
+                      )}
+                      {entry.note && (
+                        <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>{entry.note}</Text>
+                      )}
+                    </div>
+                    <Space size={4} direction="vertical" style={{ alignItems: 'flex-end', flexShrink: 0 }}>
+                      <Tooltip title={`Thêm bởi: ${entry.addedByName ?? entry.addedByUserId} · ${formatDate(entry.addedAt)}`}>
+                        <Text type="secondary" style={{ fontSize: 10, cursor: 'help' }}>{entry.addedByUserId === currentUser?.id ? 'Bạn đã thêm' : 'BS ghi nhận'}</Text>
+                      </Tooltip>
+                      {entry.status === 'active' && (
+                        <Space size={4}>
+                          <Tooltip title="Chỉnh sửa">
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<Pencil size={11} />}
+                              style={{ padding: '0 4px', height: 'auto' }}
+                              onClick={() => {
+                                problemForm.setFieldsValue({
+                                  conditionName: entry.conditionName,
+                                  conditionCode: entry.conditionCode ?? '',
+                                  status: entry.status,
+                                  onsetDate: entry.onsetDate ?? '',
+                                  severity: entry.severity ?? undefined,
+                                  note: entry.note ?? '',
+                                });
+                                setEditProblemId(entry.id);
+                                setAddProblemOpen(true);
+                              }}
+                            />
+                          </Tooltip>
+                          <Tooltip title="Đánh dấu đã khỏi">
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<CheckCircle2 size={11} style={{ color: '#16a34a' }} />}
+                              style={{ padding: '0 4px', height: 'auto' }}
+                              onClick={() => handleResolveProblem(entry.id)}
+                            />
+                          </Tooltip>
+                        </Space>
+                      )}
+                    </Space>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Current medications */}
+          <div style={{ marginTop: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Space>
+                <Pill size={15} style={{ color: '#0891b2' }} />
+                <Text strong style={{ fontSize: 13 }}>Thuốc đang dùng thường xuyên</Text>
+                {currentMedications.filter((m) => m.active).length > 0 && (
+                  <Tag color="blue">{currentMedications.filter((m) => m.active).length}</Tag>
+                )}
+              </Space>
+              <Button
+                size="small"
+                type="dashed"
+                icon={<Plus size={12} />}
+                onClick={() => { medForm.resetFields(); setEditMedId(null); setAddMedOpen(true); }}
+              >
+                Thêm
+              </Button>
+            </div>
+            {currentMedications.length === 0 && (
+              <Text type="secondary" style={{ fontSize: 12, fontStyle: 'italic' }}>Chưa có thuốc dùng thường xuyên nào được ghi nhận</Text>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {currentMedications.map((med) => (
+                <div
+                  key={med.id}
+                  style={{
+                    background: med.active ? '#f0f9ff' : '#f8fafc',
+                    border: `1px solid ${med.active ? '#bae6fd' : '#e2e8f0'}`,
+                    borderRadius: 8,
+                    padding: '8px 12px',
+                    opacity: med.active ? 1 : 0.55,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div>
+                      <Space size={4} wrap>
+                        <Pill size={12} style={{ color: med.active ? '#0891b2' : '#94a3b8' }} />
+                        <Text strong style={{ fontSize: 13, color: med.active ? '#0c4a6e' : '#475569' }}>
+                          {med.medicationName}
+                        </Text>
+                        {!med.active && <Tag color="default" style={{ fontSize: 10, padding: '0 4px' }}>Đã ngừng</Tag>}
+                      </Space>
+                      <div style={{ display: 'flex', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
+                        {med.dosage && <Text type="secondary" style={{ fontSize: 11 }}>Liều: {med.dosage}</Text>}
+                        {med.frequency && <Text type="secondary" style={{ fontSize: 11 }}>{med.frequency}</Text>}
+                        {med.route && <Text type="secondary" style={{ fontSize: 11 }}>({med.route})</Text>}
+                      </div>
+                      {med.startedAt && (
+                        <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>
+                          Bắt đầu: {formatDate(med.startedAt)}
+                        </Text>
+                      )}
+                      {med.note && (
+                        <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>{med.note}</Text>
+                      )}
+                    </div>
+                    <Space size={4} direction="vertical" style={{ alignItems: 'flex-end', flexShrink: 0 }}>
+                      <Tooltip title={`Ghi nhận bởi: ${med.addedByName ?? med.addedByUserId} · ${formatDate(med.addedAt)}`}>
+                        <Text type="secondary" style={{ fontSize: 10, cursor: 'help' }}>{med.addedByUserId === currentUser?.id ? 'Bạn đã thêm' : 'BS ghi nhận'}</Text>
+                      </Tooltip>
+                      {med.active && (
+                        <Space size={4}>
+                          <Tooltip title="Chỉnh sửa">
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<Pencil size={11} />}
+                              style={{ padding: '0 4px', height: 'auto' }}
+                              onClick={() => {
+                                medForm.setFieldsValue({
+                                  medicationName: med.medicationName,
+                                  dosage: med.dosage ?? '',
+                                  frequency: med.frequency ?? '',
+                                  route: med.route ?? '',
+                                  startedAt: med.startedAt ?? '',
+                                  note: med.note ?? '',
+                                });
+                                setEditMedId(med.id);
+                                setAddMedOpen(true);
+                              }}
+                            />
+                          </Tooltip>
+                          <Tooltip title="Đánh dấu ngừng thuốc">
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<Ban size={11} style={{ color: '#dc2626' }} />}
+                              style={{ padding: '0 4px', height: 'auto' }}
+                              onClick={() => handleStopMedication(med.id)}
+                            />
+                          </Tooltip>
+                        </Space>
+                      )}
+                    </Space>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
           </Col>
 
           {/* Allergies + Narrative */}
@@ -605,7 +799,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                               <Text strong style={{ fontSize: 13, color: '#dc2626' }}>{a.substance}</Text>
                               {a.severity && (
                                 <Tag color={SEVERITY_COLORS[a.severity] ?? 'default'} style={{ fontSize: 10, padding: '0 4px' }}>
-                                  {SEVERITY_LABELS[a.severity] ?? a.severity}
+                                  {severityLabel(a.severity)}
                                 </Tag>
                               )}
                               <Tag color="default" style={{ fontSize: 10, padding: '0 4px' }}>
@@ -635,7 +829,8 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                                 </Tag>
                               </Tooltip>
                             )}
-                            {a.verificationStatus === 'patient_reported' && (
+                            {/* Xác nhận lâm sàng là việc của nhân viên y tế, bệnh nhân không thấy */}
+                            {role !== 'patient' && a.verificationStatus === 'patient_reported' && (
                               <Button
                                 type="link"
                                 size="small"
@@ -711,214 +906,6 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
             </div>
           </Col>
         </Row>
-
-        {/* Problem list + current medications — full width below the two columns */}
-        <Divider style={{ margin: '16px 0' }} />
-        <Row gutter={[24, 16]}>
-          {/* Persistent problem list */}
-          <Col xs={24} md={12}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <Space>
-                <Stethoscope size={15} style={{ color: '#6366f1' }} />
-                <Text strong style={{ fontSize: 13 }}>Danh sách vấn đề sức khỏe</Text>
-                {problemList.filter((p) => p.status === 'active').length > 0 && (
-                  <Tag color="red">{problemList.filter((p) => p.status === 'active').length} đang mắc</Tag>
-                )}
-              </Space>
-              <Button
-                size="small"
-                type="dashed"
-                icon={<Plus size={12} />}
-                onClick={() => { problemForm.resetFields(); setEditProblemId(null); setAddProblemOpen(true); }}
-              >
-                Thêm
-              </Button>
-            </div>
-            {problemList.length === 0 && (
-              <Text type="secondary" style={{ fontSize: 12, fontStyle: 'italic' }}>Chưa có chẩn đoán bền vững nào được ghi nhận</Text>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {problemList.map((entry) => (
-                <div
-                  key={entry.id}
-                  style={{
-                    background: entry.status === 'active' ? '#fef2f2' : '#f8fafc',
-                    border: `1px solid ${entry.status === 'active' ? '#fecaca' : '#e2e8f0'}`,
-                    borderRadius: 8,
-                    padding: '8px 12px',
-                    opacity: entry.status === 'resolved' ? 0.65 : 1,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
-                      <Space size={4} wrap>
-                        <Text strong style={{ fontSize: 13, color: entry.status === 'active' ? '#dc2626' : '#475569' }}>
-                          {entry.conditionName}
-                        </Text>
-                        {entry.conditionCode && (
-                          <Tag color="default" style={{ fontSize: 10, padding: '0 4px', fontFamily: 'monospace' }}>{entry.conditionCode}</Tag>
-                        )}
-                        <Tag color={PROBLEM_STATUS_COLOR[entry.status] ?? 'default'} style={{ fontSize: 10, padding: '0 4px' }}>
-                          {PROBLEM_STATUS_LABEL[entry.status] ?? entry.status}
-                        </Tag>
-                        {entry.severity && (
-                          <Tag color="orange" style={{ fontSize: 10, padding: '0 4px' }}>{SEVERITY_LABEL_SHORT[entry.severity] ?? entry.severity}</Tag>
-                        )}
-                      </Space>
-                      {entry.onsetDate && (
-                        <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>
-                          Khởi phát: {formatDate(entry.onsetDate)}
-                        </Text>
-                      )}
-                      {entry.note && (
-                        <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>{entry.note}</Text>
-                      )}
-                    </div>
-                    <Space size={4} direction="vertical" style={{ alignItems: 'flex-end', flexShrink: 0 }}>
-                      <Tooltip title={`Thêm bởi: ${entry.addedByName ?? entry.addedByUserId} · ${formatDate(entry.addedAt)}`}>
-                        <Text type="secondary" style={{ fontSize: 10, cursor: 'help' }}>BS ghi nhận</Text>
-                      </Tooltip>
-                      {entry.status === 'active' && (
-                        <Space size={4}>
-                          <Tooltip title="Chỉnh sửa">
-                            <Button
-                              type="text"
-                              size="small"
-                              icon={<Pencil size={11} />}
-                              style={{ padding: '0 4px', height: 'auto' }}
-                              onClick={() => {
-                                problemForm.setFieldsValue({
-                                  conditionName: entry.conditionName,
-                                  conditionCode: entry.conditionCode ?? '',
-                                  status: entry.status,
-                                  onsetDate: entry.onsetDate ?? '',
-                                  severity: entry.severity ?? undefined,
-                                  note: entry.note ?? '',
-                                });
-                                setEditProblemId(entry.id);
-                                setAddProblemOpen(true);
-                              }}
-                            />
-                          </Tooltip>
-                          <Tooltip title="Đánh dấu đã khỏi">
-                            <Button
-                              type="text"
-                              size="small"
-                              icon={<CheckCircle2 size={11} style={{ color: '#16a34a' }} />}
-                              style={{ padding: '0 4px', height: 'auto' }}
-                              onClick={() => handleResolveProblem(entry.id)}
-                            />
-                          </Tooltip>
-                        </Space>
-                      )}
-                    </Space>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Col>
-
-          {/* Current medications */}
-          <Col xs={24} md={12}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <Space>
-                <Pill size={15} style={{ color: '#0891b2' }} />
-                <Text strong style={{ fontSize: 13 }}>Thuốc đang dùng thường xuyên</Text>
-                {currentMedications.filter((m) => m.active).length > 0 && (
-                  <Tag color="blue">{currentMedications.filter((m) => m.active).length}</Tag>
-                )}
-              </Space>
-              <Button
-                size="small"
-                type="dashed"
-                icon={<Plus size={12} />}
-                onClick={() => { medForm.resetFields(); setEditMedId(null); setAddMedOpen(true); }}
-              >
-                Thêm
-              </Button>
-            </div>
-            {currentMedications.length === 0 && (
-              <Text type="secondary" style={{ fontSize: 12, fontStyle: 'italic' }}>Chưa có thuốc dùng thường xuyên nào được ghi nhận</Text>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {currentMedications.map((med) => (
-                <div
-                  key={med.id}
-                  style={{
-                    background: med.active ? '#f0f9ff' : '#f8fafc',
-                    border: `1px solid ${med.active ? '#bae6fd' : '#e2e8f0'}`,
-                    borderRadius: 8,
-                    padding: '8px 12px',
-                    opacity: med.active ? 1 : 0.55,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
-                      <Space size={4} wrap>
-                        <Pill size={12} style={{ color: med.active ? '#0891b2' : '#94a3b8' }} />
-                        <Text strong style={{ fontSize: 13, color: med.active ? '#0c4a6e' : '#475569' }}>
-                          {med.medicationName}
-                        </Text>
-                        {!med.active && <Tag color="default" style={{ fontSize: 10, padding: '0 4px' }}>Đã ngừng</Tag>}
-                      </Space>
-                      <div style={{ display: 'flex', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
-                        {med.dosage && <Text type="secondary" style={{ fontSize: 11 }}>Liều: {med.dosage}</Text>}
-                        {med.frequency && <Text type="secondary" style={{ fontSize: 11 }}>{med.frequency}</Text>}
-                        {med.route && <Text type="secondary" style={{ fontSize: 11 }}>({med.route})</Text>}
-                      </div>
-                      {med.startedAt && (
-                        <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>
-                          Bắt đầu: {formatDate(med.startedAt)}
-                        </Text>
-                      )}
-                      {med.note && (
-                        <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>{med.note}</Text>
-                      )}
-                    </div>
-                    <Space size={4} direction="vertical" style={{ alignItems: 'flex-end', flexShrink: 0 }}>
-                      <Tooltip title={`Ghi nhận bởi: ${med.addedByName ?? med.addedByUserId} · ${formatDate(med.addedAt)}`}>
-                        <Text type="secondary" style={{ fontSize: 10, cursor: 'help' }}>BS ghi nhận</Text>
-                      </Tooltip>
-                      {med.active && (
-                        <Space size={4}>
-                          <Tooltip title="Chỉnh sửa">
-                            <Button
-                              type="text"
-                              size="small"
-                              icon={<Pencil size={11} />}
-                              style={{ padding: '0 4px', height: 'auto' }}
-                              onClick={() => {
-                                medForm.setFieldsValue({
-                                  medicationName: med.medicationName,
-                                  dosage: med.dosage ?? '',
-                                  frequency: med.frequency ?? '',
-                                  route: med.route ?? '',
-                                  startedAt: med.startedAt ?? '',
-                                  note: med.note ?? '',
-                                });
-                                setEditMedId(med.id);
-                                setAddMedOpen(true);
-                              }}
-                            />
-                          </Tooltip>
-                          <Tooltip title="Đánh dấu ngừng thuốc">
-                            <Button
-                              type="text"
-                              size="small"
-                              icon={<Ban size={11} style={{ color: '#dc2626' }} />}
-                              style={{ padding: '0 4px', height: 'auto' }}
-                              onClick={() => handleStopMedication(med.id)}
-                            />
-                          </Tooltip>
-                        </Space>
-                      )}
-                    </Space>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Col>
-        </Row>
       </Card>
 
       {/* Add Allergy Modal */}
@@ -933,7 +920,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
         width={480}
       >
         <Text type="secondary" style={{ display: 'block', marginBottom: 12, fontSize: 12 }}>
-          Thông tin này sẽ được ghi nhận với trạng thái "Bạn đã cung cấp" cho đến khi nhân viên y tế xác nhận.
+          Thông tin được lưu vào hồ sơ ngay, ghi rõ là do bạn cung cấp.
         </Text>
         <Form form={form} layout="vertical">
           <Form.Item name="category" label="Loại dị ứng" rules={[{ required: true }]} initialValue="medication">
@@ -951,7 +938,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
           </Form.Item>
           <Form.Item name="severity" label="Mức độ nặng">
             <Select allowClear placeholder="Chọn mức độ">
-              {Object.entries(SEVERITY_LABELS).map(([k, v]) => (
+              {Object.entries(ALLERGY_SEVERITY_LABELS).map(([k, v]) => (
                 <Select.Option key={k} value={k}>{v}</Select.Option>
               ))}
             </Select>
@@ -1037,12 +1024,11 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
             </Col>
             <Col span={12}>
               <Form.Item name="severity" label="Mức độ">
-                <Select allowClear placeholder="Chọn mức độ">
-                  <Select.Option value="mild">Nhẹ</Select.Option>
-                  <Select.Option value="moderate">Trung bình</Select.Option>
-                  <Select.Option value="severe">Nặng</Select.Option>
-                  <Select.Option value="critical">Nguy kịch</Select.Option>
-                </Select>
+                <Select
+                  allowClear
+                  placeholder="Chọn mức độ"
+                  options={Object.entries(PROBLEM_SEVERITY_LABELS).map(([value, label]) => ({ value, label }))}
+                />
               </Form.Item>
             </Col>
           </Row>

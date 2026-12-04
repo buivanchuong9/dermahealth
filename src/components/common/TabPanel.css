@@ -1,0 +1,3 @@
+/* !important để thắng quy tắc bo góc chung; số đo khớp tab chi tiết trong bệnh án */
+.tab-strip { border-radius: 10px !important; }
+.tab-strip > button { border-radius: 8px !important; }

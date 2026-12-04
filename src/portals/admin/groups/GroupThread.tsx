@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin } from 'antd';
 import { Camera, Paperclip, Send, Trash2, Users } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import FileCard from '../../../components/chat/FileCard';
-import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument } from '../../../components/chat/logic';
+import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument, MAX_IMAGES, pastedFiles } from '../../../components/chat/logic';
 import MessageActions from '../../../components/chat/MessageActions';
 import PinnedBar from '../../../components/chat/PinnedBar';
 import { shatter } from '../../../components/chat/shatter';
 import { jumpTo } from '../../../components/chat/jumpTo';
 import { mergeBySeq } from '../../../components/chat/logic';
-import { createPoller, type Poller } from '../../../components/chat/polling';
+import { createPoller, LIVE_POLL_MS, type Poller } from '../../../components/chat/polling';
 import { playNewMessageSound } from '../../../components/chat/sound';
 import {
   deleteGroup,
@@ -17,6 +17,8 @@ import {
   getGroup,
   leaveGroup,
   listGroupMessages,
+  listOlderGroupMessages,
+  openGroupEvents,
   loadGroupFile,
   markGroupRead,
   sendGroupFile,
@@ -26,6 +28,10 @@ import {
   type GroupMessage,
   type GroupDetail,
 } from './api';
+import { LATEST } from '../../../api/chat';
+import { forgetThread, readThread, saveThread } from '../../../api/chatCache';
+import { followSignals } from '../../../components/chat/stream';
+import { createSendQueue, throttle } from '../../../components/chat/sendQueue';
 import GroupAvatar from './GroupAvatar';
 import InviteModal from './InviteModal';
 import MembersDrawer from './MembersDrawer';
@@ -44,6 +50,12 @@ function withMentions(message: GroupMessage): Array<string | ReactElement> {
   return parts;
 }
 
+const KEPT = 100;
+type Snapshot = { messages: GroupMessage[]; group: GroupDetail | null; pinned?: GroupMessage[] };
+type Outgoing = { clientMessageId: string; body: string; replyToId?: string; mentionIds: string[]; error?: string };
+
+interface Pasted { id: string; file: File; url: string }
+
 interface Props {
   groupId: string;
   onLeft: () => void;
@@ -53,96 +65,204 @@ interface Props {
 /** Mount with `key={groupId}`. */
 export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   const { message: toast } = App.useApp();
-  const [allMessages, setMessages] = useState<GroupMessage[]>([]);
+  const cacheKey = `group:${groupId}`;
+  const [cached] = useState(() => readThread<Snapshot>(cacheKey));
+  const [allMessages, setMessages] = useState<GroupMessage[]>(cached?.messages ?? []);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set<string>());
   // Tin đã xoá biến mất hẳn, không để lại dòng thông báo.
   const messages = allMessages.filter((message) => !removed.has(message.id));
-  const [group, setGroup] = useState<GroupDetail | null>(null);
+  const [group, setGroup] = useState<GroupDetail | null>(cached?.group ?? null);
   const members = group?.members ?? [];
+  const [forget] = useState(() => (ids?: string[]) => {
+    if (ids?.length) setRemoved((current) => new Set([...current, ...ids]));
+  });
   const [showMembers, setShowMembers] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(!!cached);
   const [fatal, setFatal] = useState('');
   const [text, setText] = useState('');
   const [inviting, setInviting] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [outbox, setOutbox] = useState<Outgoing[]>([]);
   const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
-  const [pinned, setPinned] = useState<GroupMessage[] | undefined>();
+  const [pinned, setPinned] = useState<GroupMessage[] | undefined>(cached?.pinned);
   const poller = useRef<Poller | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const avatarPicker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  // Pasted files wait here to be looked at before they are sent.
+  const [pasted, setPasted] = useState<Pasted[]>([]);
+  const pastedRef = useRef(pasted);
+  useEffect(() => {
+    pastedRef.current = pasted;
+  }, [pasted]);
+  useEffect(() => () => pastedRef.current.forEach((item) => URL.revokeObjectURL(item.url)), []);
   const end = useRef<HTMLDivElement>(null);
-  // Kept until the server confirms, so a retry stores the message once.
-  const pending = useRef<{ body: string; replyToId?: string; id: string } | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const anchor = useRef<{ height: number; top: number } | null>(null);
+  const loadingOlder = useRef(false);
+  const wanted = useRef({ messages: false, all: false });
+  const live = useRef(false);
+  const [enqueue] = useState(() => createSendQueue());
+  const [refresh] = useState(() => throttle(() => poller.current?.poke(), 1_000));
 
   useEffect(() => {
     let active = true;
-    let cursor = 0;
-    let primed = false;
+    let cursor = cached?.messages.at(-1)?.seq ?? 0;
+    let primed = !!cached;
+    let heard = false;
+    let readUpTo = 0;
+    const sendRead = throttle(() => {
+      const upTo = cursor;
+      if (upTo <= readUpTo) return;
+      const previous = readUpTo;
+      readUpTo = upTo;
+      void markGroupRead(groupId, upTo).catch(() => (readUpTo = previous));
+    }, 3_000);
     const created = createPoller(
       async () => {
-        const detail = await getGroup(groupId);
+        // Members and messages are asked together, so neither waits for the other.
+        const delta = primed && wanted.current.messages && !wanted.current.all;
+        wanted.current = { messages: false, all: false };
+        // New messages alone do not change the members.
+        const detail = delta ? undefined : getGroup(groupId).then((next) => active && setGroup(next));
         let page;
-        const before = cursor;
         do {
-          page = await listGroupMessages(groupId, cursor);
+          page = primed ? await listGroupMessages(groupId, cursor, delta) : await listOlderGroupMessages(groupId, LATEST);
           if (!active) return;
           const items = page.items;
           cursor = items.at(-1)?.seq ?? cursor;
-          if (primed && items.some((item) => !item.mine)) playNewMessageSound();
+          if (heard && items.some((item) => !item.mine)) playNewMessageSound();
           setMessages((current) => mergeBySeq(current, items));
-          const gone = page.deletedIds;
-          if (gone?.length) setRemoved((current) => new Set([...current, ...gone]));
-        } while (page.hasMore);
+          forget(page.deletedIds);
+          setLoaded(true);
+          // On opening, hasMore means older messages, which wait for the reader.
+        } while (primed && page.hasMore);
         primed = true;
-        setPinned(page.pinned);
-        setGroup(detail);
-        setLoaded(true);
-        if (cursor > before) await markGroupRead(groupId, cursor);
+        heard = true;
+        if (!delta) setPinned(page.pinned);
+        await detail;
+        sendRead();
       },
       {
         environment: browserEnvironment,
-        intervalMs: 4_000,
-        onFatal: (error) => active && setFatal((error as Error).message),
+        intervalMs: () => (live.current ? LIVE_POLL_MS : 4_000),
+        onFatal: (error) => {
+          forgetThread(cacheKey);
+          if (active) setFatal((error as Error).message);
+        },
       },
     );
     poller.current = created;
+    // New messages are announced at once; polling stays as the fallback.
+    const stopStream = followSignals(
+      (signal) => openGroupEvents(groupId, signal),
+      (event) => {
+        if (event.type !== 'changed') return;
+        wanted.current[event.only === 'messages' ? 'messages' : 'all'] = true;
+        refresh();
+      },
+      (connected) => {
+        const dropped = live.current && !connected;
+        live.current = connected;
+        if (dropped) created.poke();
+      },
+    );
     return () => {
       active = false;
       created.stop();
+      stopStream();
     };
-  }, [groupId]);
+  }, [groupId, cacheKey, cached, refresh, forget]);
 
   useEffect(() => {
+    if (loaded && !fatal) {
+      saveThread(cacheKey, {
+        messages: allMessages.filter((item) => !removed.has(item.id)).slice(-KEPT),
+        group,
+        pinned: pinned?.filter((item) => !removed.has(item.id)),
+      } satisfies Snapshot);
+    }
+  }, [cacheKey, loaded, fatal, allMessages, removed, group, pinned]);
+
+  // Paging counts deleted ones too, or a fully deleted page would be asked for again.
+  const firstSeq = allMessages[0]?.seq;
+  const lastSeq = messages.at(-1)?.seq;
+  useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });
-  }, [messages.length]);
+  }, [lastSeq, outbox.length]);
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (box && anchor.current) box.scrollTop = anchor.current.top + box.scrollHeight - anchor.current.height;
+    anchor.current = null;
+  }, [firstSeq]);
+
+  /** Resolves to the new oldest sequence, or undefined when nothing more came. */
+  const loadOlder = async (before = firstSeq) => {
+    if (!before || before <= 1 || loadingOlder.current) return undefined;
+    loadingOlder.current = true;
+    try {
+      const page = await listOlderGroupMessages(groupId, before);
+      const box = list.current;
+      if (box) anchor.current = { height: box.scrollHeight, top: box.scrollTop };
+      setMessages((current) => mergeBySeq(current, page.items));
+      forget(page.deletedIds);
+      return page.items[0]?.seq;
+    } catch (error) {
+      void toast.error((error as Error).message);
+      return undefined;
+    } finally {
+      loadingOlder.current = false;
+    }
+  };
+  const jump = async (seq: number) => {
+    // A pinned message may be older than everything loaded, even when nothing is loaded.
+    let oldest: number | undefined = firstSeq ?? Number.MAX_SAFE_INTEGER;
+    while (oldest !== undefined && oldest > seq) oldest = await loadOlder(oldest);
+    window.setTimeout(() => jumpTo(seq), 50);
+  };
 
   const others = members.filter((member) => member.accepted && !member.me);
 
-  const send = async () => {
-    const body = text.trim();
-    if (!body || sending) return;
-    const replyToId = replyTo?.id;
-    if (pending.current?.body !== body || pending.current.replyToId !== replyToId) {
-      pending.current = { body, replyToId, id: crypto.randomUUID() };
-    }
-    setSending(true);
+  const deliver = async (item: Outgoing) => {
+    setOutbox((current) =>
+      current.some((o) => o.clientMessageId === item.clientMessageId)
+        ? current.map((o) => (o.clientMessageId === item.clientMessageId ? { ...item, error: undefined } : o))
+        : [...current, item],
+    );
     try {
-      await sendGroupMessage(groupId, {
-        body,
-        clientMessageId: pending.current.id,
-        replyToId,
-        mentionIds: others.filter((m) => body.includes(`@${m.displayName}`)).map((m) => m.id),
-      });
-      pending.current = null;
-      setText('');
-      setReplyTo(null);
-      poller.current?.poke();
+      const sent = await enqueue(() =>
+        sendGroupMessage(groupId, {
+          body: item.body,
+          clientMessageId: item.clientMessageId,
+          replyToId: item.replyToId,
+          mentionIds: item.mentionIds,
+        }),
+      );
+      // Not advancing the poll cursor: colleagues' messages before this one are still to be read.
+      setMessages((current) => mergeBySeq(current, [sent]));
+      setOutbox((current) => current.filter((o) => o.clientMessageId !== item.clientMessageId));
+      wanted.current.messages = true;
+      refresh();
     } catch (error) {
-      void toast.error((error as Error).message);
-    } finally {
-      setSending(false);
+      setOutbox((current) =>
+        current.map((o) =>
+          o.clientMessageId === item.clientMessageId ? { ...o, error: (error as Error).message } : o,
+        ),
+      );
     }
+  };
+  /** Shown at once; the id stays with it, so a retry stores the message once. */
+  const send = () => {
+    sendPasted();
+    const body = text.trim();
+    if (!body) return;
+    setText('');
+    setReplyTo(null);
+    void deliver({
+      clientMessageId: crypto.randomUUID(),
+      body,
+      replyToId: replyTo?.id,
+      mentionIds: others.filter((m) => body.includes(`@${m.displayName}`)).map((m) => m.id),
+    });
   };
 
   const sendFile = async (file: File) => {
@@ -156,6 +276,42 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       void toast.error((error as Error).message);
     } finally {
       setUploading(false);
+    }
+  };
+  const paste = (files: File[]) => {
+    const added: Pasted[] = [];
+    for (const file of files) {
+      const problem = isDocument(file.name) ? documentProblem(file) : imageProblem(file);
+      if (problem) void toast.error(problem);
+      else if (pasted.length + added.length >= MAX_IMAGES) {
+        void toast.error(`Tối đa ${MAX_IMAGES} tệp mỗi lần gửi.`);
+        break;
+      } else added.push({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) });
+    }
+    setPasted((current) => [...current, ...added]);
+  };
+  const unpaste = (item: Pasted) => {
+    URL.revokeObjectURL(item.url);
+    setPasted((current) => current.filter((o) => o.id !== item.id));
+  };
+  /** Queued ahead of the text typed with them; one that fails comes back to be sent again. */
+  const sendPasted = () => {
+    const items = pastedRef.current;
+    if (!items.length) return;
+    // Emptied at once, so a second Enter does not send them twice.
+    pastedRef.current = [];
+    setPasted([]);
+    for (const item of items) {
+      void enqueue(() => sendGroupFile(groupId, item.file, item.id)).then(
+        () => {
+          URL.revokeObjectURL(item.url);
+          poller.current?.poke();
+        },
+        (error: Error) => {
+          void toast.error(`Chưa gửi được ${item.file.name}: ${error.message}`);
+          setPasted((current) => [...current, item]);
+        },
+      );
     }
   };
   const changeAvatar = async (file: File) => {
@@ -238,7 +394,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
                   okText="Xoá"
                   cancelText="Hủy"
                   okButtonProps={{ danger: true }}
-                  onConfirm={() => deleteGroup(groupId).then(onLeft, (error: Error) => void toast.error(`Chưa xoá được nhóm: ${error.message}`))}
+                  onConfirm={() => deleteGroup(groupId).then(() => (forgetThread(cacheKey), onLeft()), (error: Error) => void toast.error(`Chưa xoá được nhóm: ${error.message}`))}
                 >
                   <Button danger type="primary" icon={<Trash2 size={16} />}>Xoá nhóm</Button>
                 </Popconfirm>
@@ -267,11 +423,25 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
         />
       )}
       <PinnedBar
+        onJump={(seq) => void jump(seq)}
         items={(pinned ?? []).filter((item) => !removed.has(item.id)).map((item) => ({ id: item.id, seq: item.seq, text: `${item.senderName}: ${item.body.slice(0, 80) || item.file?.name}` }))}
         onUnpin={(id) => void pin(id, false)}
       />
-      <div className="chat-messages" role="log" aria-label="Tin nhắn nhóm">
+      <div
+        ref={list}
+        className="chat-messages"
+        role="log"
+        aria-label="Tin nhắn nhóm"
+        onScroll={(event) => {
+          if (event.currentTarget.scrollTop < 400) void loadOlder();
+        }}
+      >
         {!loaded && <Spin />}
+        {firstSeq !== undefined && firstSeq > 1 && (
+          <Button type="link" size="small" onClick={() => void loadOlder()}>
+            Xem tin cũ hơn
+          </Button>
+        )}
         {messages.map((message, index) => {
           const first = !sameBlock(messages[index - 1], message);
           const last = !sameBlock(message, messages[index + 1]);
@@ -289,7 +459,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
             >
               {!message.mine && first && !group?.direct && <strong>{message.senderName}</strong>}
               {message.replyTo && (
-                <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
+                <blockquote className="chat-quote" onClick={() => void jump(message.replyTo!.seq)}>
                   <b>{message.replyTo.senderName}</b>
                   {message.replyTo.excerpt.slice(0, 80)}
                 </blockquote>
@@ -311,6 +481,26 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
           </div>
           );
         })}
+        {outbox.map((item) => (
+          <div key={item.clientMessageId} className="chat-bubble chat-bubble--mine chat-bubble--pending">
+            <p>{item.body}</p>
+            {item.error ? (
+              <span role="alert" className="chat-error">
+                Gửi thất bại: {item.error}{' '}
+                <Button size="small" onClick={() => void deliver(item)}>Thử lại</Button>{' '}
+                <Button
+                  size="small"
+                  type="text"
+                  onClick={() => setOutbox((current) => current.filter((o) => o.clientMessageId !== item.clientMessageId))}
+                >
+                  Bỏ
+                </Button>
+              </span>
+            ) : (
+              <span role="status">Đang gửi…</span>
+            )}
+          </div>
+        ))}
         <div ref={end} />
       </div>
       {replyTo && (
@@ -319,7 +509,29 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
           <button type="button" onClick={() => setReplyTo(null)} aria-label="Hủy trả lời">✕</button>
         </div>
       )}
-      <div className="chat-composer__row">
+      {pasted.length > 0 && (
+        <ul className="chat-drafts">
+          {pasted.map((item) => (
+            <li key={item.id}>
+              {isDocument(item.file.name) ? (
+                <span className="chat-drafts__file">{item.file.name}</span>
+              ) : (
+                <img src={item.url} alt={`Ảnh sắp gửi: ${item.file.name}`} />
+              )}
+              <button type="button" onClick={() => unpaste(item)} aria-label={`Bỏ ${item.file.name}`}>✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div
+        className="chat-composer__row"
+        onPaste={(event) => {
+          const files = pastedFiles<File>(event.clipboardData);
+          if (!files.length) return;
+          event.preventDefault();
+          paste(files);
+        }}
+      >
         <input
           ref={picker}
           type="file"
@@ -347,10 +559,10 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
             const choosing = document.querySelector('.ant-mentions-dropdown:not(.ant-mentions-dropdown-hidden)');
             if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || choosing) return;
             event.preventDefault();
-            void send();
+            send();
           }}
         />
-        <Button type="primary" icon={<Send size={16} />} aria-label="Gửi tin nhắn" loading={sending} disabled={!text.trim()} onClick={() => void send()} />
+        <Button type="primary" icon={<Send size={16} />} aria-label="Gửi tin nhắn" disabled={!text.trim() && !pasted.length} onClick={send} />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 // Chat calls both portals use. Portal-specific calls live under src/portals/<portal>.
 import { ensureAccessToken, fetchBlob, http, openStream } from "./http";
 import { ApiError, apiErrorFromBody } from "./apiErrors";
+import { forgetThread } from "./chatCache";
 
 export type ConversationStatus = "open" | "waiting_patient" | "waiting_staff" | "closed";
 
@@ -84,8 +85,21 @@ const attachmentPath = (id: string) => `/api/v1/chat/attachments/${encodeURIComp
 export const getConversation = <T extends ConversationDetail = ConversationDetail>(id: string) =>
   http.get<T>(conversationPath(id));
 
-export const listMessages = (id: string, afterSeq: number) =>
-  http.get<MessagePage>(`${conversationPath(id)}/messages?afterSeq=${afterSeq}&limit=100`);
+export const PAGE_SIZE = 20;
+/** Above any real sequence number: "before this" means the newest messages. */
+export const LATEST = 2_147_483_647;
+
+/** Messages newer than afterSeq. reactionsFromSeq: the oldest message the caller holds. */
+export const listMessages = (id: string, afterSeq: number, reactionsFromSeq?: number, delta = false) =>
+  http.get<MessagePage>(
+    `${conversationPath(id)}/messages?afterSeq=${afterSeq}&limit=100` +
+      (reactionsFromSeq ? `&reactionsFromSeq=${reactionsFromSeq}` : "") +
+      (delta ? "&delta=true" : ""),
+  );
+
+/** One page of messages before beforeSeq, oldest first; hasMore means there are older ones. */
+export const listOlderMessages = (id: string, beforeSeq: number) =>
+  http.get<MessagePage>(`${conversationPath(id)}/messages?beforeSeq=${beforeSeq}&limit=${PAGE_SIZE}`);
 
 export const pinMessage = (conversationId: string, messageId: string, pinned: boolean) =>
   http.post<unknown>(
@@ -103,7 +117,12 @@ export const sendMessage = (
 export const deleteMessage = (conversationId: string, messageId: string) =>
   http.delete<unknown>(`${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}`);
 
-export const deleteConversation = (id: string) => http.delete<unknown>(conversationPath(id));
+export const deleteConversation = async (id: string) => {
+  await http.delete<unknown>(conversationPath(id));
+  // What was deleted must not come back from memory when it is opened again.
+  forgetThread(`patient:${id}`);
+  forgetThread(`staff:${id}`);
+};
 
 export const reactToMessage = (conversationId: string, messageId: string, emoji: string | null) =>
   http.post<unknown>(

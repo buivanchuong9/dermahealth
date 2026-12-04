@@ -45,6 +45,7 @@ export const navigation: PortalNavigation = {
     key: 'group:administration', label: 'Quản trị hệ thống', icon: KeyRound,
     children: [
       { key: '/app/staff', label: 'Quản lý nhân sự', icon: UserPlus, capability: 'screen.staff', permissions: ['module.staff.access'] },
+      { key: '/app/system-load', label: 'Tải hệ thống', icon: Activity, capability: 'screen.system-load' },
       { key: '/app/owner', label: 'Owner Control Center', icon: KeyRound, capability: 'screen.owner', permissions: ['module.owner.access'] },
     ],
   },

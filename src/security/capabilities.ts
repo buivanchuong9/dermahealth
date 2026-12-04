@@ -26,6 +26,7 @@ export type Capability =
   | 'screen.practitioner-schedule'
   | 'screen.staff'
   | 'screen.owner'
+  | 'screen.system-load'
   | 'screen.profile'
   | 'screen.settings'
   | 'screen.support'
@@ -175,6 +176,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     'screen.staff',
     'screen.groups',
     'screen.owner',
+    'screen.system-load',
   ],
 };
 
@@ -188,7 +190,7 @@ export function can(
   if (!roleBelongsToPortal(role, portal)) return false;
   // Demo mode (reported by the server for one account): every staff capability, admin portal only.
   // Patient messages are never part of it: the server refuses a platform administrator.
-  if (demoFullAccess && portal === 'admin' && role === 'super_administrator' && capability !== 'screen.inbox') {
+  if (demoFullAccess && portal === 'admin' && role === 'super_administrator' && capability !== 'screen.inbox' && capability !== 'screen.system-load') {
     return STAFF_ROLES.some((staff) => CAPABILITIES_BY_ROLE[staff].includes(capability));
   }
   return CAPABILITIES_BY_ROLE[role].includes(capability);

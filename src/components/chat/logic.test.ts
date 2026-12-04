@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatWorkingHours, imageProblem, mergeBySeq, inboxArrivals } from './logic.ts';
+import { formatWorkingHours, imageProblem, mergeBySeq, inboxArrivals, withoutRemoved, pastedFiles } from './logic.ts';
 
 test('explains why a file cannot be sent', () => {
   const ok = { name: 'a.jpg', type: 'image/jpeg', size: 1000 };
@@ -38,4 +38,20 @@ test('the inbox rings only for new unread messages outside the open conversation
   assert.equal(inboxArrivals([item('a', 0, '2026-01-01T10:09:00.000Z')], first.since, null).ring, false);
   // The first message into an empty inbox still rings.
   assert.equal(inboxArrivals(next, inboxArrivals([], null, null).since, null).ring, true);
+});
+
+test('drops deleted messages and any quote of them', () => {
+  const message = (seq: number, extra = {}) => ({ id: `m${seq}`, seq, deleted: false, ...extra });
+  const list = [message(1), message(2, { replyTo: { seq: 1 } }), message(3, { deleted: true })];
+  assert.deepEqual(withoutRemoved(list, new Set(['m1'])), [message(2, { replyTo: null })]);
+  assert.deepEqual(withoutRemoved(list.slice(0, 2), new Set()), list.slice(0, 2));
+});
+
+test('pasting takes pictures, but keeps text copied together with a picture of it', () => {
+  const image = { name: 'image.png' };
+  const clipboard = (files: { name: string }[], text: string) => ({ files, getData: () => text });
+  assert.deepEqual(pastedFiles(clipboard([image], '')), [image]);
+  assert.deepEqual(pastedFiles(clipboard([image], 'image.png')), [image]);
+  assert.deepEqual(pastedFiles(clipboard([image], 'A1\tB1')), []);
+  assert.deepEqual(pastedFiles(clipboard([], 'hello')), []);
 });
