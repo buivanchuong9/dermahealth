@@ -3,6 +3,7 @@ import { Alert, App, Badge, Button, Empty, Input, Modal, Select, Spin, Typograph
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import { createPoller, type Poller } from '../../../components/chat/polling';
 import { acceptInvitation, createGroup, getOverview, leaveGroup, type Overview } from './api';
+import GroupAvatar from './GroupAvatar';
 import GroupThread from './GroupThread';
 import '../../../components/chat/chat.css';
 import './groups.css';
@@ -82,7 +83,8 @@ export default function GroupsPage() {
             aria-current={group.id === selected ? 'true' : undefined}
             onClick={() => setSelected(group.id)}
           >
-            <Text strong>{group.direct ? `Riêng: ${group.name}` : group.name}</Text>
+            <GroupAvatar name={group.name} src={group.avatarUrl} direct={group.direct} />
+            <Text strong>{group.name}</Text>
             <span>
               {group.mentioned && group.id !== selected && <Text type="warning">@ bạn </Text>}
               {group.id !== selected && <Badge count={group.unreadCount} />}

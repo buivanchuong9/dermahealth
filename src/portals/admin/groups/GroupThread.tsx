@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin } from 'antd';
-import { Paperclip, Send, Users } from 'lucide-react';
+import { Camera, Paperclip, Send, Users } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import FileCard from '../../../components/chat/FileCard';
 import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument } from '../../../components/chat/logic';
@@ -19,9 +19,11 @@ import {
   sendGroupFile,
   pinGroupMessage,
   sendGroupMessage,
+  setGroupAvatar,
   type GroupMessage,
   type GroupDetail,
 } from './api';
+import GroupAvatar from './GroupAvatar';
 import InviteModal from './InviteModal';
 import MembersDrawer from './MembersDrawer';
 
@@ -61,6 +63,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   const [pinned, setPinned] = useState<GroupMessage[] | undefined>();
   const poller = useRef<Poller | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const avatarPicker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   // Kept until the server confirms, so a retry stores the message once.
@@ -147,6 +150,20 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       setUploading(false);
     }
   };
+  const changeAvatar = async (file: File) => {
+    const problem = imageProblem(file);
+    if (problem) return void toast.error(problem);
+    try {
+      await setGroupAvatar(groupId, file);
+      poller.current?.poke();
+    } catch (error) {
+      void toast.error((error as Error).message);
+    }
+  };
+  /** Messages of one person sent close together read as one block. */
+  const sameBlock = (a?: GroupMessage, b?: GroupMessage) =>
+    !!a && !!b && a.mine === b.mine && a.senderName === b.senderName &&
+    Math.abs(Date.parse(b.createdAt) - Date.parse(a.createdAt)) < 5 * 60_000;
   const isPinned = (id: string) => pinned?.some((item) => item.id === id);
   const pin = (id: string, value: boolean) =>
     pinGroupMessage(groupId, id, value).then(
@@ -158,22 +175,44 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
 
   return (
     <div className="chat-thread">
-      {group?.direct ? (
-        <strong>{group.name}</strong>
-      ) : (
-        <div className="groups__tools">
-          <Button icon={<Users size={16} />} disabled={!group} onClick={() => setShowMembers(true)}>
-            Thành viên{group ? ` (${members.filter((m) => m.accepted).length})` : ''}
-          </Button>
-          <Popconfirm
-            title="Rời nhóm này?"
-            okText="Rời nhóm"
-            cancelText="Hủy"
-            onConfirm={() => leaveGroup(groupId).then(onLeft, (error: Error) => void toast.error(error.message))}
-          >
-            <Button danger>Rời nhóm</Button>
-          </Popconfirm>
-        </div>
+      {group && (
+        <header className="groups__header">
+          {!group.direct && group.myRole !== 'member' ? (
+            <button type="button" className="groups__avatar-button" title="Đổi ảnh nhóm" aria-label="Đổi ảnh nhóm" onClick={() => avatarPicker.current?.click()}>
+              <GroupAvatar name={group.name} src={group.avatarUrl} size={40} />
+              <Camera size={12} />
+            </button>
+          ) : (
+            <GroupAvatar name={group.name} src={group.avatarUrl} direct={group.direct} size={40} />
+          )}
+          <input
+            ref={avatarPicker}
+            type="file"
+            hidden
+            accept={ACCEPTED_TYPES.join(',')}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void changeAvatar(file);
+            }}
+          />
+          <strong>{group.name}</strong>
+          {!group.direct && (
+            <>
+              <Button icon={<Users size={16} />} onClick={() => setShowMembers(true)}>
+                Thành viên ({members.filter((m) => m.accepted).length})
+              </Button>
+              <Popconfirm
+                title="Rời nhóm này?"
+                okText="Rời nhóm"
+                cancelText="Hủy"
+                onConfirm={() => leaveGroup(groupId).then(onLeft, (error: Error) => void toast.error(error.message))}
+              >
+                <Button danger>Rời nhóm</Button>
+              </Popconfirm>
+            </>
+          )}
+        </header>
       )}
       {group && (
         <MembersDrawer
@@ -200,10 +239,14 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       />
       <div className="chat-messages" role="log" aria-label="Tin nhắn nhóm">
         {!loaded && <Spin />}
-        {messages.map((message) => (
-          <div key={message.seq} className={`groups__row${message.mine ? ' groups__row--mine' : ''}`}>
-            {!message.mine && (
-              <Avatar size={32} src={members.find((m) => m.id === message.senderId)?.avatarUrl ?? undefined} alt={message.senderName}>
+        {messages.map((message, index) => {
+          const first = !sameBlock(messages[index - 1], message);
+          const last = !sameBlock(message, messages[index + 1]);
+          return (
+          <div key={message.seq} className={`groups__row${message.mine ? ' groups__row--mine' : ''}${first ? ' groups__row--first' : ''}`}>
+            {!message.mine && !first && <span className="groups__spacer" />}
+            {!message.mine && first && (
+              <Avatar size={32} className="groups__face" src={members.find((m) => m.id === message.senderId)?.avatarUrl ?? undefined} alt={message.senderName}>
                 {message.senderName.trim().split(' ').pop()?.[0]}
               </Avatar>
             )}
@@ -211,7 +254,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
               data-seq={message.seq}
               className={`chat-bubble${message.mine ? ' chat-bubble--mine' : ''}${message.mentionsMe ? ' groups__tagged' : ''}`}
             >
-              {!message.mine && <strong>{message.senderName}</strong>}
+              {!message.mine && first && !group?.direct && <strong>{message.senderName}</strong>}
               {message.replyTo && (
                 <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
                   <b>{message.replyTo.senderName}</b>
@@ -223,7 +266,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
               )}
               {message.body && <p>{withMentions(message)}</p>}
               <div className="chat-bubble__footer">
-                <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>
+                {last && <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>}
                 <MessageActions
                   onReply={() => setReplyTo(message)}
                   pinned={isPinned(message.id)}
@@ -232,7 +275,8 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
         <div ref={end} />
       </div>
       {replyTo && (
