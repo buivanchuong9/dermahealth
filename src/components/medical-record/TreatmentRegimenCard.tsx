@@ -2,6 +2,7 @@ import React from 'react';
 import { Card, Typography, Empty, Tag } from 'antd';
 import { Pill } from 'lucide-react';
 import type { LifetimeMedicalRecord, LifetimeRecordClinicalItem } from '../../api/lifetimeMedicalRecord';
+import { statusLabel } from './statusLabel';
 
 const { Title, Text } = Typography;
 
@@ -41,7 +42,7 @@ export const TreatmentRegimenCard: React.FC<TreatmentRegimenCardProps> = ({ reco
               {med.value && <div className="emr-regimen-dose">{med.value}</div>}
               {med.status && (
                 <Tag color={med.status === 'active' ? 'green' : 'default'} style={{ marginLeft: 8 }}>
-                  {med.status}
+                  {statusLabel(med.status)}
                 </Tag>
               )}
             </div>

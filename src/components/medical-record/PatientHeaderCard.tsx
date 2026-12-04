@@ -6,6 +6,14 @@ import type { LifetimeMedicalRecord } from '../../api/lifetimeMedicalRecord';
 
 const { Title, Text } = Typography;
 
+// Server trả mức độ dị ứng dạng mã tiếng Anh
+const SEVERITY_LABEL: Record<string, string> = {
+  mild: 'nhẹ',
+  moderate: 'trung bình',
+  severe: 'nặng',
+  life_threatening: 'đe dọa tính mạng',
+};
+
 interface PatientHeaderCardProps {
   patient?: Patient | null;
   record?: LifetimeMedicalRecord;
@@ -161,7 +169,7 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
                 <span className="emr-summary-label">Cảnh báo dị ứng:</span>
                 <span className="emr-summary-value warning-text">
                   {allergies.length > 0
-                    ? allergies.map((a) => (a.value ? `${a.display} (${a.value})` : a.display)).join('; ')
+                    ? allergies.map((a) => (a.value ? `${a.display} (${SEVERITY_LABEL[a.value] ?? a.value})` : a.display)).join('; ')
                     : noKnownAllergies ? 'Không có dị ứng đã biết' : 'Chưa được đánh giá'}
                 </span>
               </div>
@@ -170,7 +178,7 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
                 <span className="emr-summary-value">
                   {currentMedications.length > 0
                     ? currentMedications.map((m) => m.display).join('; ')
-                    : 'Chưa có thông tin thuốc active'}
+                    : 'Chưa có thông tin thuốc đang dùng'}
                 </span>
               </div>
               <div className="emr-summary-row">
