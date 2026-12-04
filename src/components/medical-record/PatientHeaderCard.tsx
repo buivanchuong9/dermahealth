@@ -56,12 +56,16 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
     ? 'Nữ'
     : 'Khác';
 
-  const bloodType = profile.bloodType || record?.patient.bloodType || 'Chưa cập nhật';
+  const rawBloodType = profile.bloodType || record?.patient.bloodType;
+  // Server trả 'unknown' khi chưa khai nhóm máu
+  const bloodType = rawBloodType && rawBloodType !== 'unknown' ? rawBloodType : 'Chưa cập nhật';
   const phone = profile.phone || record?.patient.phone || 'Chưa cập nhật';
   const address = profile.address || record?.patient.address || 'Chưa cập nhật';
   const allergies = record?.summary.allergies || [];
   const activeConditions = record?.summary.activeConditions || [];
   const currentMedications = record?.summary.currentMedications || [];
+  // Danh sách trống KHÔNG đồng nghĩa với không dị ứng
+  const noKnownAllergies = record?.summary.allergyKnowledgeState?.state === 'no_known_allergies';
 
   return (
     <Card bordered={false} className="emr-card emr-patient-header-card">
@@ -91,7 +95,7 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
                 {allergies.length > 0 ? (
                   <Tag color="error">{allergies.length} Dị ứng</Tag>
                 ) : (
-                  <Tag className="emr-subtle-tag">NKA - Chưa dị ứng</Tag>
+                  <Tag className="emr-subtle-tag">{noKnownAllergies ? 'Không có dị ứng đã biết' : 'Dị ứng: chưa đánh giá'}</Tag>
                 )}
                 <Tag className="emr-subtle-tag">{record?.summary.encounterCount || 0} Lượt khám</Tag>
               </Space>
@@ -149,7 +153,7 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
                 <span className="emr-summary-label">Bệnh đang theo dõi:</span>
                 <span className="emr-summary-value">
                   {activeConditions.length > 0
-                    ? activeConditions.map((c) => c.display).join('; ')
+                    ? activeConditions.map((c) => (c.code ? `${c.display} [${c.code}]` : c.display)).join('; ')
                     : 'Chưa ghi nhận bệnh mạn tính'}
                 </span>
               </div>
@@ -157,8 +161,8 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
                 <span className="emr-summary-label">Cảnh báo dị ứng:</span>
                 <span className="emr-summary-value warning-text">
                   {allergies.length > 0
-                    ? allergies.map((a) => a.display).join('; ')
-                    : 'Chưa có ghi nhận dị ứng'}
+                    ? allergies.map((a) => (a.value ? `${a.display} (${a.value})` : a.display)).join('; ')
+                    : noKnownAllergies ? 'Không có dị ứng đã biết' : 'Chưa được đánh giá'}
                 </span>
               </div>
               <div className="emr-summary-row">
