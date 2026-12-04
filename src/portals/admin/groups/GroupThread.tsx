@@ -1,16 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin } from 'antd';
-import { Camera, Paperclip, Send, Users } from 'lucide-react';
+import { Camera, Paperclip, Send, Trash2, Users } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import FileCard from '../../../components/chat/FileCard';
 import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument } from '../../../components/chat/logic';
 import MessageActions from '../../../components/chat/MessageActions';
 import PinnedBar from '../../../components/chat/PinnedBar';
+import { shatter } from '../../../components/chat/shatter';
 import { jumpTo } from '../../../components/chat/jumpTo';
 import { mergeBySeq } from '../../../components/chat/logic';
 import { createPoller, LIVE_POLL_MS, type Poller } from '../../../components/chat/polling';
 import { playNewMessageSound } from '../../../components/chat/sound';
 import {
+  deleteGroup,
+  deleteGroupMessage,
   getGroup,
   leaveGroup,
   listGroupMessages,
@@ -62,9 +65,15 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   const { message: toast } = App.useApp();
   const cacheKey = `group:${groupId}`;
   const [cached] = useState(() => readThread<Snapshot>(cacheKey));
-  const [messages, setMessages] = useState<GroupMessage[]>(cached?.messages ?? []);
+  const [allMessages, setMessages] = useState<GroupMessage[]>(cached?.messages ?? []);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set<string>());
+  // Tin đã xoá biến mất hẳn, không để lại dòng thông báo.
+  const messages = allMessages.filter((message) => !removed.has(message.id));
   const [group, setGroup] = useState<GroupDetail | null>(cached?.group ?? null);
   const members = group?.members ?? [];
+  const [forget] = useState(() => (ids?: string[]) => {
+    if (ids?.length) setRemoved((current) => new Set([...current, ...ids]));
+  });
   const [showMembers, setShowMembers] = useState(false);
   const [loaded, setLoaded] = useState(!!cached);
   const [fatal, setFatal] = useState('');
@@ -114,6 +123,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
           cursor = items.at(-1)?.seq ?? cursor;
           if (heard && items.some((item) => !item.mine)) playNewMessageSound();
           setMessages((current) => mergeBySeq(current, items));
+          forget(page.deletedIds);
           setLoaded(true);
           // On opening, hasMore means older messages, which wait for the reader.
         } while (primed && page.hasMore);
@@ -152,15 +162,20 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       created.stop();
       stopStream();
     };
-  }, [groupId, cacheKey, cached, refresh]);
+  }, [groupId, cacheKey, cached, refresh, forget]);
 
   useEffect(() => {
     if (loaded && !fatal) {
-      saveThread(cacheKey, { messages: messages.slice(-KEPT), group, pinned } satisfies Snapshot);
+      saveThread(cacheKey, {
+        messages: allMessages.filter((item) => !removed.has(item.id)).slice(-KEPT),
+        group,
+        pinned: pinned?.filter((item) => !removed.has(item.id)),
+      } satisfies Snapshot);
     }
-  }, [cacheKey, loaded, fatal, messages, group, pinned]);
+  }, [cacheKey, loaded, fatal, allMessages, removed, group, pinned]);
 
-  const firstSeq = messages[0]?.seq;
+  // Paging counts deleted ones too, or a fully deleted page would be asked for again.
+  const firstSeq = allMessages[0]?.seq;
   const lastSeq = messages.at(-1)?.seq;
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });
@@ -180,6 +195,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       const box = list.current;
       if (box) anchor.current = { height: box.scrollHeight, top: box.scrollTop };
       setMessages((current) => mergeBySeq(current, page.items));
+      forget(page.deletedIds);
       return page.items[0]?.seq;
     } catch (error) {
       void toast.error((error as Error).message);
@@ -189,7 +205,8 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
     }
   };
   const jump = async (seq: number) => {
-    let oldest: number | undefined = firstSeq;
+    // A pinned message may be older than everything loaded, even when nothing is loaded.
+    let oldest: number | undefined = firstSeq ?? Number.MAX_SAFE_INTEGER;
     while (oldest !== undefined && oldest > seq) oldest = await loadOlder(oldest);
     window.setTimeout(() => jumpTo(seq), 50);
   };
@@ -272,6 +289,19 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       (error: Error) => void toast.error(error.message),
     );
 
+  /** Chỉ gỡ tin khỏi màn hình khi server đã xoá. */
+  const remove = async (message: GroupMessage) => {
+    try {
+      await deleteGroupMessage(groupId, message.id);
+    } catch (error) {
+      return void toast.error(`Chưa xoá được tin nhắn: ${(error as Error).message}`);
+    }
+    const bubble = document.querySelector<HTMLElement>(`.chat-messages [data-seq="${message.seq}"]`);
+    if (bubble) await shatter(bubble).catch(() => undefined);
+    setRemoved((current) => new Set([...current, message.id]));
+    poller.current?.poke();
+  };
+
   if (fatal) return <Alert type="error" showIcon message={fatal} />;
 
   return (
@@ -311,6 +341,18 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
               >
                 <Button danger>Rời nhóm</Button>
               </Popconfirm>
+              {group.myRole === 'owner' && (
+                <Popconfirm
+                  title="Xoá cuộc trò chuyện nhóm?"
+                  description="Nhóm và toàn bộ tin nhắn sẽ mất với mọi thành viên."
+                  okText="Xoá"
+                  cancelText="Hủy"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={() => deleteGroup(groupId).then(() => (forgetThread(cacheKey), onLeft()), (error: Error) => void toast.error(`Chưa xoá được nhóm: ${error.message}`))}
+                >
+                  <Button danger type="primary" icon={<Trash2 size={16} />}>Xoá nhóm</Button>
+                </Popconfirm>
+              )}
             </>
           )}
         </header>
@@ -336,7 +378,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       )}
       <PinnedBar
         onJump={(seq) => void jump(seq)}
-        items={(pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: `${item.senderName}: ${item.body.slice(0, 80) || item.file?.name}` }))}
+        items={(pinned ?? []).filter((item) => !removed.has(item.id)).map((item) => ({ id: item.id, seq: item.seq, text: `${item.senderName}: ${item.body.slice(0, 80) || item.file?.name}` }))}
         onUnpin={(id) => void pin(id, false)}
       />
       <div
@@ -386,6 +428,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
                   onReply={() => setReplyTo(message)}
                   pinned={isPinned(message.id)}
                   onPin={() => void pin(message.id, !isPinned(message.id))}
+                  onDelete={message.mine ? () => void remove(message) : undefined}
                 />
               </div>
             </div>
