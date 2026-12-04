@@ -19,17 +19,27 @@ const author = (message: ChatMessage) =>
 /** Message list and composer. Mount with `key={conversationId}`. */
 export default function ChatThread({
   conversationId,
+  side,
   composerBlock,
   onMeta,
   empty,
 }: {
   conversationId: string;
+  side: 'patient' | 'staff';
   composerBlock?: (status: ConversationStatus | undefined) => string | undefined;
   /** Called when the status or assignee seen by polling changes. */
   onMeta?: () => void;
   empty?: ReactNode;
 }) {
-  const chat = useConversation(conversationId);
+  const chat = useConversation(conversationId, side);
+  const peer = side === 'patient' ? 'Phòng khám' : 'Bệnh nhân';
+  // Only the newest of my messages carries "seen", as in other chat apps.
+  const lastMine = [...chat.messages].reverse().find((message) => message.mine)?.seq;
+  const receipt = (seq: number) => {
+    const read = chat.meta?.peerReadSeq;
+    if (read === undefined || seq !== lastMine) return ' · Đã gửi';
+    return seq <= read ? ' · Đã xem' : ' · Đã gửi, chưa xem';
+  };
   const end = useRef<HTMLDivElement>(null);
   const count = chat.messages.length + chat.outbox.length;
   const metaKey = chat.meta ? `${chat.meta.status}:${chat.meta.assignedStaffId}` : '';
@@ -54,6 +64,11 @@ export default function ChatThread({
   return (
     <div className="chat-thread">
       {chat.offline && <Alert type="warning" banner message="Mất kết nối, đang thử lại…" />}
+      {chat.meta?.peerOnline !== undefined && (
+        <div className={chat.meta.peerOnline ? 'chat-presence chat-presence--on' : 'chat-presence'}>
+          {chat.meta.peerOnline ? `${peer} đang trực tuyến` : `${peer} đang ngoại tuyến`}
+        </div>
+      )}
       <div className="chat-messages" role="log" aria-label="Tin nhắn">
         {!chat.loaded && <Spin />}
         {chat.loaded && count === 0 && empty}
@@ -68,7 +83,7 @@ export default function ChatThread({
             )}
             {/* Plain text: React escapes it; never render this as HTML. */}
             {message.body && <p>{message.body}</p>}
-            <time dateTime={message.createdAt}>{time(message.createdAt)}{message.mine && ' · Đã gửi'}</time>
+            <time dateTime={message.createdAt}>{time(message.createdAt)}{message.mine && receipt(message.seq)}</time>
           </div>
         ))}
         {chat.outbox.map((item) => (
@@ -88,6 +103,7 @@ export default function ChatThread({
         ))}
         <div ref={end} />
       </div>
+      <div className="chat-typing" role="status">{chat.typing ? `${peer} đang soạn tin…` : ''}</div>
       <Composer conversationId={conversationId} disabled={composerBlock?.(chat.meta?.status)} onSend={chat.send} />
     </div>
   );

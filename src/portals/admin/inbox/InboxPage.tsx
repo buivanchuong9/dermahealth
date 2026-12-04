@@ -201,6 +201,7 @@ export default function InboxPage() {
             <ChatThread
               key={selected}
               conversationId={selected}
+              side="staff"
               onMeta={refreshDetail}
               composerBlock={(live) => {
                 if (!current) return 'Đang tải hội thoại…';

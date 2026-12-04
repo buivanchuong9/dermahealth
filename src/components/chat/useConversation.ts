@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listMessages, markRead, sendMessage, type ChatMessage, type MessagePage } from '../../api/chat';
+import {
+  listMessages,
+  markRead,
+  openConversationEvents,
+  sendMessage,
+  type ChatMessage,
+  type MessagePage,
+} from '../../api/chat';
+import { followSignals } from './stream';
 import { browserEnvironment } from './browserEnvironment';
 import { mergeBySeq } from './logic';
 import { createPoller, type Poller } from './polling';
@@ -13,19 +21,22 @@ export interface OutgoingMessage {
   error?: string;
 }
 
-type Meta = Pick<MessagePage, 'status' | 'assignedStaffId'>;
+type Meta = Pick<MessagePage, 'status' | 'assignedStaffId' | 'peerReadSeq' | 'peerOnline'>;
+/** The sender repeats the signal every 3 seconds while typing. */
+const TYPING_SHOWN_MS = 4_000;
 
 /**
  * One conversation's thread. Mount it with `key={conversationId}`, so no state is
  * ever carried from one patient's conversation into another's.
  */
-export function useConversation(conversationId: string) {
+export function useConversation(conversationId: string, mySide: 'patient' | 'staff') {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [outbox, setOutbox] = useState<OutgoingMessage[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [offline, setOffline] = useState(false);
   const [fatal, setFatal] = useState<string | null>(null);
+  const [typing, setTyping] = useState(false);
   const poller = useRef<Poller | null>(null);
   const inFlight = useRef(new Set<string>());
 
@@ -44,11 +55,19 @@ export function useConversation(conversationId: string) {
           if (!active) return;
           cursor = page.items.at(-1)?.seq ?? cursor;
           const items = page.items;
-          if (primed && items.some((item) => !item.mine)) playNewMessageSound();
+          if (primed && items.some((item) => !item.mine)) {
+            playNewMessageSound();
+            setTyping(false);
+          }
           setMessages((current) => mergeBySeq(current, items));
         } while (page.hasMore);
         primed = true;
-        setMeta({ status: page.status, assignedStaffId: page.assignedStaffId });
+        setMeta({
+          status: page.status,
+          assignedStaffId: page.assignedStaffId,
+          peerReadSeq: page.peerReadSeq,
+          peerOnline: page.peerOnline,
+        });
         setLoaded(true);
         setOffline(false);
         if (cursor > readUpTo) {
@@ -63,11 +82,43 @@ export function useConversation(conversationId: string) {
       },
     );
     poller.current = created;
+
+    // The stream is open only while the page is visible, so "online" and "read" stay honest.
+    let stopStream: (() => void) | null = null;
+    let typingTimer: number | undefined;
+    const follow = () => {
+      if (!browserEnvironment.isVisible()) {
+        stopStream?.();
+        stopStream = null;
+        setTyping(false);
+        return;
+      }
+      stopStream ??= followSignals(
+        (signal) => openConversationEvents(conversationId, signal),
+        (event) => {
+          if (event.type === 'changed') {
+            created.poke();
+            return;
+          }
+          // Signals of my own side (another tab, a colleague) are not "the other person".
+          if (event.side !== mySide) {
+            setTyping(true);
+            window.clearTimeout(typingTimer);
+            typingTimer = window.setTimeout(() => setTyping(false), TYPING_SHOWN_MS);
+          }
+        },
+      );
+    };
+    const unwatch = browserEnvironment.onVisibilityChange(follow);
+    follow();
     return () => {
       active = false;
       created.stop();
+      unwatch();
+      stopStream?.();
+      window.clearTimeout(typingTimer);
     };
-  }, [conversationId]);
+  }, [conversationId, mySide]);
 
   const deliver = useCallback(
     async (message: OutgoingMessage) => {
@@ -120,6 +171,7 @@ export function useConversation(conversationId: string) {
     // A reply that was stored but whose response was lost arrives by polling.
     outbox: outbox.filter((item) => !messages.some((m) => m.clientMessageId === item.clientMessageId)),
     meta,
+    typing,
     loaded,
     offline,
     fatal,
