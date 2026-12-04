@@ -28,6 +28,7 @@ import {
   ShieldCheck,
   UserCog,
   X,
+  UserPlus,
 } from "lucide-react";
 import { ApiError } from "../api/http";
 import { listPatients } from "../api/clinical";
@@ -62,6 +63,7 @@ import {
   revokeRolePermissionLocally,
 } from "../state/rolePermissionStore";
 import { ROLE_LABEL, type UserRole } from "../domain/core/role";
+import StaffRoleBoard from "./StaffRoleBoard";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -1325,6 +1327,15 @@ export default function OwnerOperations() {
       </Flex>
       <Tabs
         items={[
+          {
+            key: "staff-roles",
+            label: (
+              <Space>
+                <UserPlus size={15} /> Phân vai trò nhân sự
+              </Space>
+            ),
+            children: <StaffRoleBoard />,
+          },
           {
             key: "permissions",
             label: (
