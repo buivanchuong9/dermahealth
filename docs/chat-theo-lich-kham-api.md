@@ -133,6 +133,12 @@ Chỉ **người đang phụ trách** hội thoại được gửi tin. Frontend
 - Nên xoá mềm, giữ bản ghi để đối soát.
 - Rời nhóm dùng API đã có (`POST .../leave`). Cần chốt: chủ nhóm rời nhóm thì ai thành chủ nhóm mới.
 
+## Ẩn lịch đã xoá hội thoại
+
+Frontend bệnh nhân ẩn dòng lịch sau khi `DELETE` hội thoại thành công, nhưng **chỉ nhớ trên trình duyệt đó**. Muốn đúng trên mọi thiết bị, backend cần trả danh sách `appointmentId` bệnh nhân đã xoá hội thoại (frontend sẽ sửa thêm để đọc). Lịch khám không bị xoá hay huỷ.
+
+Lịch **đã huỷ** cũng không được nhắn: backend từ chối gửi tin và tạo hội thoại, giống lịch hết hạn.
+
 ## 4. Câu hỏi cần chốt
 
 1. Lịch đã khám xong hoặc đã huỷ có còn nhắn được không? (Nếu không: trả `status: "closed"` và từ chối gửi tin.)
