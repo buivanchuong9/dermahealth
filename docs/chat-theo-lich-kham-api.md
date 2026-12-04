@@ -89,6 +89,39 @@ Ngày giờ, trạng thái, khoa của lịch khám frontend lấy từ `GET /ap
 - Giữ nguyên `id` hội thoại, `appointment` và toàn bộ tin nhắn.
 - Chỉ đổi `assignedStaff`. Người mới đọc được tin cũ.
 
+## Lịch hết hạn
+
+Lịch **hết hạn khi quá giờ hẹn (`startAt`) 2 giờ**. Frontend bệnh nhân đã khoá ô nhập, nhưng đó chỉ là giao diện. Backend cần:
+
+- Từ chối gửi tin, đính kèm vào hội thoại của lịch đã hết hạn, kèm thông báo tiếng Việt.
+- Từ chối tạo hội thoại mới cho lịch đã hết hạn.
+- Trả `status: "closed"` cho hội thoại đó, để hộp thư admin cũng khoá ô nhập.
+
+## Quyền trả lời
+
+Chỉ **người đang phụ trách** hội thoại được gửi tin. Frontend admin đã khoá ô nhập với người khác, nhưng backend phải chặn thật:
+
+- Gửi tin, đính kèm từ nhân viên không phải `assignedStaff` thì trả 403 kèm thông báo tiếng Việt.
+- Hội thoại của lịch khám tự gán `assignedStaff` là bác sĩ của lịch đó.
+- Đổi bác sĩ của lịch thì chuyển người phụ trách theo.
+- Không gộp tin của hội thoại chung cũ vào hội thoại theo lịch.
+
+## Xoá tin nhắn và cuộc trò chuyện
+
+| API | Quy tắc |
+|---|---|
+| `DELETE /api/v1/chat/conversations/{id}/messages/{messageId}` | Chỉ người gửi xoá được tin của mình; người khác trả 403 |
+| `DELETE /api/v1/chat/conversations/{id}` | Bệnh nhân chủ hội thoại, hoặc nhân viên có `canManage`. **Chỉ xoá ở phía người gọi** |
+| `GET .../messages?afterSeq=` | Trả thêm `deletedIds: string[]`, là id **mọi** tin đã xoá của hội thoại (không chỉ sau `afterSeq`) |
+
+- **Xoá tin nhắn:** mất ở **cả bệnh nhân lẫn phòng khám**.
+- **Xoá cuộc trò chuyện:** chỉ ẩn ở **phía người xoá**, bên kia vẫn còn nguyên. Hai phía là "bệnh nhân" và "phòng khám" (nhân viên xoá thì cả hộp thư phòng khám không còn thấy).
+  - Phía đã xoá: hội thoại không còn trong danh sách và không tính vào số chưa đọc.
+  - Có tin mới, hoặc bệnh nhân mở lại lịch đó (`POST .../my/conversations`), thì hội thoại hiện lại ở phía đã xoá, **chỉ gồm tin sau thời điểm xoá**.
+- Tin đã xoá không được xuất hiện lại, kể cả trong `replyTo`, tin ghim, tin cuối và số chưa đọc.
+- Đây là trao đổi y tế: nên **xoá mềm** (ẩn khỏi người dùng, giữ bản ghi để đối soát), không xoá hẳn khỏi cơ sở dữ liệu.
+- Lỗi trả thông báo tiếng Việt, frontend hiện nguyên văn.
+
 ## 4. Câu hỏi cần chốt
 
 1. Lịch đã khám xong hoặc đã huỷ có còn nhắn được không? (Nếu không: trả `status: "closed"` và từ chối gửi tin.)
@@ -99,6 +132,7 @@ Ngày giờ, trạng thái, khoa của lịch khám frontend lấy từ `GET /ap
 ## Ngoài phạm vi frontend hiện tại
 
 - **Hộp thư admin** chưa hiển thị lịch khám của hội thoại. Backend nên trả `appointment` ở cả API hộp thư để làm tiếp.
+- **Ảnh bệnh nhân:** `patient` trong `GET /api/v1/chat/inbox` và `GET /api/v1/chat/conversations/{id}` cần trả `avatarUrl` (ảnh đại diện của tài khoản bệnh nhân, `null` nếu chưa đặt). Frontend đã đọc sẵn trường này.
 - **Ảnh người gửi:** đề xuất mỗi tin nhắn (và `replyTo`) trả thêm `senderAvatarUrl`. Frontend chưa đọc trường này, cần sửa thêm khi có.
 
 ## Kiểm tra sau khi làm xong

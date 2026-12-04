@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, App, Button, Empty, Spin, Typography } from 'antd';
+import { Alert, App, Button, Empty, Popconfirm, Spin, Typography } from 'antd';
+import { Trash2 } from 'lucide-react';
 import ChatThread from '../../../components/chat/ChatThread';
 import StaffHeader from './StaffHeader';
 import AppointmentList from './AppointmentList';
-import { getConversation, type ConversationDetail, type ConversationSummary } from '../../../api/chat';
+import { deleteConversation, getConversation, type ConversationDetail, type ConversationSummary } from '../../../api/chat';
 import { listChatClinics, listMyConversations, startConversation } from './api';
 import type { Appointment } from '../../../domain/core/entities';
+import { appointmentRepository } from '../../../domain/repositories';
+import { useStore } from '../../../state/useStore';
+import { isExpired, useNow } from '../../../components/appointments/expiry';
 import './messages.css';
 
 const { Title } = Typography;
@@ -29,6 +33,8 @@ export default function MessagesPage() {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [starting, setStarting] = useState(false);
+  const appointments = useStore(appointmentRepository);
+  const now = useNow();
 
   const load = useCallback(async () => {
     try {
@@ -80,15 +86,30 @@ export default function MessagesPage() {
     }
   };
 
+  const removeConversation = async (conversationId: string) => {
+    try {
+      await deleteConversation(conversationId);
+      setView({ kind: 'loading' });
+      await load();
+    } catch (error) {
+      void toast.error(`Chưa xoá được cuộc trò chuyện: ${(error as Error).message}`);
+    }
+  };
+
   const pick = (appointment: Appointment) => {
     if (starting) return;
     const existing = conversations.find((item) => item.appointment?.id === appointment.id);
     if (existing) setView({ kind: 'chat', id: existing.id, appointmentId: appointment.id });
+    else if (isExpired(appointment, now)) void toast.info('Lịch khám đã hết hạn, không thể bắt đầu trò chuyện.');
     else if (appointment.organizationId) void start(appointment.organizationId, appointment.id);
   };
 
   // Thông tin người phụ trách của cuộc trò chuyện trước không được hiện sang cuộc đang mở.
   const current = detail?.id === id ? detail : null;
+
+  // Chỉ khoá khung chat riêng của lịch. Hội thoại chung (server chưa tách theo lịch) vẫn nhắn được.
+  const linked = view.kind === 'chat' && !view.unsupported ? appointments.find((item) => item.id === view.appointmentId) : undefined;
+  const expired = !!linked && isExpired(linked, now);
 
   return (
     <div className="messages-page">
@@ -126,10 +147,23 @@ export default function MessagesPage() {
                 message="Chưa tách được tin nhắn theo lịch khám. Bạn đang xem cuộc trao đổi chung với phòng khám."
               />
             )}
+            <Popconfirm
+              title="Xoá cuộc trò chuyện này?"
+              description="Chỉ xoá ở phía bạn. Phòng khám vẫn còn cuộc trò chuyện này."
+              okText="Xoá"
+              cancelText="Huỷ"
+              okButtonProps={{ danger: true }}
+              onConfirm={() => removeConversation(view.id)}
+            >
+              <Button danger type="text" size="small" icon={<Trash2 size={15} />} style={{ alignSelf: 'flex-end' }}>
+                Xoá cuộc trò chuyện
+              </Button>
+            </Popconfirm>
             <ChatThread
               key={view.id}
               conversationId={view.id}
               side="patient"
+              composerBlock={() => (expired ? 'Lịch khám đã hết hạn, bạn không thể nhắn thêm trong cuộc trò chuyện này.' : undefined)}
               onMeta={() => {
                 refreshDetail();
                 refreshList();
