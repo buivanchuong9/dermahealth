@@ -53,7 +53,10 @@ export const listCandidates = (id: string) => http.get<Candidate[]>(`${one(id)}/
 export const inviteMember = (id: string, email: string) => http.post<unknown>(`${one(id)}/invitations`, { email });
 export const acceptInvitation = (id: string) => http.post<unknown>(`${one(id)}/accept`);
 export const leaveGroup = (id: string) => http.post<unknown>(`${one(id)}/leave`);
-type GroupPage = { items: GroupMessage[]; hasMore: boolean; pinned?: GroupMessage[] };
+export const deleteGroup = (id: string) => http.delete<unknown>(one(id));
+export const deleteGroupMessage = (id: string, messageId: string) =>
+  http.delete<unknown>(`${one(id)}/messages/${encodeURIComponent(messageId)}`);
+type GroupPage = { items: GroupMessage[]; hasMore: boolean; pinned?: GroupMessage[]; deletedIds?: string[] };
 export const listGroupMessages = (id: string, afterSeq: number, delta = false) =>
   http.get<GroupPage>(`${one(id)}/messages?afterSeq=${afterSeq}${delta ? '&delta=true' : ''}`);
 /** The 20 messages before beforeSeq, oldest first. */
