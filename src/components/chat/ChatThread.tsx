@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, App, Button, Spin } from 'antd';
 import MessageActions from './MessageActions';
 import ChatImage from './ChatImage';
+import FileCard from './FileCard';
+import { loadAttachment } from '../../api/chat';
 import Composer from './Composer';
 import PinnedBar from './PinnedBar';
 import { jumpTo } from './jumpTo';
@@ -63,7 +65,7 @@ export default function ChatThread({
   }, [count]);
 
   const blocked = composerBlock?.(chat.meta?.status);
-  const preview = (body: string, images: number) => body.slice(0, 80) || (images ? 'Ảnh' : 'Tin nhắn');
+  const preview = (body: string, images: number) => body.slice(0, 80) || (images ? 'Tệp đính kèm' : 'Tin nhắn');
   const react = (id: string, emoji: string | null) =>
     void chat.react(id, emoji).catch((error: Error) => void toast.error(error.message));
 
@@ -98,11 +100,15 @@ export default function ChatThread({
                 {preview(message.replyTo.excerpt, message.replyTo.attachmentCount)}
               </blockquote>
             )}
-            {message.attachments.map((file, index) => (
-              <ChatImage key={file.id} id={file.id} alt={`Ảnh ${index + 1} do ${author(message)} gửi lúc ${time(message.createdAt)}`} />
-            ))}
+            {message.attachments.map((file, index) =>
+              file.kind === 'document' ? (
+                <FileCard key={file.id} name={file.name ?? 'tai-lieu'} size={file.size} load={() => loadAttachment(file.id, false)} />
+              ) : (
+                <ChatImage key={file.id} id={file.id} alt={`Ảnh ${index + 1} do ${author(message)} gửi lúc ${time(message.createdAt)}`} />
+              ),
+            )}
             {message.attachmentCount > message.attachments.length && (
-              <em>{message.attachmentCount - message.attachments.length} ảnh đã hết thời hạn lưu trữ</em>
+              <em>{message.attachmentCount - message.attachments.length} tệp đã hết thời hạn lưu trữ</em>
             )}
             {/* Plain text: React escapes it; never render this as HTML. */}
             {message.body && <p>{message.body}</p>}
@@ -135,7 +141,7 @@ export default function ChatThread({
         ))}
         {chat.outbox.map((item) => (
           <div key={item.clientMessageId} className="chat-bubble chat-bubble--mine chat-bubble--pending">
-            {item.attachmentIds.length > 0 && <em>{item.attachmentIds.length} ảnh</em>}
+            {item.attachmentIds.length > 0 && <em>{item.attachmentIds.length} tệp đính kèm</em>}
             {item.body && <p>{item.body}</p>}
             {item.state === 'sending' ? (
               <span role="status">Đang gửi…</span>

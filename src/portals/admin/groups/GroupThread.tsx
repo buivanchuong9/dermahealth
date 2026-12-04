@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin, Tag } from 'antd';
-import { Send, UserPlus } from 'lucide-react';
+import { Paperclip, Send, UserPlus } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
+import FileCard from '../../../components/chat/FileCard';
+import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument } from '../../../components/chat/logic';
 import MessageActions from '../../../components/chat/MessageActions';
 import PinnedBar from '../../../components/chat/PinnedBar';
 import { jumpTo } from '../../../components/chat/jumpTo';
@@ -12,7 +14,9 @@ import {
   getGroup,
   leaveGroup,
   listGroupMessages,
+  loadGroupFile,
   markGroupRead,
+  sendGroupFile,
   pinGroupMessage,
   sendGroupMessage,
   type GroupMessage,
@@ -47,6 +51,8 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
   const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
   const [pinned, setPinned] = useState<GroupMessage[] | undefined>();
   const poller = useRef<Poller | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   // Kept until the server confirms, so a retry stores the message once.
   const pending = useRef<{ body: string; replyToId?: string; id: string } | null>(null);
@@ -119,6 +125,19 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
     }
   };
 
+  const sendFile = async (file: File) => {
+    const problem = isDocument(file.name) ? documentProblem(file) : imageProblem(file);
+    if (problem) return void toast.error(problem);
+    setUploading(true);
+    try {
+      await sendGroupFile(groupId, file, crypto.randomUUID());
+      poller.current?.poke();
+    } catch (error) {
+      void toast.error((error as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
   const isPinned = (id: string) => pinned?.some((item) => item.id === id);
   const pin = (id: string, value: boolean) =>
     pinGroupMessage(groupId, id, value).then(
@@ -162,7 +181,7 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
         />
       )}
       <PinnedBar
-        items={(pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: `${item.senderName}: ${item.body.slice(0, 80)}` }))}
+        items={(pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: `${item.senderName}: ${item.body.slice(0, 80) || item.file?.name}` }))}
         onUnpin={(id) => void pin(id, false)}
       />
       <div className="chat-messages" role="log" aria-label="Tin nhắn nhóm">
@@ -180,7 +199,10 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
                 {message.replyTo.excerpt.slice(0, 80)}
               </blockquote>
             )}
-            <p>{withMentions(message)}</p>
+            {message.file && (
+              <FileCard name={message.file.name} size={message.file.size} load={() => loadGroupFile(groupId, message.id)} />
+            )}
+            {message.body && <p>{withMentions(message)}</p>}
             <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>
             <div className="chat-bubble__footer">
               <MessageActions
@@ -195,11 +217,23 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
       </div>
       {replyTo && (
         <div className="chat-replying">
-          <span>Trả lời {replyTo.mine ? 'chính bạn' : replyTo.senderName}: {replyTo.body.slice(0, 80)}</span>
+          <span>Trả lời {replyTo.mine ? 'chính bạn' : replyTo.senderName}: {replyTo.body.slice(0, 80) || replyTo.file?.name}</span>
           <button type="button" onClick={() => setReplyTo(null)} aria-label="Hủy trả lời">✕</button>
         </div>
       )}
       <div className="chat-composer__row">
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          accept={`${FILE_ACCEPT},${ACCEPTED_TYPES.join(',')}`}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) void sendFile(file);
+          }}
+        />
+        <Button icon={<Paperclip size={18} />} aria-label="Gửi tệp" title="Gửi tài liệu hoặc ảnh" loading={uploading} onClick={() => picker.current?.click()} />
         <Mentions
           value={text}
           onChange={setText}

@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Button, Input, Progress } from 'antd';
-import { Camera, ImagePlus, Send, X } from 'lucide-react';
+import { Camera, ImagePlus, Paperclip, Send, X } from 'lucide-react';
 import EmojiPicker from './EmojiPicker';
 import { discardAttachment, sendTyping, uploadAttachment } from '../../api/chat';
-import { ACCEPTED_TYPES, imageProblem, MAX_BODY_LENGTH, MAX_IMAGES } from './logic';
+import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument, MAX_BODY_LENGTH, MAX_IMAGES } from './logic';
 
 interface Draft {
   key: string;
   previewUrl: string;
+  /** Set for documents, which show their name instead of a picture. */
+  name?: string;
   progress: number;
   attachmentId?: string;
   error?: string;
@@ -34,6 +36,7 @@ export default function Composer({
   const [notice, setNotice] = useState('');
   const library = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
+  const documents = useRef<HTMLInputElement>(null);
   const draftsRef = useRef(drafts);
   // What is waiting to be sent, emptied the moment it is: a second click or key press
   // that arrives before React re-renders finds nothing to send again.
@@ -64,14 +67,16 @@ export default function Composer({
     const problems: string[] = [];
     let room = MAX_IMAGES - drafts.length;
     for (const file of files) {
-      const problem = imageProblem(file);
+      const document_ = isDocument(file.name);
+      const problem = document_ ? documentProblem(file) : imageProblem(file);
       if (problem) problems.push(`${file.name}: ${problem}`);
-      else if (room <= 0) problems.push(`Tối đa ${MAX_IMAGES} ảnh mỗi tin nhắn.`);
+      else if (room <= 0) problems.push(`Tối đa ${MAX_IMAGES} tệp mỗi tin nhắn.`);
       else {
         room -= 1;
         const draft: Draft = {
           key: crypto.randomUUID(),
           previewUrl: URL.createObjectURL(file),
+          name: document_ ? file.name : undefined,
           progress: 0,
           abort: new AbortController(),
         };
@@ -124,7 +129,11 @@ export default function Composer({
         <ul className="chat-drafts">
           {drafts.map((draft, index) => (
             <li key={draft.key}>
-              <img src={draft.previewUrl} alt={`Ảnh ${index + 1} sắp gửi`} />
+              {draft.name ? (
+                <span className="chat-drafts__file">{draft.name}</span>
+              ) : (
+                <img src={draft.previewUrl} alt={`Ảnh ${index + 1} sắp gửi`} />
+              )}
               {draft.error ? (
                 <span className="chat-error" role="alert">{draft.error}</span>
               ) : (
@@ -146,6 +155,8 @@ export default function Composer({
       <div className="chat-composer__row">
         <input ref={library} type="file" hidden multiple accept={ACCEPTED_TYPES.join(',')} onChange={pick} />
         <input ref={camera} type="file" hidden accept={ACCEPTED_TYPES.join(',')} capture="environment" onChange={pick} />
+        <input ref={documents} type="file" hidden multiple accept={FILE_ACCEPT} onChange={pick} />
+        <Button icon={<Paperclip size={18} />} aria-label="Đính kèm tài liệu" title="Gửi tài liệu" onClick={() => documents.current?.click()} />
         <Button icon={<ImagePlus size={18} />} aria-label="Chọn ảnh từ thư viện" title="Chọn ảnh" onClick={() => library.current?.click()} />
         <Button icon={<Camera size={18} />} aria-label="Chụp ảnh" title="Chụp ảnh" onClick={() => camera.current?.click()} />
         <EmojiPicker

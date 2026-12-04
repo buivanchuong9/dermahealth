@@ -1,4 +1,4 @@
-import { http } from '../../../api/http';
+import { fetchBlob, http } from '../../../api/http';
 
 export interface GroupSummary { id: string; name: string; unreadCount: number; mentioned: boolean }
 export interface Invitation { groupId: string; name: string; invitedBy: string | null }
@@ -17,6 +17,7 @@ export interface GroupMessage {
   body: string;
   mentions: Array<{ id: string; displayName: string }>;
   mentionsMe: boolean;
+  file?: { name: string; mime: string; size: number } | null;
   replyTo?: { seq: number; senderName: string; excerpt: string } | null;
   createdAt: string;
 }
@@ -45,3 +46,10 @@ export const pinGroupMessage = (id: string, messageId: string, pinned: boolean) 
 /** Unread messages plus invitations waiting, for the menu badge. */
 export const getGroupsUnread = () =>
   getOverview().then((o) => o.groups.reduce((sum, g) => sum + g.unreadCount, o.invitations.length));
+export const loadGroupFile = (id: string, messageId: string) =>
+  fetchBlob(`${one(id)}/messages/${encodeURIComponent(messageId)}/file`);
+export const sendGroupFile = (id: string, file: File, clientMessageId: string) => {
+  const form = new FormData();
+  form.append('file', file);
+  return http.post<GroupMessage>(`${one(id)}/files?clientMessageId=${clientMessageId}`, form);
+};

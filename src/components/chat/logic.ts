@@ -5,6 +5,17 @@ export const MAX_IMAGES = 5;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
+export const DOCUMENT_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'pptx'];
+export const extensionOf = (name: string) => name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+export const isDocument = (name: string) => DOCUMENT_EXTENSIONS.includes(extensionOf(name));
+export const FILE_ACCEPT = DOCUMENT_EXTENSIONS.map((ext) => `.${ext}`).join(',');
+
+export function documentProblem(file: { name: string; size: number }): string | null {
+  if (!isDocument(file.name)) return 'Chỉ nhận PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx).';
+  if (file.size > MAX_IMAGE_BYTES) return 'Tệp quá lớn (tối đa 10 MB).';
+  return null;
+}
+
 /** Why a chosen file cannot be sent, or null. The server checks the real content again. */
 export function imageProblem(file: { name: string; type: string; size: number }): string | null {
   if (/heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name)) {
