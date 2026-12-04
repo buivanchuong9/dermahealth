@@ -19,12 +19,15 @@ export default function AppointmentList({
   conversations,
   activeId,
   activeAppointmentId,
+  hidden,
   onPick,
   onShared,
 }: {
   conversations: ConversationSummary[];
   activeId: string | null;
   activeAppointmentId: string | null;
+  /** Lịch mà bệnh nhân đã xoá cuộc trò chuyện. */
+  hidden: readonly string[];
   onPick: (appointment: Appointment) => void;
   onShared: (conversation: ConversationSummary) => void;
 }) {
@@ -33,6 +36,8 @@ export default function AppointmentList({
   const now = useNow();
   const appointments = useStore(appointmentRepository)
     .filter((item) => item.patientId === currentPatient?.id)
+    // Phòng khám nhắn lại thì hội thoại có trở lại, nên dòng lịch hiện lại.
+    .filter((item) => !hidden.includes(item.id) || conversations.some((c) => c.appointment?.id === item.id))
     .sort((a, b) => Date.parse(b.startAt ?? '') - Date.parse(a.startAt ?? ''));
   // Hội thoại không gắn lịch: tin nhắn chung có từ trước, vẫn phải mở lại được.
   const shared = conversations.filter((item) => !item.appointment);
