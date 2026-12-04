@@ -60,7 +60,7 @@ export interface Appointment {
   date: string;
   time: string;
   mode: 'video' | 'in_person';
-  status: 'upcoming' | 'done' | 'cancelled' | 'missed';
+  status: 'pending' | 'rejected' | 'upcoming' | 'done' | 'cancelled' | 'missed';
   encounterId?: EncounterId;
   organizationId?: string;
   clinicLocationId?: string;

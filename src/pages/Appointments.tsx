@@ -69,7 +69,7 @@ const overlapsAppointment = (
   return appointments.some((appointment) => {
     if (
       appointment.id === excludedAppointmentId ||
-      appointment.status !== "upcoming" ||
+      (appointment.status !== "upcoming" && appointment.status !== "pending") ||
       !appointment.startAt ||
       !appointment.endAt
     )
@@ -101,6 +101,8 @@ const unavailableSlotLabel = (slot: AvailabilitySlot) => {
 const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
 const STATUS_META: Record<Appointment["status"], { label: string; color: string }> = {
+  pending: { label: "Chờ duyệt", color: "gold" },
+  rejected: { label: "Bị từ chối", color: "red" },
   upcoming: { label: "Sắp tới", color: "blue" },
   done: { label: "Đã khám", color: "green" },
   cancelled: { label: "Đã hủy", color: "default" },
@@ -140,6 +142,7 @@ const FILTER_LABEL: Record<Filter, string> = {
 /** Lịch lỡ hẹn và lịch sắp tới đã quá giờ đều tính là hết hạn. */
 const groupOf = (item: Appointment, now: number): Exclude<Filter, "all"> => {
   if (item.status === "done" || item.status === "cancelled") return item.status;
+  if (item.status === "rejected") return "cancelled";
   return item.status === "missed" || isExpired(item, now) ? "expired" : "valid";
 };
 
@@ -342,7 +345,9 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
       appointmentRepository.upsert(created);
       appointmentRepository.replaceAll(await listAppointments());
       message.success(
-        "Đặt lịch thành công. Lễ tân đã nhận được lịch; bệnh nhân sẽ vào hàng đợi sau khi check-in.",
+        created.status === "pending"
+          ? "Đã gửi yêu cầu đặt lịch. Lịch đang chờ lễ tân duyệt."
+          : "Đặt lịch thành công. Lễ tân đã nhận được lịch; bệnh nhân sẽ vào hàng đợi sau khi check-in.",
         5,
       );
       setSlotId(undefined);

@@ -41,6 +41,8 @@ import "./AppointmentDetail.css";
 const { Title, Text } = Typography;
 
 const appointmentStatusLabel: Record<Appointment["status"], string> = {
+  pending: "Chờ duyệt",
+  rejected: "Bị từ chối",
   upcoming: "Sắp tới",
   done: "Đã hoàn tất",
   cancelled: "Đã hủy",
@@ -86,7 +88,7 @@ export default function AppointmentDetail({
   const canManageQr = hasRoleAccess(currentUser.role, [
     "receptionist",
     "medical_administrator",
-  ]);
+  ]) && appointment.status === "upcoming";
   const shortCode = appointment.id.slice(0, 8).toUpperCase();
   const journeyStep = ticket
     ? ["in_service", "completed"].includes(ticket.status)
@@ -235,6 +237,13 @@ export default function AppointmentDetail({
             ]}
           />
           <Space wrap className="appointment-actions">
+            <Button
+              type="primary"
+              icon={<MapPinned size={15} />}
+              href={`/app/visits/${appointment.id}`}
+            >
+              Tiến trình khám bệnh
+            </Button>
             {appointment.encounterId && (
               <Button
                 icon={<MapPinned size={15} />}

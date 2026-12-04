@@ -1,0 +1,19 @@
+.visit-signature-line {
+  margin-top: 56px;
+  text-align: right;
+}
+
+/* In phiếu: chỉ in phần phiếu khám và đơn thuốc. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .visit-sheet,
+  .visit-sheet * {
+    visibility: visible;
+  }
+  .visit-sheet {
+    position: absolute;
+    inset: 0 0 auto 0;
+  }
+}
