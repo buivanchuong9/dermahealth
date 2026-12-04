@@ -30,6 +30,9 @@ const PractitionerSchedule = lazy(() => import('../../pages/PractitionerSchedule
 const Reception = lazy(() => import('../../pages/Reception'));
 const QueueStations = lazy(() => import('../../pages/QueueStations'));
 const SettingsPage = lazy(() => import('../../pages/SettingsPage'));
+const VisitDetail = lazy(() => import('../../pages/visits/VisitDetail'));
+const VisitList = lazy(() => import('../../pages/visits/VisitList'));
+const ClinicRooms = lazy(() => import('../../pages/visits/ClinicRooms'));
 const Support = lazy(() => import('../../pages/Support'));
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
 const InboxPage = lazy(() => import('./inbox/InboxPage'));
@@ -78,6 +81,9 @@ export default function PortalRoutes() {
         <Route path="clinic-queue" element={<RoleProtectedRoute capability="screen.queue" permissions={['module.queue.access']} featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
         <Route path="inbox" element={<RoleProtectedRoute capability="screen.inbox" featureName="Hộp thư bệnh nhân"><InboxPage /></RoleProtectedRoute>} />
         <Route path="groups" element={<RoleProtectedRoute capability="screen.groups" featureName="Nhóm nội bộ"><GroupsPage /></RoleProtectedRoute>} />
+        <Route path="visits/:appointmentId" element={<RoleProtectedRoute capability="screen.visits" featureName="Tiến trình khám bệnh"><VisitDetail /></RoleProtectedRoute>} />
+        <Route path="visits" element={<RoleProtectedRoute capability="screen.visits" featureName="Lượt khám trong ngày"><VisitList /></RoleProtectedRoute>} />
+        <Route path="clinic-rooms" element={<RoleProtectedRoute capability="screen.clinic-rooms" featureName="Phòng khám và ca trực"><ClinicRooms /></RoleProtectedRoute>} />
         <Route path="settings" element={<RoleProtectedRoute capability="screen.settings" permissions={['module.settings.access']} featureName="Cài đặt"><SettingsPage /></RoleProtectedRoute>} />
         <Route path="support" element={<RoleProtectedRoute capability="screen.support" permissions={['module.support.access']} featureName="Hỗ trợ"><Support /></RoleProtectedRoute>} />
       </Route>

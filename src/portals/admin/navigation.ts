@@ -12,6 +12,7 @@ export const navigation: PortalNavigation = {
   {
     key: 'group:exam', label: 'Khám bệnh', icon: Stethoscope,
     children: [
+      { key: '/app/visits', label: 'Lượt khám trong ngày', icon: ListChecks, capability: 'screen.visits' },
       { key: '/app/journey', label: 'Tiến trình khám bệnh', icon: MapPinned, capability: 'screen.journey', permissions: ['module.journey.access'] },
       { key: '/app/ai-analysis', label: 'Phân tích da bằng AI', icon: Cpu, capability: 'screen.ai-analysis', permissions: ['module.ai_analysis.access'] },
       { key: '/app/patients', label: 'Danh sách bệnh nhân', icon: User, capability: 'screen.patients' },
@@ -36,6 +37,7 @@ export const navigation: PortalNavigation = {
     children: [
       { key: '/app/reception', label: 'Tiếp đón & cấp số', icon: User, capability: 'screen.reception', permissions: ['module.reception.access'] },
       { key: '/app/clinic-queue', label: 'Gọi số & điều phối', icon: MonitorPlay, capability: 'screen.queue', permissions: ['module.queue.access'] },
+      { key: '/app/clinic-rooms', label: 'Phòng khám & ca trực', icon: MapPinned, capability: 'screen.clinic-rooms' },
       { key: '/app/practitioner-schedule', label: 'Lịch làm việc bác sĩ', icon: Clock, capability: 'screen.practitioner-schedule', permissions: ['module.practitioner_schedule.access'] },
     ],
   },

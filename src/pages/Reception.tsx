@@ -21,6 +21,8 @@ import {
 import { listAppointments } from "../api/appointments";
 import { listQueueTickets, mergeQueueTicketSnapshot } from "../api/queue";
 
+import PendingApprovals from "./visits/PendingApprovals";
+
 const { Title, Text } = Typography;
 
 export default function Reception() {
@@ -163,6 +165,7 @@ export default function Reception() {
         ))}
       </div>
     </Card>
+    <PendingApprovals />
     <Card
       title="Danh sách chờ tiếp nhận"
       extra={<Tag color="blue">{upcomingAppointments.length} lịch sắp tới</Tag>}
