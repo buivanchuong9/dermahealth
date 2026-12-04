@@ -7,6 +7,8 @@ export interface InboxPatient {
   name: string;
   dob: string;
   gender: string;
+  /** Shown when the server sends it; initials otherwise. */
+  avatarUrl?: string | null;
 }
 
 export type InboxItem = ConversationSummary & { assignedToMe: boolean; patient: InboxPatient };
