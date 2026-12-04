@@ -234,7 +234,6 @@ export default function InboxPage() {
               onMeta={refreshDetail}
               composerBlock={(live) => {
                 if (!current) return 'Đang tải hội thoại…';
-                if (!current.assignedToMe) return 'Nhận hội thoại (hoặc được chuyển cho bạn) để trả lời.';
                 return (live ?? current.status) === 'closed' ? 'Hội thoại đã đóng. Mở lại để trả lời.' : undefined;
               }}
               empty={<Empty description="Chưa có tin nhắn" />}
