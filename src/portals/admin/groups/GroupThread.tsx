@@ -3,7 +3,7 @@ import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin } from 'antd';
 import { Camera, Paperclip, Send, Trash2, Users } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import FileCard from '../../../components/chat/FileCard';
-import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument } from '../../../components/chat/logic';
+import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument, MAX_IMAGES, pastedFiles } from '../../../components/chat/logic';
 import MessageActions from '../../../components/chat/MessageActions';
 import PinnedBar from '../../../components/chat/PinnedBar';
 import { shatter } from '../../../components/chat/shatter';
@@ -54,6 +54,8 @@ const KEPT = 100;
 type Snapshot = { messages: GroupMessage[]; group: GroupDetail | null; pinned?: GroupMessage[] };
 type Outgoing = { clientMessageId: string; body: string; replyToId?: string; mentionIds: string[]; error?: string };
 
+interface Pasted { id: string; file: File; url: string }
+
 interface Props {
   groupId: string;
   onLeft: () => void;
@@ -86,6 +88,13 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const avatarPicker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  // Pasted files wait here to be looked at before they are sent.
+  const [pasted, setPasted] = useState<Pasted[]>([]);
+  const pastedRef = useRef(pasted);
+  useEffect(() => {
+    pastedRef.current = pasted;
+  }, [pasted]);
+  useEffect(() => () => pastedRef.current.forEach((item) => URL.revokeObjectURL(item.url)), []);
   const end = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ height: number; top: number } | null>(null);
@@ -243,6 +252,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   };
   /** Shown at once; the id stays with it, so a retry stores the message once. */
   const send = () => {
+    sendPasted();
     const body = text.trim();
     if (!body) return;
     setText('');
@@ -266,6 +276,42 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       void toast.error((error as Error).message);
     } finally {
       setUploading(false);
+    }
+  };
+  const paste = (files: File[]) => {
+    const added: Pasted[] = [];
+    for (const file of files) {
+      const problem = isDocument(file.name) ? documentProblem(file) : imageProblem(file);
+      if (problem) void toast.error(problem);
+      else if (pasted.length + added.length >= MAX_IMAGES) {
+        void toast.error(`Tối đa ${MAX_IMAGES} tệp mỗi lần gửi.`);
+        break;
+      } else added.push({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) });
+    }
+    setPasted((current) => [...current, ...added]);
+  };
+  const unpaste = (item: Pasted) => {
+    URL.revokeObjectURL(item.url);
+    setPasted((current) => current.filter((o) => o.id !== item.id));
+  };
+  /** Queued ahead of the text typed with them; one that fails comes back to be sent again. */
+  const sendPasted = () => {
+    const items = pastedRef.current;
+    if (!items.length) return;
+    // Emptied at once, so a second Enter does not send them twice.
+    pastedRef.current = [];
+    setPasted([]);
+    for (const item of items) {
+      void enqueue(() => sendGroupFile(groupId, item.file, item.id)).then(
+        () => {
+          URL.revokeObjectURL(item.url);
+          poller.current?.poke();
+        },
+        (error: Error) => {
+          void toast.error(`Chưa gửi được ${item.file.name}: ${error.message}`);
+          setPasted((current) => [...current, item]);
+        },
+      );
     }
   };
   const changeAvatar = async (file: File) => {
@@ -463,7 +509,29 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
           <button type="button" onClick={() => setReplyTo(null)} aria-label="Hủy trả lời">✕</button>
         </div>
       )}
-      <div className="chat-composer__row">
+      {pasted.length > 0 && (
+        <ul className="chat-drafts">
+          {pasted.map((item) => (
+            <li key={item.id}>
+              {isDocument(item.file.name) ? (
+                <span className="chat-drafts__file">{item.file.name}</span>
+              ) : (
+                <img src={item.url} alt={`Ảnh sắp gửi: ${item.file.name}`} />
+              )}
+              <button type="button" onClick={() => unpaste(item)} aria-label={`Bỏ ${item.file.name}`}>✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div
+        className="chat-composer__row"
+        onPaste={(event) => {
+          const files = pastedFiles<File>(event.clipboardData);
+          if (!files.length) return;
+          event.preventDefault();
+          paste(files);
+        }}
+      >
         <input
           ref={picker}
           type="file"
@@ -494,7 +562,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
             send();
           }}
         />
-        <Button type="primary" icon={<Send size={16} />} aria-label="Gửi tin nhắn" disabled={!text.trim()} onClick={send} />
+        <Button type="primary" icon={<Send size={16} />} aria-label="Gửi tin nhắn" disabled={!text.trim() && !pasted.length} onClick={send} />
       </div>
     </div>
   );

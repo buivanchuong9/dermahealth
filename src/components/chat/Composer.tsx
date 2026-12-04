@@ -3,7 +3,7 @@ import { Button, Input, Progress } from 'antd';
 import { Camera, ImagePlus, Paperclip, Send, X } from 'lucide-react';
 import EmojiPicker from './EmojiPicker';
 import { discardAttachment, sendTyping, uploadAttachment } from '../../api/chat';
-import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument, MAX_BODY_LENGTH, MAX_IMAGES } from './logic';
+import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument, MAX_BODY_LENGTH, MAX_IMAGES, pastedFiles } from './logic';
 
 interface Draft {
   key: string;
@@ -64,6 +64,10 @@ export default function Composer({
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = ''; // the same file can be chosen again
+    attach(files);
+  };
+
+  const attach = (files: File[]) => {
     const problems: string[] = [];
     let room = MAX_IMAGES - drafts.length;
     for (const file of files) {
@@ -173,6 +177,12 @@ export default function Composer({
           autoSize={{ minRows: 1, maxRows: 5 }}
           placeholder="Nhập tin nhắn..."
           aria-label="Nội dung tin nhắn"
+          onPaste={(event) => {
+            const files = pastedFiles<File>(event.clipboardData);
+            if (!files.length) return;
+            event.preventDefault();
+            attach(files);
+          }}
           onChange={(event) => {
             textRef.current = event.target.value;
             setText(event.target.value);
