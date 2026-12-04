@@ -62,6 +62,8 @@ export interface ApiPractitioner {
   id: string;
   displayName: string;
   avatarFileId: string | null;
+  /** Shown when the server sends it; initials otherwise. */
+  avatarUrl?: string | null;
   title: string | null;
   bio: string | null;
   status: string;
@@ -247,6 +249,7 @@ export async function listPractitioners(): Promise<Practitioner[]> {
   return rows.map((row) => ({
     id: row.id as User["id"],
     name: row.displayName,
+    avatarUrl: row.avatarUrl ?? undefined,
     role: "doctor",
     roles: ["doctor"],
     specialty:
