@@ -39,8 +39,14 @@ function withMentions(message: GroupMessage): Array<string | ReactElement> {
   return parts;
 }
 
+interface Props {
+  groupId: string;
+  onLeft: () => void;
+  onOpenDirect: (id: string) => void;
+}
+
 /** Mount with `key={groupId}`. */
-export default function GroupThread({ groupId, onLeft }: { groupId: string; onLeft: () => void }) {
+export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   const { message: toast } = App.useApp();
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [group, setGroup] = useState<GroupDetail | null>(null);
@@ -152,19 +158,23 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
 
   return (
     <div className="chat-thread">
-      <div className="groups__tools">
-        <Button icon={<Users size={16} />} disabled={!group} onClick={() => setShowMembers(true)}>
-          Thành viên{group ? ` (${members.filter((m) => m.accepted).length})` : ''}
-        </Button>
-        <Popconfirm
-          title="Rời nhóm này?"
-          okText="Rời nhóm"
-          cancelText="Hủy"
-          onConfirm={() => leaveGroup(groupId).then(onLeft, (error: Error) => void toast.error(error.message))}
-        >
-          <Button danger>Rời nhóm</Button>
-        </Popconfirm>
-      </div>
+      {group?.direct ? (
+        <strong>{group.name}</strong>
+      ) : (
+        <div className="groups__tools">
+          <Button icon={<Users size={16} />} disabled={!group} onClick={() => setShowMembers(true)}>
+            Thành viên{group ? ` (${members.filter((m) => m.accepted).length})` : ''}
+          </Button>
+          <Popconfirm
+            title="Rời nhóm này?"
+            okText="Rời nhóm"
+            cancelText="Hủy"
+            onConfirm={() => leaveGroup(groupId).then(onLeft, (error: Error) => void toast.error(error.message))}
+          >
+            <Button danger>Rời nhóm</Button>
+          </Popconfirm>
+        </div>
+      )}
       {group && (
         <MembersDrawer
           group={group}
@@ -172,6 +182,7 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
           onClose={() => setShowMembers(false)}
           onInvite={() => setInviting(true)}
           onChanged={() => poller.current?.poke()}
+          onOpenDirect={onOpenDirect}
         />
       )}
       {inviting && (

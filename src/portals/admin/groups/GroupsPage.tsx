@@ -82,7 +82,7 @@ export default function GroupsPage() {
             aria-current={group.id === selected ? 'true' : undefined}
             onClick={() => setSelected(group.id)}
           >
-            <Text strong>{group.name}</Text>
+            <Text strong>{group.direct ? `Riêng: ${group.name}` : group.name}</Text>
             <span>
               {group.mentioned && group.id !== selected && <Text type="warning">@ bạn </Text>}
               {group.id !== selected && <Badge count={group.unreadCount} />}
@@ -95,6 +95,10 @@ export default function GroupsPage() {
           <GroupThread
             key={selected}
             groupId={selected}
+            onOpenDirect={(id) => {
+              setSelected(id);
+              poller.current?.poke();
+            }}
             onLeft={() => {
               setSelected(null);
               poller.current?.poke();
