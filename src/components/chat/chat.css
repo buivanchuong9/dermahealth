@@ -33,3 +33,11 @@
 .chat-reaction-choices button[aria-pressed='true'] { background: #e3f0fc; }
 .chat-emojis { display: grid; grid-template-columns: repeat(8, 1fr); max-width: 300px; }
 .chat-replying { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 8px; border-left: 3px solid #1f5fa0; background: #f1f4f8; border-radius: 4px; font-size: 12px; }
+
+.chat-pinned { list-style: none; margin: 0; padding: 4px 8px; max-height: 96px; overflow-y: auto; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 8px; font-size: 13px; }
+.chat-pinned li { display: flex; align-items: center; gap: 6px; }
+.chat-pinned button { border: 0; background: transparent; padding: 2px; cursor: pointer; }
+.chat-pinned li > button:first-of-type { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-quote { cursor: pointer; }
+.chat-bubble--found { outline: 2px solid #1f5fa0; }
+.chat-actions button[aria-pressed='true'] { color: #b45309; }

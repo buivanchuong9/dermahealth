@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button, ConfigProvider, Drawer, Grid, Tooltip } from 'antd';
 import { LayoutGrid, TriangleAlert } from 'lucide-react';
+import NavBadge from '../../components/chat/NavBadge';
 import { AppLogo } from '../../components/brand';
 import TopHeader from '../../layouts/TopHeader';
 import { ContentLoadingFallback } from '../../layouts/RouteFallback';
@@ -132,6 +133,8 @@ export default function PatientShell() {
             >
               <LayoutGrid size={20} />
               <span>Thêm</span>
+              {/* Tin nhắn nằm trong "Thêm" trên điện thoại. */}
+              {sheet.map((i) => i.unread && <NavBadge key={i.key} label={i.label} load={i.unread} here={isActive(i.key)} />)}
             </button>
           </nav>
         )}

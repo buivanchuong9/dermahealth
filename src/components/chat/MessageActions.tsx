@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Popover } from 'antd';
-import { Reply, SmilePlus } from 'lucide-react';
+import { Pin, Reply, SmilePlus } from 'lucide-react';
 
 /** The server accepts exactly these. */
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -9,12 +9,17 @@ export default function MessageActions({
   current,
   onReply,
   onReact,
+  pinned,
+  onPin,
 }: {
   /** My reaction on this message, if any. */
   current?: string;
   /** Absent when nothing can be written. */
   onReply?: () => void;
-  onReact: (emoji: string | null) => void;
+  /** Absent where reactions are not offered. */
+  onReact?: (emoji: string | null) => void;
+  pinned?: boolean;
+  onPin?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -24,7 +29,12 @@ export default function MessageActions({
           <Reply size={14} />
         </button>
       )}
-      <Popover
+      {onPin && (
+        <button type="button" onClick={onPin} aria-pressed={pinned} aria-label={pinned ? 'Bỏ ghim' : 'Ghim tin này'} title={pinned ? 'Bỏ ghim' : 'Ghim'}>
+          <Pin size={14} />
+        </button>
+      )}
+      {onReact && <Popover
         open={open}
         onOpenChange={setOpen}
         trigger="click"
@@ -37,7 +47,7 @@ export default function MessageActions({
                 aria-pressed={current === emoji}
                 onClick={() => {
                   setOpen(false);
-                  onReact(current === emoji ? null : emoji);
+                  onReact?.(current === emoji ? null : emoji);
                 }}
               >
                 {emoji}
@@ -49,7 +59,7 @@ export default function MessageActions({
         <button type="button" aria-label="Thả cảm xúc" title="Thả cảm xúc">
           <SmilePlus size={14} />
         </button>
-      </Popover>
+      </Popover>}
     </span>
   );
 }
