@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, App, Avatar, Button, Spin } from 'antd';
 import MessageActions from './MessageActions';
+import { shatter } from './shatter';
 import ChatImage from './ChatImage';
 import FileCard from './FileCard';
 import { getConversation, loadAttachment, type ConversationDetail } from '../../api/chat';
@@ -30,6 +31,7 @@ export default function ChatThread({
   onMeta,
   empty,
   header,
+  patient,
 }: {
   conversationId: string;
   side: 'patient' | 'staff';
@@ -39,6 +41,8 @@ export default function ChatThread({
   empty?: ReactNode;
   /** Replaces the presence line; receives whether the other side is online. */
   header?: (peerOnline: boolean | undefined) => ReactNode;
+  /** Phía nhân viên: bệnh nhân của hội thoại, để hiện ảnh cạnh tin của họ. */
+  patient?: { name: string; avatarUrl?: string | null };
 }) {
   const chat = useConversation(conversationId, side);
   const { message: toast } = App.useApp();
@@ -56,7 +60,7 @@ export default function ChatThread({
   }, [conversationId, assignedId]);
   // Tin nhắn chỉ có tên người gửi, không có id: trùng tên thì không lấy ảnh để khỏi gắn nhầm người.
   const avatarOf = (message: ChatMessage) => {
-    if (message.senderRole === 'patient') return undefined;
+    if (message.senderRole === 'patient') return patient?.avatarUrl ?? undefined;
     const same = practitioners.filter((item) => item.name === message.senderName);
     if (same.length > 1) return undefined;
     const fromAssigned = assigned?.name === message.senderName ? assigned?.avatarUrl : undefined;
@@ -92,6 +96,14 @@ export default function ChatThread({
   const react = (id: string, emoji: string | null) =>
     void chat.react(id, emoji).catch((error: Error) => void toast.error(error.message));
 
+  const remove = (message: ChatMessage) =>
+    void chat
+      .remove(message.id, async () => {
+        const bubble = document.querySelector<HTMLElement>(`.chat-messages [data-seq="${message.seq}"]`);
+        if (bubble) await shatter(bubble);
+      })
+      .catch((error: Error) => void toast.error(`Chưa xoá được tin nhắn: ${error.message}`));
+
   const pin = (id: string, value: boolean) =>
     void chat.pin(id, value).catch((error: Error) => void toast.error(error.message));
 
@@ -108,7 +120,7 @@ export default function ChatThread({
         </div>
       )}
       <PinnedBar
-        items={(chat.pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: preview(item.excerpt, item.attachmentCount) }))}
+        items={(chat.pinned ?? []).filter((item) => chat.messages.some((message) => message.id === item.id) || !chat.loaded).map((item) => ({ id: item.id, seq: item.seq, text: preview(item.excerpt, item.attachmentCount) }))}
         onUnpin={(id) => pin(id, false)}
       />
       <div className="chat-messages" role="log" aria-label="Tin nhắn">
@@ -118,7 +130,7 @@ export default function ChatThread({
           <div key={message.seq} className={message.mine ? 'chat-row chat-row--mine' : 'chat-row'}>
             {!message.mine && (
               <Avatar className="chat-row__avatar" size={40} src={avatarOf(message)} alt="">
-                {author(message).trim().split(' ').pop()?.[0]}
+                {((message.senderRole === 'patient' && patient?.name) || author(message)).trim().split(' ').pop()?.[0]}
               </Avatar>
             )}
             <div data-seq={message.seq} className={message.mine ? 'chat-bubble chat-bubble--mine' : 'chat-bubble'}>
@@ -158,6 +170,7 @@ export default function ChatThread({
                       </button>
                     ))}
                   <MessageActions
+                  onDelete={message.mine ? () => remove(message) : undefined}
                     current={chat.reactions.find((item) => item.mine && item.messageId === message.id)?.emoji}
                     onReply={blocked ? undefined : () => setReplyTo(message)}
                     onReact={(emoji) => react(message.id, emoji)}

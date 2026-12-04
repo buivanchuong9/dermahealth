@@ -5,6 +5,7 @@ import { useStore } from '../../../state/useStore';
 import { useAppState } from '../../../state/useAppState';
 import type { Appointment } from '../../../domain/core/entities';
 import type { ConversationSummary } from '../../../api/chat';
+import { isExpired, useNow } from '../../../components/appointments/expiry';
 
 const STATUS: Record<Appointment['status'], string> = {
   upcoming: 'Sắp tới',
@@ -29,6 +30,7 @@ export default function AppointmentList({
 }) {
   const { currentPatient } = useAppState();
   const users = useStore(userRepository);
+  const now = useNow();
   const appointments = useStore(appointmentRepository)
     .filter((item) => item.patientId === currentPatient?.id)
     .sort((a, b) => Date.parse(b.startAt ?? '') - Date.parse(a.startAt ?? ''));
@@ -55,7 +57,7 @@ export default function AppointmentList({
             <CalendarClock size={20} />
             <span>
               <strong>{appointment.date} · {appointment.time}</strong>
-              <small>{[STATUS[appointment.status], appointment.department].filter(Boolean).join(' · ')}</small>
+              <small>{[appointment.status === 'upcoming' && isExpired(appointment, now) ? 'Hết hạn' : STATUS[appointment.status], appointment.department].filter(Boolean).join(' · ')}</small>
               {staff && <small>{staff}</small>}
               {conversation?.lastMessagePreview && <small>{conversation.lastMessagePreview}</small>}
             </span>

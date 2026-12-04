@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Popover } from 'antd';
-import { Pin, Reply, SmilePlus } from 'lucide-react';
+import { Popconfirm, Popover } from 'antd';
+import { Pin, Reply, SmilePlus, Trash2 } from 'lucide-react';
 
 /** The server accepts exactly these. */
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -11,6 +11,7 @@ export default function MessageActions({
   onReact,
   pinned,
   onPin,
+  onDelete,
 }: {
   /** My reaction on this message, if any. */
   current?: string;
@@ -20,6 +21,8 @@ export default function MessageActions({
   onReact?: (emoji: string | null) => void;
   pinned?: boolean;
   onPin?: () => void;
+  /** Chỉ có với tin của chính mình. */
+  onDelete?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -33,6 +36,13 @@ export default function MessageActions({
         <button type="button" onClick={onPin} aria-pressed={pinned} aria-label={pinned ? 'Bỏ ghim' : 'Ghim tin này'} title={pinned ? 'Bỏ ghim' : 'Ghim'}>
           <Pin size={14} />
         </button>
+      )}
+      {onDelete && (
+        <Popconfirm title="Xoá tin nhắn này?" description="Tin sẽ mất ở cả hai phía và không khôi phục được." okText="Xoá" cancelText="Huỷ" okButtonProps={{ danger: true }} onConfirm={onDelete}>
+          <button type="button" aria-label="Xoá tin này" title="Xoá">
+            <Trash2 size={14} />
+          </button>
+        </Popconfirm>
       )}
       {onReact && <Popover
         open={open}

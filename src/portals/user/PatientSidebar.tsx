@@ -6,6 +6,7 @@ import { useStore } from '../../state/useStore';
 import { appointmentRepository } from '../../domain/repositories';
 import { useCan } from '../../security/useCan';
 import type { NavItem } from '../../shared/navigation';
+import { isExpired, useNow } from '../../components/appointments/expiry';
 import './patientSidebar.css';
 
 /** Các nhóm cách nhau bằng khoảng trống; mục không thuộc nhóm nào nằm ở đáy cột. */
@@ -39,9 +40,10 @@ export default function PatientSidebar({ items, isActive, go }: Props) {
 
   const mine = appointments.filter((a) => a.patientId === currentPatient?.id && a.status === 'upcoming');
   // date/time là chuỗi để hiển thị, nên so sánh và sắp xếp theo startAt.
-  const startOfToday = new Date().setHours(0, 0, 0, 0);
+  // Lịch quá hạn thì bỏ qua để lịch tiếp theo lên thay.
+  const now = useNow();
   const next = mine
-    .filter((a) => a.startAt && Date.parse(a.startAt) >= startOfToday)
+    .filter((a) => a.startAt && !isExpired(a, now))
     .sort((a, b) => Date.parse(a.startAt!) - Date.parse(b.startAt!));
   // Không còn quyền xem lịch hẹn thì cũng không hiện thẻ và nút đặt lịch.
   const seesAppointments = items.some((item) => item.key === '/app/appointments');

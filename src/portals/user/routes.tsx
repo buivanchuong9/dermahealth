@@ -40,7 +40,8 @@ export default function PortalRoutes() {
         <Route index element={<Navigate to="/app/clinic" replace />} />
         <Route path="clinic" element={<ClinicOverview />} />
         <Route path="dashboard" element={<RoleProtectedRoute capability="screen.dashboard" permissions={['module.dashboard.view']} featureName="Tổng quan"><Dashboard /></RoleProtectedRoute>} />
-        <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
+        <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments view="book" /></RoleProtectedRoute>} />
+        <Route path="appointments/history" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch sử lịch hẹn"><Appointments view="history" /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute capability="screen.consultation" featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
         <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><SelfSkinAnalysis /></RoleProtectedRoute>} />

@@ -62,6 +62,8 @@ export interface Reaction {
 }
 
 export interface MessagePage {
+  /** Id các tin đã bị xoá, để máy bên kia gỡ theo. Server cũ không gửi. */
+  deletedIds?: string[];
   /** The whole conversation's. Absent on a server older than 2.9.4. */
   reactions?: Reaction[];
   /** Newest pin first. Absent on a server older than 2.9.7. */
@@ -97,6 +99,11 @@ export const sendMessage = (
   id: string,
   message: { clientMessageId: string; body?: string; attachmentIds?: string[]; replyToId?: string },
 ) => http.post<ChatMessage>(`${conversationPath(id)}/messages`, message);
+
+export const deleteMessage = (conversationId: string, messageId: string) =>
+  http.delete<unknown>(`${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}`);
+
+export const deleteConversation = (id: string) => http.delete<unknown>(conversationPath(id));
 
 export const reactToMessage = (conversationId: string, messageId: string, emoji: string | null) =>
   http.post<unknown>(

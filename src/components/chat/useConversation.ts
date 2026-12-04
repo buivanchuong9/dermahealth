@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  deleteMessage,
   listMessages,
   markRead,
   openConversationEvents,
@@ -43,6 +44,7 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
   const [typing, setTyping] = useState(false);
   const [reactions, setReactions] = useState<Reaction[] | undefined>();
   const [pinned, setPinned] = useState<MessagePage['pinned']>();
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set<string>());
   const poller = useRef<Poller | null>(null);
   const inFlight = useRef(new Set<string>());
 
@@ -68,6 +70,8 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
           setMessages((current) => mergeBySeq(current, items));
         } while (page.hasMore);
         primed = true;
+        const gone = page.deletedIds;
+        if (gone?.length) setRemoved((current) => new Set([...current, ...gone]));
         setReactions(page.reactions);
         setPinned(page.pinned);
         setMeta({
@@ -191,6 +195,17 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
     [conversationId],
   );
 
+  /** Gỡ tin khỏi màn hình sau khi `animate` chạy xong; server từ chối thì tin giữ nguyên. */
+  const remove = useCallback(
+    async (messageId: string, animate: () => Promise<void>) => {
+      await deleteMessage(conversationId, messageId);
+      await animate().catch(() => undefined);
+      setRemoved((current) => new Set([...current, messageId]));
+      poller.current?.poke();
+    },
+    [conversationId],
+  );
+
   const dismiss = useCallback(
     (clientMessageId: string) =>
       setOutbox((current) => current.filter((item) => item.clientMessageId !== clientMessageId)),
@@ -198,7 +213,9 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
   );
 
   return {
-    messages,
+    // Xoá là biến mất hẳn, không để lại dòng "tin đã thu hồi".
+    messages: messages.filter((message) => !message.deleted && !removed.has(message.id)),
+    remove,
     // A reply that was stored but whose response was lost arrives by polling.
     outbox: outbox.filter((item) => !messages.some((m) => m.clientMessageId === item.clientMessageId)),
     meta,
