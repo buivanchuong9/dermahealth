@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { Alert, App, Button, Mentions, Popconfirm, Spin } from 'antd';
+import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin } from 'antd';
 import { Paperclip, Send, Users } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import FileCard from '../../../components/chat/FileCard';
@@ -201,29 +201,35 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       <div className="chat-messages" role="log" aria-label="Tin nhắn nhóm">
         {!loaded && <Spin />}
         {messages.map((message) => (
-          <div
-            key={message.seq}
-            data-seq={message.seq}
-            className={`chat-bubble${message.mine ? ' chat-bubble--mine' : ''}${message.mentionsMe ? ' groups__tagged' : ''}`}
-          >
-            <strong>{message.mine ? 'Bạn' : message.senderName}</strong>
-            {message.replyTo && (
-              <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
-                <b>{message.replyTo.senderName}</b>
-                {message.replyTo.excerpt.slice(0, 80)}
-              </blockquote>
+          <div key={message.seq} className={`groups__row${message.mine ? ' groups__row--mine' : ''}`}>
+            {!message.mine && (
+              <Avatar size={32} src={members.find((m) => m.id === message.senderId)?.avatarUrl ?? undefined} alt={message.senderName}>
+                {message.senderName.trim().split(' ').pop()?.[0]}
+              </Avatar>
             )}
-            {message.file && (
-              <FileCard name={message.file.name} size={message.file.size} load={() => loadGroupFile(groupId, message.id)} />
-            )}
-            {message.body && <p>{withMentions(message)}</p>}
-            <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>
-            <div className="chat-bubble__footer">
-              <MessageActions
-                onReply={() => setReplyTo(message)}
-                pinned={isPinned(message.id)}
-                onPin={() => void pin(message.id, !isPinned(message.id))}
-              />
+            <div
+              data-seq={message.seq}
+              className={`chat-bubble${message.mine ? ' chat-bubble--mine' : ''}${message.mentionsMe ? ' groups__tagged' : ''}`}
+            >
+              {!message.mine && <strong>{message.senderName}</strong>}
+              {message.replyTo && (
+                <blockquote className="chat-quote" onClick={() => jumpTo(message.replyTo!.seq)}>
+                  <b>{message.replyTo.senderName}</b>
+                  {message.replyTo.excerpt.slice(0, 80)}
+                </blockquote>
+              )}
+              {message.file && (
+                <FileCard name={message.file.name} size={message.file.size} load={() => loadGroupFile(groupId, message.id)} />
+              )}
+              {message.body && <p>{withMentions(message)}</p>}
+              <div className="chat-bubble__footer">
+                <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>
+                <MessageActions
+                  onReply={() => setReplyTo(message)}
+                  pinned={isPinned(message.id)}
+                  onPin={() => void pin(message.id, !isPinned(message.id))}
+                />
+              </div>
             </div>
           </div>
         ))}
