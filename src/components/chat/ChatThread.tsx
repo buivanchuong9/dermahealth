@@ -97,8 +97,8 @@ export default function ChatThread({
   };
   // A quoted or pinned message may be further back than what is loaded.
   const jump = async (seq: number) => {
-    let oldest = firstSeq;
-    while (oldest !== undefined && oldest > seq) {
+    let oldest = firstSeq ?? Number.MAX_SAFE_INTEGER;
+    while (oldest > seq) {
       const next = await loadOlder();
       if (next === undefined || next >= oldest) break;
       oldest = next;
@@ -156,7 +156,7 @@ export default function ChatThread({
         </div>
       )}
       <PinnedBar
-        items={(chat.pinned ?? []).filter((item) => chat.messages.some((message) => message.id === item.id) || !chat.loaded).map((item) => ({ id: item.id, seq: item.seq, text: preview(item.excerpt, item.attachmentCount) }))}
+        items={(chat.pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: preview(item.excerpt, item.attachmentCount) }))}
         onUnpin={(id) => pin(id, false)}
         onJump={(seq) => void jump(seq)}
       />

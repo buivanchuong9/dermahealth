@@ -328,7 +328,9 @@ export function useConversation(conversationId: string, mySide: 'patient' | 'sta
     typing,
     reactions,
     react,
-    pinned,
+    // Pins come from the server for the whole conversation, loaded or not; only
+    // one just deleted is dropped before the next read.
+    pinned: pinned?.filter((item) => !removed.has(item.id)),
     pin,
     loaded,
     offline,
