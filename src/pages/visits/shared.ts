@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useState } from "react";
+import { ApiError } from "../../api/apiErrors";
+import type { VisitStatus } from "../../api/visit";
+
+export const VISIT_STATUS: Record<VisitStatus, { label: string; color: string }> = {
+  pending_approval: { label: "Chờ duyệt", color: "gold" },
+  rejected: { label: "Bị từ chối", color: "red" },
+  confirmed: { label: "Đã xác nhận", color: "blue" },
+  cancelled: { label: "Đã hủy", color: "default" },
+  no_show: { label: "Không đến", color: "orange" },
+  waiting: { label: "Chờ khám", color: "cyan" },
+  in_exam: { label: "Đang khám", color: "processing" },
+  awaiting_sample: { label: "Chờ lấy mẫu", color: "purple" },
+  awaiting_results: { label: "Chờ kết quả", color: "purple" },
+  results_ready: { label: "Đã có kết quả", color: "geekblue" },
+  awaiting_signature: { label: "Chờ ký", color: "magenta" },
+  awaiting_pharmacy: { label: "Chờ mua thuốc", color: "lime" },
+  closed: { label: "Hoàn tất", color: "green" },
+};
+
+export const formatDateTime = (iso: string) =>
+  new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
+
+/** Hôm nay theo giờ máy, dạng YYYY-MM-DD. */
+export const today = () => new Intl.DateTimeFormat("en-CA").format(new Date());
+
+export const errorText = (error: unknown) => {
+  if (error instanceof ApiError && (error.status === 404 || error.status === 501)) {
+    return "Máy chủ chưa có API này hoặc không tìm thấy dữ liệu.";
+  }
+  return error instanceof Error ? error.message : "Không tải được dữ liệu.";
+};
+
+/** Tải dữ liệu và làm mới định kỳ. `load` phải ổn định (useCallback). */
+export function usePolled<T>(load: () => Promise<T>, intervalMs = 10_000) {
+  const [state, setState] = useState<{ source?: () => Promise<T>; data?: T; error?: string }>({});
+  const reload = useCallback(
+    () =>
+      load().then(
+        (data) => setState({ source: load, data }),
+        (error: unknown) =>
+          setState((previous) => ({
+            source: load,
+            data: previous.source === load ? previous.data : undefined,
+            error: errorText(error),
+          })),
+      ),
+    [load],
+  );
+  useEffect(() => {
+    void reload();
+    const timer = window.setInterval(() => void reload(), intervalMs);
+    return () => window.clearInterval(timer);
+  }, [reload, intervalMs]);
+  const current = state.source === load;
+  return {
+    data: current ? state.data : undefined,
+    error: current ? state.error : undefined,
+    loading: !current,
+    reload,
+    setData: (data: T) => setState({ source: load, data }),
+  };
+}

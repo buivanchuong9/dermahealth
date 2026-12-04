@@ -35,6 +35,9 @@ export type Capability =
   | 'screen.inbox'
   // staff-only group chat
   | 'screen.groups'
+  // examination process, and clinic rooms with their shifts
+  | 'screen.visits'
+  | 'screen.clinic-rooms'
   // actions
   | 'appointment.book'
   | 'encounter.create'
@@ -89,6 +92,7 @@ const EVERYONE: readonly Capability[] = [
 export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   patient: [
     ...EVERYONE,
+    'screen.visits',
     'screen.appointments',
     'screen.consultation',
     'screen.progress',
@@ -99,6 +103,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   ],
   doctor: [
     ...EVERYONE,
+    'screen.visits',
     'screen.inbox',
     'screen.groups',
     'screen.patients',
@@ -117,6 +122,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   ],
   nurse: [
     ...EVERYONE,
+    'screen.visits',
     'screen.inbox',
     'screen.groups',
     'screen.workflow',
@@ -127,6 +133,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   ],
   receptionist: [
     ...EVERYONE,
+    'screen.visits',
     'screen.appointments',
     'screen.consultation',
     'screen.workflow',
@@ -136,13 +143,14 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     'appointment.book',
     'encounter.create',
   ],
-  lab_technician: [...EVERYONE, 'screen.workflow', 'screen.work-queue'],
+  lab_technician: [...EVERYONE, 'screen.visits', 'screen.workflow', 'screen.work-queue'],
   imaging_technician: [...EVERYONE, 'screen.workflow', 'screen.work-queue'],
-  pharmacist: [...EVERYONE, 'screen.workflow', 'screen.work-queue'],
+  pharmacist: [...EVERYONE, 'screen.visits', 'screen.workflow', 'screen.work-queue'],
   care_coordinator: [...EVERYONE, 'screen.care', 'screen.workflow', 'screen.work-queue'],
   customer_care_employee: [...EVERYONE, 'screen.care'],
   medical_administrator: [
     ...EVERYONE,
+    'screen.visits', 'screen.clinic-rooms',
     'screen.inbox',
     'screen.groups',
     'screen.care',
@@ -158,6 +166,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   clinical_process_designer: [...EVERYONE, 'screen.workflow'],
   super_administrator: [
     ...EVERYONE,
+    'screen.visits', 'screen.clinic-rooms',
     'screen.appointments',
     'screen.care',
     'screen.workflow',
