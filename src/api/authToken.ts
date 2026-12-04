@@ -1,3 +1,5 @@
+import { clearChatCache } from './chatCache';
+
 let accessToken: string | null = null;
 let accessTokenExpiresAt: string | null = null;
 
@@ -16,6 +18,7 @@ export function setAccessToken(token: string, expiresAt: string): void {
 
 export function clearAccessToken(): void {
   accessToken = null;
+  clearChatCache();
   accessTokenExpiresAt = null;
 }
 

@@ -1,4 +1,4 @@
-import { fetchBlob, http } from '../../../api/http';
+import { fetchBlob, http, openStream } from '../../../api/http';
 
 export interface GroupSummary { id: string; name: string; direct?: boolean; avatarUrl?: string | null; unreadCount: number; mentioned: boolean }
 export interface Invitation { groupId: string; name: string; invitedBy: string | null }
@@ -53,8 +53,13 @@ export const listCandidates = (id: string) => http.get<Candidate[]>(`${one(id)}/
 export const inviteMember = (id: string, email: string) => http.post<unknown>(`${one(id)}/invitations`, { email });
 export const acceptInvitation = (id: string) => http.post<unknown>(`${one(id)}/accept`);
 export const leaveGroup = (id: string) => http.post<unknown>(`${one(id)}/leave`);
-export const listGroupMessages = (id: string, afterSeq: number) =>
-  http.get<{ items: GroupMessage[]; hasMore: boolean; pinned?: GroupMessage[] }>(`${one(id)}/messages?afterSeq=${afterSeq}`);
+type GroupPage = { items: GroupMessage[]; hasMore: boolean; pinned?: GroupMessage[] };
+export const listGroupMessages = (id: string, afterSeq: number, delta = false) =>
+  http.get<GroupPage>(`${one(id)}/messages?afterSeq=${afterSeq}${delta ? '&delta=true' : ''}`);
+/** The 20 messages before beforeSeq, oldest first. */
+export const listOlderGroupMessages = (id: string, beforeSeq: number) =>
+  http.get<GroupPage>(`${one(id)}/messages?beforeSeq=${beforeSeq}`);
+export const openGroupEvents = (id: string, signal: AbortSignal) => openStream(`${one(id)}/events`, signal);
 export const sendGroupMessage = (
   id: string,
   message: { body: string; clientMessageId: string; mentionIds: string[]; replyToId?: string },

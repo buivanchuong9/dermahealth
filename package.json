@@ -13,7 +13,7 @@
     "build:admin": "npm run check:boundaries && tsc -b && vite build --mode admin",
     "check:boundaries": "node scripts/check-portal-boundaries.mjs",
     "lint": "eslint .",
-    "test": "npm run check:boundaries && node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts src/features/selfSkin/logic.test.ts scripts/portal-scripts.test.mjs scripts/deploy/deploy.test.mjs src/components/chat/polling.test.ts src/components/chat/logic.test.ts src/components/chat/stream.test.ts scripts/chat-boundaries.test.mjs",
+    "test": "npm run check:boundaries && node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts src/features/selfSkin/logic.test.ts scripts/portal-scripts.test.mjs scripts/deploy/deploy.test.mjs src/components/chat/polling.test.ts src/components/chat/logic.test.ts src/components/chat/stream.test.ts src/components/chat/sendQueue.test.ts scripts/chat-boundaries.test.mjs",
     "security:storage-check": "node scripts/verify-sensitive-storage.mjs",
     "preview:user": "vite preview --mode user",
     "preview:admin": "vite preview --mode admin"

@@ -34,6 +34,16 @@ export function mergeBySeq<T extends { seq: number }>(current: T[], incoming: T[
   return [...bySeq.values()].sort((a, b) => a.seq - b.seq);
 }
 
+/** Drops deleted messages, and quotes of them held from before the deletion. */
+export function withoutRemoved<
+  T extends { id: string; seq: number; deleted: boolean; replyTo?: { seq: number } | null },
+>(messages: T[], removed: ReadonlySet<string>): T[] {
+  const gone = new Set(messages.filter((m) => m.deleted || removed.has(m.id)).map((m) => m.seq));
+  return messages
+    .filter((m) => !gone.has(m.seq))
+    .map((m) => (m.replyTo && gone.has(m.replyTo.seq) ? { ...m, replyTo: null } : m));
+}
+
 const DAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 const clock = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;

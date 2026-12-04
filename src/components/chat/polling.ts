@@ -2,6 +2,8 @@
 // server says the session may not read. No imports, so it can be tested alone.
 
 export const POLL_MS = 7_000;
+/** While signals arrive, polling is only a safety net for a lost one. */
+export const LIVE_POLL_MS = 30_000;
 const MAX_BACKOFF_MS = 60_000;
 /** Retrying cannot fix these: signed out, wrong portal, no access, gone. */
 const FATAL_STATUSES = [401, 403, 404];
@@ -24,14 +26,17 @@ export function createPoller(
   tick: () => Promise<void>,
   options: {
     environment: PollerEnvironment;
-    intervalMs?: number;
+    /** A function is read before every wait. */
+    intervalMs?: number | (() => number);
     onFatal?: (error: unknown) => void;
     onError?: (error: unknown) => void;
   },
 ): Poller {
   const { environment } = options;
-  const interval = options.intervalMs ?? POLL_MS;
-  let delay = interval;
+  const interval = () =>
+    typeof options.intervalMs === 'function' ? options.intervalMs() : (options.intervalMs ?? POLL_MS);
+  let delay = interval();
+  let failing = false;
   let timer: unknown;
   let running = false;
   let again = false;
@@ -59,14 +64,15 @@ export function createPoller(
     running = true;
     try {
       await tick();
-      delay = interval;
+      failing = false;
     } catch (error) {
       const status = (error as { status?: number })?.status;
       if (status !== undefined && FATAL_STATUSES.includes(status)) {
         stop();
         options.onFatal?.(error);
       } else {
-        delay = Math.min(delay * 2, MAX_BACKOFF_MS);
+        delay = Math.min((failing ? delay : interval()) * 2, MAX_BACKOFF_MS);
+        failing = true;
         options.onError?.(error);
       }
     } finally {
@@ -77,7 +83,7 @@ export function createPoller(
       again = false;
       void run();
     } else if (environment.isVisible()) {
-      timer = environment.setTimer(() => void run(), delay);
+      timer = environment.setTimer(() => void run(), failing ? delay : interval());
     }
   };
 
