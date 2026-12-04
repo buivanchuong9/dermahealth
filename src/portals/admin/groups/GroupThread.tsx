@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin, Tag } from 'antd';
-import { Paperclip, Send, UserPlus } from 'lucide-react';
+import { Alert, App, Button, Mentions, Popconfirm, Spin } from 'antd';
+import { Paperclip, Send, Users } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import FileCard from '../../../components/chat/FileCard';
 import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument } from '../../../components/chat/logic';
@@ -20,9 +20,10 @@ import {
   pinGroupMessage,
   sendGroupMessage,
   type GroupMessage,
-  type Member,
+  type GroupDetail,
 } from './api';
 import InviteModal from './InviteModal';
+import MembersDrawer from './MembersDrawer';
 
 /** Message text with the tagged names highlighted. Plain text only, never HTML. */
 function withMentions(message: GroupMessage): Array<string | ReactElement> {
@@ -42,7 +43,9 @@ function withMentions(message: GroupMessage): Array<string | ReactElement> {
 export default function GroupThread({ groupId, onLeft }: { groupId: string; onLeft: () => void }) {
   const { message: toast } = App.useApp();
   const [messages, setMessages] = useState<GroupMessage[]>([]);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [group, setGroup] = useState<GroupDetail | null>(null);
+  const members = group?.members ?? [];
+  const [showMembers, setShowMembers] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [fatal, setFatal] = useState('');
   const [text, setText] = useState('');
@@ -63,7 +66,7 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
     let primed = false;
     const created = createPoller(
       async () => {
-        const group = await getGroup(groupId);
+        const detail = await getGroup(groupId);
         let page;
         const before = cursor;
         do {
@@ -76,7 +79,7 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
         } while (page.hasMore);
         primed = true;
         setPinned(page.pinned);
-        setMembers(group.members);
+        setGroup(detail);
         setLoaded(true);
         if (cursor > before) await markGroupRead(groupId, cursor);
       },
@@ -149,18 +152,9 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
 
   return (
     <div className="chat-thread">
-      <div className="groups__members">
-        {members.map((member) => (
-          <Tag key={member.id} color={member.accepted ? 'blue' : 'default'}>
-            <Avatar size={18} src={member.avatarUrl ?? undefined}>{member.displayName.trim().split(' ').pop()?.[0]}</Avatar>{' '}
-            {member.me ? 'Bạn' : member.displayName}
-            {!member.accepted && ' (chờ chấp nhận)'}
-          </Tag>
-        ))}
-      </div>
       <div className="groups__tools">
-        <Button type="primary" icon={<UserPlus size={16} />} onClick={() => setInviting(true)}>
-          Thêm thành viên
+        <Button icon={<Users size={16} />} disabled={!group} onClick={() => setShowMembers(true)}>
+          Thành viên{group ? ` (${members.filter((m) => m.accepted).length})` : ''}
         </Button>
         <Popconfirm
           title="Rời nhóm này?"
@@ -171,6 +165,15 @@ export default function GroupThread({ groupId, onLeft }: { groupId: string; onLe
           <Button danger>Rời nhóm</Button>
         </Popconfirm>
       </div>
+      {group && (
+        <MembersDrawer
+          group={group}
+          open={showMembers}
+          onClose={() => setShowMembers(false)}
+          onInvite={() => setInviting(true)}
+          onChanged={() => poller.current?.poke()}
+        />
+      )}
       {inviting && (
         <InviteModal
           groupId={groupId}
