@@ -51,3 +51,11 @@
 .chat-preview__sheet table { border-collapse: collapse; font-size: 13px; }
 .chat-preview__sheet td { border: 1px solid #e5e7eb; padding: 4px 8px; min-width: 60px; white-space: pre-wrap; vertical-align: top; }
 .chat-drafts__file { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; padding: 6px; border-radius: 8px; background: #e5e7eb; font-size: 11px; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
+
+/* Thanh cảm xúc kiểu Messenger: bo tròn, icon lớn, phóng to khi rê chuột. */
+.ant-popover .ant-popover-inner:has(.chat-reaction-choices),
+.ant-popover .ant-popover-container:has(.chat-reaction-choices) { border-radius: 999px; padding: 4px 8px; }
+.ant-popover:has(.chat-reaction-choices) .ant-popover-arrow { display: none; }
+.chat-reaction-choices button { font-size: 28px; line-height: 1; border-radius: 50%; transition: transform 0.15s ease; }
+.chat-reaction-choices button:hover, .chat-reaction-choices button:focus-visible { transform: translateY(-6px) scale(1.35); }
+@media (prefers-reduced-motion: reduce) { .chat-reaction-choices button { transition: none; } }
