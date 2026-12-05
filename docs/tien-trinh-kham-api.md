@@ -177,7 +177,7 @@ Mỗi thao tác ghi trạng thái, dữ liệu và `history` trong cùng một g
 
 `gender` là `male`, `female`, `other`. `patient.dateOfBirth`, `gender`, `phone`, `address`, `nationalId`, `insuranceNumber`, `insuranceValidUntil`, `visitReason` được phép `null`. `insuranceValidUntil` hiện nguyên văn. Chỉ trả cho người có quyền xem lượt khám đó.
 
-**Quét để check-in:** lễ tân quét thì frontend gọi `POST /visit-scans`, nếu `allowedActions` có `check_in` thì gọi tiếp `actions` với `check_in`. Vì vậy `check_in` chỉ nằm trong `allowedActions` của lễ tân và đúng khung giờ được phép check-in.
+**Quét để check-in:** lễ tân quét thì frontend gọi `POST /visit-scans`, hiện thông tin lượt khám. Lễ tân bấm "Tiếp nhận" thì mới gọi `check_in`. Nút hiện với mọi lượt `confirmed`, kể cả khi khách đến sớm, nên máy chủ phải cho lễ tân check-in sớm; trường hợp từ chối (sai quyền, sai ngày) thì trả 403 hoặc 409 kèm `message`.
 
 **Khung "Quá trình khám"** frontend tự dựng từ các trường trên, không cần API riêng. Để hiện đúng người và giờ từng bước, `history` phải ghi **mỗi lần** chuyển trạng thái (`waiting`, `in_exam`, `awaiting_sample`, `awaiting_results`, `results_ready`, `awaiting_signature`), và `by` là tên hiển thị.
 

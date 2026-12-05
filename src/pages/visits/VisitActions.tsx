@@ -12,7 +12,7 @@ type FormKind = "reason" | "note" | "tests" | "results" | "rejectSample" | "conc
 
 const ACTIONS: Record<VisitAction, { label: string; form?: FormKind; primary?: boolean; danger?: boolean }> = {
   cancel: { label: "Hủy lịch", form: "reason", danger: true },
-  check_in: { label: "Check-in", primary: true },
+  check_in: { label: "Tiếp nhận", primary: true },
   mark_no_show: { label: "Đánh dấu không đến", danger: true },
   call: { label: "Gọi vào khám", primary: true },
   save_preliminary: { label: "Ghi nhận định ban đầu", form: "note" },
