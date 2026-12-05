@@ -319,15 +319,15 @@ export default function Profile() {
           `Đang có yêu cầu đổi sang gói "${pendingOtherRequest.planCode}" chờ duyệt — cần xử lý yêu cầu đó trước khi chuyển sang Max.`,
         );
       }
-      const request =
-        pendingMaxRequest ??
-        (await createAiPlanChangeRequest("max", `plan-change:max:${patient.id}`));
-      await decideAiPlanChange(request.id, "approved", `plan-change-decision:${request.id}`);
+      // Only ask. Someone else approves; the server refuses approving one's own request.
+      if (!pendingMaxRequest) {
+        await createAiPlanChangeRequest("max", `plan-change:max:${patient.id}`);
+      }
       setAiEntitlement(await getMyAiEntitlement());
-      void message.success("Đã chuyển tài khoản sang gói Max.");
+      void message.success("Đã gửi yêu cầu chuyển sang gói Max, đang chờ người quản trị khác duyệt.");
     } catch (cause) {
       void message.error(
-        cause instanceof Error ? cause.message : "Không thể chuyển sang gói Max.",
+        cause instanceof Error ? cause.message : "Không thể gửi yêu cầu chuyển sang gói Max.",
       );
     } finally {
       setMaxUpgradeLoading(false);
@@ -336,10 +336,10 @@ export default function Profile() {
 
   const confirmUpgradeToMax = () => {
     Modal.confirm({
-      title: "Chuyển sang gói Max?",
+      title: "Gửi yêu cầu chuyển sang gói Max?",
       content:
-        "Tài khoản sẽ được sử dụng không giới hạn lượt phân tích. Yêu cầu và quyết định phê duyệt vẫn được lưu trong audit log.",
-      okText: "Xác nhận",
+        "Gói chỉ được kích hoạt sau khi một người quản trị khác duyệt.",
+      okText: "Gửi yêu cầu",
       cancelText: "Hủy",
       onOk: upgradeToMax,
     });
@@ -816,7 +816,7 @@ export default function Profile() {
                     style={{ marginTop: 8, fontWeight: 600 }}
                     onClick={confirmUpgradeToMax}
                   >
-                    Chuyển tài khoản sang Max
+                    Yêu cầu chuyển sang Max
                   </Button>
                 )}
                 {canDecidePlanChanges && pendingPlanChangeRequest && (

@@ -30,3 +30,7 @@ dist-ssr
 .env
 dist-user/
 dist-admin/
+
+# Personal Claude Code permissions: they record whole commands, secrets included.
+.claude/settings.json
+.claude/settings.local.json
