@@ -70,7 +70,7 @@
 - Phân quyền theo vai trò để chỉ hiển thị đúng chức năng cho từng nhóm người dùng.
 - Luồng khám được tổ chức rõ ràng từ đặt lịch, check-in đến hoàn tất điều trị.
 - Giao diện điều phối hàng đợi phù hợp môi trường vận hành tại cơ sở y tế.
-- Có các màn hình riêng cho kiosk, workflow editor, hồ sơ và theo dõi tiến triển.
+- Có các màn hình riêng cho quét QR check-in, workflow editor, hồ sơ và theo dõi tiến triển.
 - Xử lý trạng thái rỗng và lỗi thân thiện để tăng độ ổn định khi sử dụng.
 
 ## Luồng vận hành

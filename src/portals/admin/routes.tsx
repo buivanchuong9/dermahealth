@@ -7,8 +7,7 @@ import Layout from './Layout';
 const Login = lazy(() => import('../../pages/Login'));
 const ActivateAccount = lazy(() => import('../../pages/ActivateAccount'));
 const ResetPassword = lazy(() => import('../../pages/ResetPassword'));
-const KioskCheckIn = lazy(() => import('../../pages/KioskCheckIn'));
-const KioskResult = lazy(() => import('../../pages/KioskResult'));
+const ReceptionCheckIn = lazy(() => import('../../pages/ReceptionCheckIn'));
 const ClinicQueue = lazy(() => import('../../pages/ClinicQueue'));
 const DoctorPatients = lazy(() => import('../../pages/DoctorPatients'));
 const Appointments = lazy(() => import('../../pages/Appointments'));
@@ -32,6 +31,7 @@ const QueueStations = lazy(() => import('../../pages/QueueStations'));
 const SettingsPage = lazy(() => import('../../pages/SettingsPage'));
 const VisitDetail = lazy(() => import('../../pages/visits/VisitDetail'));
 const VisitList = lazy(() => import('../../pages/visits/VisitList'));
+const ScanVisit = lazy(() => import('../../pages/visits/ScanVisit'));
 const ClinicRooms = lazy(() => import('../../pages/visits/ClinicRooms'));
 const Support = lazy(() => import('../../pages/Support'));
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
@@ -46,8 +46,6 @@ export default function PortalRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/activate-account" element={<ActivateAccount />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/kiosk/check-in" element={<KioskCheckIn />} />
-      <Route path="/kiosk/check-in/result" element={<KioskResult />} />
       <Route path="/display/queue" element={<ClinicQueue board />} />
       <Route path="/queue-display/:locationId" element={<ClinicQueue board />} />
       <Route path="/queue-display/station/:stationId" element={<ClinicQueue board />} />
@@ -74,7 +72,7 @@ export default function PortalRoutes() {
         <Route path="owner" element={<RoleProtectedRoute capability="screen.owner" permissions={['module.owner.access']} featureName="Owner Control Center"><OwnerOperations /></RoleProtectedRoute>} />
         <Route path="staff" element={<RoleProtectedRoute capability="screen.staff" permissions={['module.staff.access']} featureName="Quản lý nhân sự"><StaffManagement /></RoleProtectedRoute>} />
         <Route path="practitioner-schedule" element={<RoleProtectedRoute capability="screen.practitioner-schedule" permissions={['module.practitioner_schedule.access']} featureName="Lịch làm việc bác sĩ"><PractitionerSchedule /></RoleProtectedRoute>} />
-        <Route path="reception/qr-check-in" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.checkin.access']} featureName="Check-in QR tại lễ tân"><KioskCheckIn reception /></RoleProtectedRoute>} />
+        <Route path="reception/qr-check-in" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.checkin.access']} featureName="Check-in QR tại lễ tân"><ReceptionCheckIn /></RoleProtectedRoute>} />
         <Route path="reception" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.reception.access']} featureName="Trung tâm lễ tân"><Reception /></RoleProtectedRoute>} />
         <Route path="reception/queue" element={<RoleProtectedRoute capability="screen.reception" permissions={['module.reception.access']} featureName="Hàng đợi lễ tân"><ClinicQueue /></RoleProtectedRoute>} />
         <Route path="queue" element={<RoleProtectedRoute capability="screen.queue" permissions={['module.queue.access']} featureName="Điều phối hàng đợi"><ClinicQueue /></RoleProtectedRoute>} />
@@ -83,6 +81,7 @@ export default function PortalRoutes() {
         <Route path="inbox" element={<RoleProtectedRoute capability="screen.inbox" featureName="Hộp thư bệnh nhân"><InboxPage /></RoleProtectedRoute>} />
         <Route path="groups" element={<RoleProtectedRoute capability="screen.groups" featureName="Nhóm nội bộ"><GroupsPage /></RoleProtectedRoute>} />
         <Route path="visits/:appointmentId" element={<RoleProtectedRoute capability="screen.visits" featureName="Tiến trình khám bệnh"><VisitDetail /></RoleProtectedRoute>} />
+        <Route path="visits/scan" element={<RoleProtectedRoute capability="screen.visits" featureName="Quét QR phiếu khám"><ScanVisit /></RoleProtectedRoute>} />
         <Route path="visits" element={<RoleProtectedRoute capability="screen.visits" featureName="Lượt khám trong ngày"><VisitList /></RoleProtectedRoute>} />
         <Route path="clinic-rooms" element={<RoleProtectedRoute capability="screen.clinic-rooms" featureName="Phòng khám và ca trực"><ClinicRooms /></RoleProtectedRoute>} />
         <Route path="system-load" element={<RoleProtectedRoute capability="screen.system-load" featureName="Tải hệ thống"><SystemLoadPage /></RoleProtectedRoute>} />

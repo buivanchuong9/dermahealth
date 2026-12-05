@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Alert, App, Button, Card, Descriptions, List, Space, Spin, Table, Tag, Timeline, Typography, Upload } from "antd";
+import { Alert, App, Button, Card, List, Space, Spin, Tag, Timeline, Typography, Upload } from "antd";
 import { Link, useParams } from "react-router-dom";
 import {
   downloadVisitAttachment,
@@ -8,6 +8,9 @@ import {
   type VisitAttachment,
 } from "../../api/visit";
 import VisitActions from "./VisitActions";
+import VisitPatientCard from "./VisitPatientCard";
+import VisitProgressCard from "./VisitProgressCard";
+import VisitQrCard from "./VisitQrCard";
 import { errorText, formatDateTime, usePolled, VISIT_STATUS } from "./shared";
 import "./visits.css";
 
@@ -70,58 +73,12 @@ export default function VisitDetail() {
       {visit.reason && <Alert type="info" showIcon message={`Lý do: ${visit.reason}`} />}
       <VisitActions visit={visit} onDone={setData} onFailed={() => void reload()} />
 
+      {visit.qrCode && <VisitQrCard code={visit.qrCode} appointmentId={visit.appointmentId} />}
+
       <div className="visit-sheet">
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
-          <Card title="Phiếu khám">
-            <Descriptions
-              column={{ xs: 1, md: 2 }}
-              items={[
-                { key: "patient", label: "Bệnh nhân", children: visit.patientName },
-                { key: "doctor", label: "Bác sĩ", children: visit.doctorName },
-                { key: "time", label: "Giờ hẹn", children: formatDateTime(visit.startAt) },
-                { key: "room", label: "Phòng", children: visit.roomName ?? "—" },
-                { key: "queue", label: "Thứ tự chờ", children: visit.queuePosition ?? "—" },
-                { key: "late", label: "Đến muộn", children: visit.lateMinutes ? `${visit.lateMinutes} phút` : "—" },
-                { key: "note", label: "Nhận định ban đầu", span: "filled", children: visit.preliminaryNote ?? "—" },
-                { key: "diagnosis", label: "Chẩn đoán", span: "filled", children: visit.diagnosis ?? "—" },
-                { key: "advice", label: "Dặn dò", span: "filled", children: visit.advice ?? "—" },
-              ]}
-            />
-          </Card>
-
-          {visit.tests.length > 0 && (
-            <Card title="Xét nghiệm">
-              <List
-                dataSource={visit.tests}
-                renderItem={(test) => (
-                  <List.Item>
-                    <List.Item.Meta
-                      title={`${test.name}${test.sampleCode ? ` · mã mẫu ${test.sampleCode}` : ""}`}
-                      description={test.result ?? (test.rejectedReason ? `Mẫu hỏng: ${test.rejectedReason}` : "Chưa có kết quả")}
-                    />
-                  </List.Item>
-                )}
-              />
-            </Card>
-          )}
-
-          {visit.medications.length > 0 && (
-            <Card title="Đơn thuốc">
-              <Table
-                rowKey={(row) => `${row.name}-${row.dose}-${row.frequency}`}
-                pagination={false}
-                scroll={{ x: 600 }}
-                dataSource={visit.medications}
-                columns={[
-                  { title: "Thuốc", dataIndex: "name" },
-                  { title: "Liều", dataIndex: "dose" },
-                  { title: "Số lần", dataIndex: "frequency" },
-                  { title: "Số ngày", dataIndex: "durationDays" },
-                  { title: "Cách dùng", dataIndex: "instructions" },
-                ]}
-              />
-            </Card>
-          )}
+          <VisitPatientCard visit={visit} />
+          <VisitProgressCard visit={visit} />
 
           <Card title="Chữ ký">
             {visit.signature ? (

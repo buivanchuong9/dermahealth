@@ -47,7 +47,7 @@ const checks = [
     forbidden: ['localStorage', 'sessionStorage'],
   },
   {
-    file: 'src/pages/KioskCheckIn.tsx',
+    file: 'src/pages/ReceptionCheckIn.tsx',
     forbidden: ['localStorage', 'sessionStorage'],
   },
 ];
@@ -125,4 +125,4 @@ if (localStorage.length !== beforeTokenMutation || sessionStorage.length !== 1) 
 }
 authToken.clearAccessToken();
 
-console.log('Sensitive clinical state, tokens and kiosk credentials are memory-only; legacy keys are purged.');
+console.log('Sensitive clinical state, tokens and check-in device credentials are memory-only; legacy keys are purged.');

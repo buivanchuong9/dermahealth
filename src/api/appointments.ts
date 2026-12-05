@@ -40,6 +40,8 @@ export interface CreateAppointmentRequest {
   mode: Appointment["mode"];
   consultationType?: string;
   onBehalfOfPatientId?: string;
+  /** Lý do khám, được chép vào phiếu theo dõi. */
+  reason?: string;
 }
 
 const localDate = (iso: string) =>
