@@ -188,7 +188,7 @@ Mỗi thao tác ghi trạng thái, dữ liệu và `history` trong cùng một g
 | API | Body / trả về |
 |---|---|
 | `GET /clinic-rooms` | `[{ id, clinicLocationId, name, active }]` |
-| `POST /clinic-rooms` | `{ clinicLocationId, name }` |
+| `POST /clinic-rooms` | `{ clinicLocationId, name }` (frontend tự điền cơ sở duy nhất) |
 | `PATCH /clinic-rooms/{id}` | `{ name?, active? }` |
 | `GET /room-shifts?date=` | `[{ id, roomId, practitionerId, practitionerName, date, shift }]` |
 | `POST /room-shifts` | `{ roomId, practitionerId, date, shift }`, `shift` = `morning`, `afternoon`, `evening` |

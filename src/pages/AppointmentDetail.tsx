@@ -11,7 +11,6 @@ import {
 } from "antd";
 import {
   ArrowLeft,
-  Building2,
   CalendarDays,
   ClipboardList,
   Clock3,
@@ -163,11 +162,6 @@ export default function AppointmentDetail({
                 key: "doctor",
                 label: <span><Stethoscope size={14} /> Bác sĩ</span>,
                 children: doctor?.name ?? appointment.doctorId,
-              },
-              {
-                key: "clinic",
-                label: <span><Building2 size={14} /> Cơ sở khám</span>,
-                children: appointment.clinicName ?? "DermaHealth TP.HCM",
               },
               {
                 key: "department",

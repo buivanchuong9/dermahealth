@@ -38,7 +38,7 @@ export default function Reception() {
 
   useEffect(() => {
     if (clinicLocationId) {
-      getReceptionSummary(clinicLocationId)
+      getReceptionSummary()
         .then((value) => {
           setSummary(value);
           setSummaryError(false);
