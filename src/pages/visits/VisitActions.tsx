@@ -11,8 +11,6 @@ import { errorText } from "./shared";
 type FormKind = "reason" | "note" | "tests" | "results" | "rejectSample" | "conclusion";
 
 const ACTIONS: Record<VisitAction, { label: string; form?: FormKind; primary?: boolean; danger?: boolean }> = {
-  approve: { label: "Xác nhận lịch", primary: true },
-  reject: { label: "Từ chối", form: "reason", danger: true },
   cancel: { label: "Hủy lịch", form: "reason", danger: true },
   check_in: { label: "Check-in", primary: true },
   mark_no_show: { label: "Đánh dấu không đến", danger: true },

@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   App,
-  Alert,
   Button,
   Card,
-  Input,
   Modal,
   Select,
   Space,
@@ -18,18 +16,12 @@ import {
   BellRing,
   CalendarCheck,
   Check,
-  Clock3,
-  Keyboard,
   LogIn,
-  MapPin,
   QrCode,
-  RotateCcw,
-  ScanLine,
   Search,
   SkipForward,
-  Users,
 } from "lucide-react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import type { Appointment, QueueTicket } from "../domain/core/entities";
 import { useFriendlyError } from "../components/feedback/useFriendlyError";
 import { checkIn, createKioskDevice } from "../api/reception";
@@ -51,6 +43,8 @@ import {
   queueRepository,
 } from "../domain/repositories";
 import { useStore } from "../state/useStore";
+import { QueueResult } from "../components/queue/QueueResult";
+import VisitScanPanel from "./visits/VisitScanPanel";
 
 const { Title, Text } = Typography;
 const MIN_CALLS_BEFORE_SKIP = 3;
@@ -75,107 +69,22 @@ const clearStoredReceptionDevice = () => {
   receptionDeviceCredential = undefined;
 };
 
-export function QueueResult({
-  ticket,
-  onReset,
-}: {
-  ticket: QueueTicket;
-  onReset?: () => void;
-}) {
-  return (
-    <div style={{ width: "100%", maxWidth: 620, margin: "0 auto" }}>
-      <Card
-        styles={{ body: { padding: 0, overflow: "hidden", borderRadius: 16 } }}
-        style={{ borderRadius: 16, boxShadow: "0 18px 48px rgba(14,55,86,.14)" }}
-      >
-        <div style={{ padding: "18px 20px", color: "#fff", background: "linear-gradient(135deg,#0d4770 0%,#1769aa 58%,#148a91 100%)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <span style={{ width: 30, height: 30, display: "grid", placeItems: "center", borderRadius: "50%", background: "rgba(255,255,255,.18)" }}><Check size={18} /></span>
-            <div>
-              <Text strong style={{ display: "block", color: "#fff", fontSize: 16 }}>Check-in thành công</Text>
-              <Text style={{ color: "rgba(255,255,255,.78)", fontSize: 12.5 }}>Giữ màn hình này để theo dõi lượt khám</Text>
-            </div>
-            <Tag style={{ marginLeft: "auto", color: "#fff", borderColor: "rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)" }}>ĐANG CHỜ</Tag>
-          </div>
-          <div style={{ textAlign: "center", padding: "24px 0 18px" }}>
-            <Text style={{ color: "rgba(255,255,255,.72)", fontSize: 12, letterSpacing: ".12em", textTransform: "uppercase" }}>Số thứ tự của bạn</Text>
-            <div style={{ color: "#fff", fontSize: "clamp(64px, 17vw, 104px)", fontWeight: 800, lineHeight: 1, letterSpacing: "-.04em", marginTop: 8 }}>{ticket.number}</div>
-          </div>
-        </div>
-
-        <div style={{ padding: 18 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>
-            <div style={{ padding: 13, borderRadius: 11, background: "#f4f8fb", border: "1px solid #e0e9f0" }}>
-              <Users size={17} color="#1769aa" />
-              <Text type="secondary" style={{ display: "block", fontSize: 11.5, marginTop: 7 }}>Người phía trước</Text>
-              <Text strong style={{ fontSize: 22 }}>{ticket.peopleAhead}</Text>
-            </div>
-            <div style={{ padding: 13, borderRadius: 11, background: "#f4f8fb", border: "1px solid #e0e9f0" }}>
-              <Clock3 size={17} color="#1769aa" />
-              <Text type="secondary" style={{ display: "block", fontSize: 11.5, marginTop: 7 }}>Chờ dự kiến</Text>
-              <Text strong style={{ fontSize: 22 }}>{ticket.estimatedWaitMinutes} <span style={{ fontSize: 13, fontWeight: 500 }}>phút</span></Text>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: 11, alignItems: "flex-start", padding: "15px 2px 12px" }}>
-            <MapPin size={19} color="#148a91" style={{ flexShrink: 0, marginTop: 2 }} />
-            <div>
-              <Text strong style={{ display: "block" }}>{ticket.department}</Text>
-              <Text type="secondary">{ticket.waitingArea} · {ticket.room ?? "Phòng sẽ được thông báo"}</Text>
-            </div>
-          </div>
-
-          {ticket.preparationInstructions.length > 0 && (
-            <div style={{ padding: "11px 13px", borderRadius: 10, background: "#fff8e8", border: "1px solid #f2d791" }}>
-              <Text strong style={{ fontSize: 12.5 }}>Trong lúc chờ</Text>
-              {ticket.preparationInstructions.map((item) => (
-                <Text key={item} style={{ display: "block", marginTop: 4, fontSize: 12.5 }}>• {item}</Text>
-              ))}
-            </div>
-          )}
-
-          <Text type="secondary" style={{ display: "block", textAlign: "center", fontSize: 11.5, marginTop: 14 }}>
-            Theo dõi màn hình gọi số và loa thông báo. Không cần lấy thêm số giấy.
-          </Text>
-        </div>
-      </Card>
-      {onReset && (
-        <Button block size="large" icon={<RotateCcw size={15} />} onClick={onReset} style={{ marginTop: 14 }}>
-          Tiếp nhận bệnh nhân khác
-        </Button>
-      )}
-    </div>
-  );
-}
-
-export default function KioskCheckIn({
-  reception = false,
-}: {
-  reception?: boolean;
-}) {
+export default function ReceptionCheckIn() {
   const { message, modal } = App.useApp();
   const showError = useFriendlyError();
   const navigate = useNavigate();
-  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const initial = (location.state as { ticket?: QueueTicket } | null)?.ticket;
   const requestedAppointmentId = searchParams.get("appointmentId") ?? undefined;
   const appointments = useStore(appointmentRepository);
   const patients = useStore(patientRepository);
   const queueTickets = useStore(queueRepository);
-  const [token, setToken] = useState("");
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | undefined>(requestedAppointmentId);
-  const [ticket, setTicket] = useState<QueueTicket | undefined>(initial);
+  const [ticket, setTicket] = useState<QueueTicket>();
   const [submitting, setSubmitting] = useState(false);
   const [queueActionId, setQueueActionId] = useState<string>();
   const [callCounts, setCallCounts] = useState<Record<string, number>>({});
   const [queuePage, setQueuePage] = useState(1);
-  const [cameraActive, setCameraActive] = useState(false);
-  const [cameraError, setCameraError] = useState<string>();
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const cameraStreamRef = useRef<MediaStream | null>(null);
-  const cameraFrameRef = useRef<number | null>(null);
-  const [refreshing, setRefreshing] = useState(reception);
+  const [refreshing, setRefreshing] = useState(true);
   const [eligibilityCutoff, setEligibilityCutoff] = useState(
     () => localDayRange().start,
   );
@@ -184,7 +93,6 @@ export default function KioskCheckIn({
   );
 
   const refreshReceptionData = useCallback(async () => {
-    if (!reception) return;
     setRefreshing(true);
     const clinicLocationId = appointmentRepository
       .getAll()
@@ -235,7 +143,7 @@ export default function KioskCheckIn({
       });
     }
     setRefreshing(false);
-  }, [reception]);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void refreshReceptionData(), 0);
@@ -464,11 +372,10 @@ export default function KioskCheckIn({
 
   const performCheckIn = async (
     tokenValue: string,
-    appointment?: Appointment,
+    appointment: Appointment,
   ) => {
     const clinicLocationId =
-      appointment?.clinicLocationId ??
-      import.meta.env.VITE_KIOSK_CLINIC_LOCATION_ID ??
+      appointment.clinicLocationId ??
       import.meta.env.VITE_CLINIC_LOCATION_ID ??
       "CS-HCM-01";
     // Device credentials are never baked into the app bundle or persisted in
@@ -480,7 +387,7 @@ export default function KioskCheckIn({
     if (stored) {
       deviceId = stored.id;
       deviceSecret = stored.secret;
-    } else if (reception) {
+    } else {
       const created = await createKioskDevice({
         clinicLocationId,
         label: `Quầy lễ tân · ${window.location.hostname}`,
@@ -495,26 +402,18 @@ export default function KioskCheckIn({
       storeReceptionDevice(deviceId, deviceSecret);
     }
 
-    if (!deviceId || !deviceSecret) {
-      throw new Error(
-        "Thiết bị check-in này chưa được cấp khóa thiết bị. Vui lòng nhờ lễ tân đăng nhập một lần tại quầy tiếp đón trên chính máy này để cấp khóa, sau đó máy sẽ tự ghi nhớ.",
-      );
-    }
     const checkInPayload = {
         token: tokenValue,
         clinicLocationId,
         deviceId,
         deviceSecret,
-        patientId:
-          appointment?.patientId ??
-          import.meta.env.VITE_KIOSK_PATIENT_ID ??
-          undefined,
+        patientId: appointment.patientId,
       };
     let result: QueueTicket;
     try {
-      result = await checkIn(checkInPayload, { authenticated: reception });
+      result = await checkIn(checkInPayload, { authenticated: true });
     } catch (error) {
-      if (!(reception && error instanceof ApiError && error.status === 403)) {
+      if (!(error instanceof ApiError && error.status === 403)) {
         throw error;
       }
       clearStoredReceptionDevice();
@@ -536,100 +435,7 @@ export default function KioskCheckIn({
     queueRepository.upsert(result);
     setTicket(result);
     void syncAfterCheckIn();
-    if (!reception) {
-      navigate("/kiosk/check-in/result", {
-        replace: true,
-        state: { ticket: result },
-      });
-    }
   };
-
-  const submitToken = async (scannedToken = token) => {
-    if (!scannedToken.trim() || submitting) return;
-    setSubmitting(true);
-    try {
-      await performCheckIn(scannedToken.trim());
-    } catch (error) {
-      showError(error, "Không thể check-in");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const stopCamera = useCallback(() => {
-    if (cameraFrameRef.current) {
-      window.cancelAnimationFrame(cameraFrameRef.current);
-      cameraFrameRef.current = null;
-    }
-    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
-    cameraStreamRef.current = null;
-    setCameraActive(false);
-  }, []);
-
-  const startCamera = async () => {
-    setCameraError(undefined);
-    const BarcodeDetectorClass = (
-      window as typeof window & {
-        BarcodeDetector?: new (options: {
-          formats: string[];
-        }) => {
-          detect: (
-            source: CanvasImageSource,
-          ) => Promise<Array<{ rawValue: string }>>;
-        };
-      }
-    ).BarcodeDetector;
-    if (!BarcodeDetectorClass) {
-      setCameraError(
-        "Trình duyệt này chưa hỗ trợ đọc QR trực tiếp. Hãy dùng Chrome mới hoặc máy quét USB.",
-      );
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false,
-      });
-      cameraStreamRef.current = stream;
-      setCameraActive(true);
-      const video = videoRef.current;
-      if (!video) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      video.srcObject = stream;
-      await video.play();
-      const detector = new BarcodeDetectorClass({ formats: ["qr_code"] });
-      const detectFrame = async () => {
-        if (!cameraStreamRef.current || video.readyState < 2) {
-          cameraFrameRef.current =
-            window.requestAnimationFrame(detectFrame);
-          return;
-        }
-        try {
-          const results = await detector.detect(video);
-          const value = results[0]?.rawValue?.trim();
-          if (value) {
-            setToken(value);
-            stopCamera();
-            void submitToken(value);
-            return;
-          }
-        } catch {
-          // Camera có thể đang đổi tiêu cự; tiếp tục đọc frame kế tiếp.
-        }
-        cameraFrameRef.current = window.requestAnimationFrame(detectFrame);
-      };
-      cameraFrameRef.current = window.requestAnimationFrame(detectFrame);
-    } catch {
-      stopCamera();
-      setCameraError(
-        "Không mở được camera. Kiểm tra quyền camera của trình duyệt hoặc dùng máy quét USB.",
-      );
-    }
-  };
-
-  useEffect(() => stopCamera, [stopCamera]);
 
   const checkInSelectedAppointment = async (appointmentId?: string) => {
     const targetAppointmentId = appointmentId ?? selectedAppointmentId;
@@ -697,190 +503,22 @@ export default function KioskCheckIn({
 
   const reset = () => {
     setTicket(undefined);
-    setToken("");
     setSelectedAppointmentId(undefined);
-    navigate(reception ? "/app/reception/qr-check-in" : "/kiosk/check-in", {
+    navigate("/app/reception/qr-check-in", {
       replace: true,
     });
     void refreshReceptionData();
   };
 
-  const manualScanner = (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "minmax(0, 1.35fr) minmax(300px, .65fr)",
-        gap: 20,
-        alignItems: "stretch",
-      }}
-    >
-      <div
-        style={{
-          minHeight: 260,
-          border: "1px solid #b8d7f5",
-          borderRadius: 14,
-          background:
-            "linear-gradient(145deg, #f7fbff 0%, #eef7ff 100%)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 28,
-          textAlign: "center",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <video
-          ref={videoRef}
-          muted
-          playsInline
-          style={{
-            display: cameraActive ? "block" : "none",
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
-        />
-        {cameraActive && (
-          <>
-            <div
-              style={{
-                position: "absolute",
-                width: 190,
-                height: 190,
-                border: "3px solid #fff",
-                borderRadius: 20,
-                boxShadow:
-                  "0 0 0 999px rgba(4, 25, 45, .42), 0 0 24px rgba(255,255,255,.35)",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                bottom: 16,
-                left: 16,
-                right: 16,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <Tag color="processing">Đưa QR vào giữa khung</Tag>
-              <Button onClick={stopCamera}>Tắt camera</Button>
-            </div>
-          </>
-        )}
-        <Space
-          direction="vertical"
-          size={14}
-          style={{ display: cameraActive ? "none" : "flex" }}
-        >
-          <div
-            style={{
-              width: 72,
-              height: 72,
-              margin: "0 auto",
-              borderRadius: 20,
-              background: "#1769aa",
-              color: "#fff",
-              display: "grid",
-              placeItems: "center",
-              boxShadow: "0 12px 28px rgba(23, 105, 170, .22)",
-            }}
-          >
-            <ScanLine size={38} />
-          </div>
-          <Title level={3} style={{ margin: 0 }}>
-            Sẵn sàng quét
-          </Title>
-          <Text type="secondary">
-            Hướng máy quét vào mã QR trên phiếu hẹn.
-            <br />
-            Hệ thống tự tiếp nhận ngay khi đọc xong.
-          </Text>
-          <Tag color="success">Máy quét đang chờ tín hiệu</Tag>
-          <Button
-            type="primary"
-            ghost
-            icon={<QrCode size={16} />}
-            onClick={() => void startCamera()}
-          >
-            Mở camera quét QR
-          </Button>
-          {cameraError && (
-            <Alert
-              type="error"
-              showIcon
-              message={cameraError}
-              style={{ textAlign: "left", maxWidth: 520 }}
-            />
-          )}
-        </Space>
-      </div>
-      <Card
-        size="small"
-        title={
-          <Space>
-            <Keyboard size={17} />
-            <span>Dữ liệu máy quét</span>
-          </Space>
-        }
-        styles={{ body: { padding: 18 } }}
-      >
-        <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-          <Text type="secondary">
-            Con trỏ được giữ trong ô bảo mật. Máy quét thường tự gửi phím Enter
-            sau mã QR.
-          </Text>
-          <Input.Password
-            autoFocus
-            size="large"
-            value={token}
-            visibilityToggle={false}
-            prefix={<QrCode size={17} />}
-            onChange={(event) => setToken(event.target.value.trim())}
-            placeholder="Quét mã QR tại đây"
-            onPressEnter={() => void submitToken()}
-          />
-          <Button
-            type="primary"
-            size="large"
-            block
-            loading={submitting}
-            disabled={!token.trim()}
-            onClick={() => void submitToken()}
-          >
-            {submitting ? "Đang xác thực…" : "Xử lý mã"}
-          </Button>
-          <Alert
-            type="warning"
-            showIcon
-            message="QR không đọc được?"
-            description={
-              reception
-                ? "Chuyển sang tab Tra cứu lịch hẹn; không nhập mã bệnh nhân vào ô này."
-                : "Liên hệ quầy lễ tân để được tra cứu lịch hẹn."
-            }
-          />
-        </Space>
-      </Card>
-    </div>
-  );
-
   return (
     <div
       style={{
-        maxWidth: reception ? 1560 : 760,
-        margin: reception ? "24px auto" : "40px auto",
-        padding: reception ? "0 24px 32px" : 16,
+        maxWidth: 1560,
+        margin: "24px auto",
+        padding: "0 24px 32px",
       }}
     >
-      <Card styles={{ body: { padding: reception ? 20 : 24 } }}>
-        {ticket && !reception ? (
-          <QueueResult ticket={ticket} onReset={reset} />
-        ) : (
+      <Card styles={{ body: { padding: 20 } }}>
           <Space direction="vertical" size="large" style={{ width: "100%" }}>
             <div
               style={{
@@ -904,17 +542,14 @@ export default function KioskCheckIn({
               </div>
               <div>
                 <Title level={2} style={{ margin: 0 }}>
-                  {reception ? "Tiếp nhận bệnh nhân" : "Check-in khám bệnh"}
+                  Tiếp nhận bệnh nhân
                 </Title>
                 <Text type="secondary">
-                  {reception
-                    ? "Tra cứu lịch hẹn hoặc quét QR trên phiếu hẹn."
-                    : "Quét mã QR trên phiếu hẹn để nhận số thứ tự."}
+                  Quét QR trên phiếu khám hoặc tra cứu lịch hẹn.
                 </Text>
               </div>
             </div>
 
-            {reception ? (
               <Tabs
                 defaultActiveKey="lookup"
                 items={[
@@ -1365,18 +1000,14 @@ export default function KioskCheckIn({
                   {
                     key: "scanner",
                     label: "Quét QR",
-                    children: manualScanner,
+                    children: <VisitScanPanel />,
                   },
                 ]}
               />
-            ) : (
-              manualScanner
-            )}
           </Space>
-        )}
       </Card>
       <Modal
-        open={reception && Boolean(ticket)}
+        open={Boolean(ticket)}
         footer={null}
         closable={false}
         centered

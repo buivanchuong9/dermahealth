@@ -1,4 +1,4 @@
-import { Activity, Calendar, Clock, Cpu, Heart, Home, Inbox, KeyRound, ListChecks, MapPinned, MessageCircle, MonitorPlay, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
+import { Activity, Calendar, Clock, Cpu, Heart, Home, Inbox, KeyRound, ListChecks, MapPinned, MessageCircle, MonitorPlay, ScanLine, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
 import { getUnreadCount } from '../../api/chat';
 import { getGroupsUnread } from './groups/api';
 import type { PortalNavigation } from '../../shared/navigation';
@@ -12,6 +12,7 @@ export const navigation: PortalNavigation = {
   {
     key: 'group:exam', label: 'Khám bệnh', icon: Stethoscope,
     children: [
+      { key: '/app/visits/scan', label: 'Quét QR phiếu khám', icon: ScanLine, capability: 'screen.visits' },
       { key: '/app/visits', label: 'Lượt khám trong ngày', icon: ListChecks, capability: 'screen.visits' },
       { key: '/app/journey', label: 'Tiến trình khám bệnh', icon: MapPinned, capability: 'screen.journey', permissions: ['module.journey.access'] },
       { key: '/app/ai-analysis', label: 'Phân tích da bằng AI', icon: Cpu, capability: 'screen.ai-analysis', permissions: ['module.ai_analysis.access'] },
