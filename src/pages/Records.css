@@ -958,3 +958,25 @@
   .records-template-picker__encounter,
   .records-template-preview__header { flex-direction: column; }
 }
+
+/* In hồ sơ: chỉ in nội dung trang, bỏ khung dashboard (thanh trên, menu, tab dưới).
+   :has() giữ cho quy tắc không ảnh hưởng các trang khác sau khi CSS đã được nạp. */
+@media print {
+  body:has(.records-page) {
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body:has(.records-page) :is(.top-header, .patient-nav, .patient-tabs, .app-shell > .ant-layout-sider, .ant-float-btn-group, .ant-float-btn, .ant-message) {
+    display: none !important;
+  }
+  /* Khung app cao đúng một màn hình và cuộn bên trong: mở ra để in được hết các trang. */
+  html:has(.records-page),
+  html:has(.records-page) :is(body, #root, .patient-shell, .patient-body, .app-shell, .app-shell__main, .app-content) {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body:has(.records-page) .app-content { padding: 0 !important; }
+}

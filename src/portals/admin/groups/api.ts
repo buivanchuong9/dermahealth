@@ -1,4 +1,5 @@
 import { fetchBlob, http, openStream } from '../../../api/http';
+import { hasPref } from './prefs';
 
 export interface GroupSummary { id: string; name: string; direct?: boolean; avatarUrl?: string | null; unreadCount: number; mentioned: boolean }
 export interface Invitation { groupId: string; name: string; invitedBy: string | null }
@@ -71,9 +72,9 @@ export const markGroupRead = (id: string, lastReadSeq: number) =>
   http.post<unknown>(`${one(id)}/read`, { lastReadSeq });
 export const pinGroupMessage = (id: string, messageId: string, pinned: boolean) =>
   http.post<unknown>(`${one(id)}/messages/${encodeURIComponent(messageId)}/pin`, { pinned });
-/** Unread messages plus invitations waiting, for the menu badge. */
+/** Unread messages plus invitations waiting, for the menu badge. Muted groups stay quiet. */
 export const getGroupsUnread = () =>
-  getOverview().then((o) => o.groups.reduce((sum, g) => sum + g.unreadCount, o.invitations.length));
+  getOverview().then((o) => o.groups.reduce((sum, g) => sum + (hasPref('muted', g.id) ? 0 : g.unreadCount), o.invitations.length));
 export const loadGroupFile = (id: string, messageId: string) =>
   fetchBlob(`${one(id)}/messages/${encodeURIComponent(messageId)}/file`);
 export const sendGroupFile = (id: string, file: File, clientMessageId: string) => {

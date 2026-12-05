@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { App, Avatar, Checkbox, Empty, Input, Modal, Spin } from 'antd';
 import { inviteMember, listCandidates, type Candidate } from './api';
-
-/** Bỏ dấu tiếng Việt để gõ "ha" vẫn ra "Hà". */
-const plain = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+import { plain } from './prefs';
 
 /** Mount only while open, so the list is fresh each time. */
 export default function InviteModal({ groupId, onClose }: { groupId: string; onClose: () => void }) {
