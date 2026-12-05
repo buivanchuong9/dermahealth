@@ -43,6 +43,8 @@ export const getOverview = () => http.get<Overview>(base);
 export const createGroup = (organizationId: string, name: string) =>
   http.post<{ id: string }>(base, { organizationId, name });
 export const getGroup = (id: string) => http.get<GroupDetail>(one(id));
+/** Theo docs/doi-ten-nhom-chat-api.md. */
+export const renameGroup = (id: string, name: string) => http.patch<{ id: string; name: string }>(one(id), { name });
 const member = (id: string, userId: string) => `${one(id)}/members/${encodeURIComponent(userId)}`;
 export const removeMember = (id: string, userId: string, ban = false) =>
   http.post<unknown>(`${member(id, userId)}/remove`, { ban });
