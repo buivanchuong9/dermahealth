@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Button, Drawer, Popconfirm } from 'antd';
-import { Bell, BellOff, Camera, ChevronDown, ChevronRight, LogOut, Pin, PinOff, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { App, Button, Drawer, Input, Modal, Popconfirm } from 'antd';
+import { Bell, BellOff, Camera, ChevronDown, ChevronRight, LogOut, Pencil, Pin, PinOff, Trash2, UserPlus, Users, X } from 'lucide-react';
 import type { PinnedItem } from '../../../components/chat/PinnedBar';
-import type { GroupDetail } from './api';
+import { renameGroup, type GroupDetail } from './api';
 import GroupAvatar from './GroupAvatar';
 import MembersList from './MembersList';
 import { togglePref, usePrefIds } from './prefs';
@@ -31,6 +31,27 @@ export default function GroupInfoDrawer({ group, open, pinned, onClose, onChange
   const onTop = usePrefIds('pinned').has(id);
   const canManage = !direct && myRole !== 'member';
   const [showMembers, setShowMembers] = useState(false);
+  const { message: toast } = App.useApp();
+  /** Tên đang nhập; null là không mở hộp đổi tên. */
+  const [newName, setNewName] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const rename = async () => {
+    const name = newName?.trim();
+    if (!name || saving) return;
+    if (name === group.name) return setNewName(null);
+    setSaving(true);
+    try {
+      await renameGroup(id, name);
+      setNewName(null);
+      onChanged();
+    } catch (error) {
+      // 404, 405, 501: máy chủ chưa có API, câu lỗi gốc không giúp gì cho người dùng.
+      const { status, message } = error as { status?: number; message: string };
+      void toast.error([404, 405, 501].includes(status ?? 0) ? 'Chưa đổi được tên nhóm.' : message);
+    } finally {
+      setSaving(false);
+    }
+  };
   const joined = members.filter((m) => m.accepted).length;
   const pending = members.length - joined;
 
@@ -38,7 +59,12 @@ export default function GroupInfoDrawer({ group, open, pinned, onClose, onChange
     <Drawer title={direct ? 'Thông tin trò chuyện' : 'Thông tin nhóm'} open={open} onClose={onClose} size={340}>
       <div className="groups__info-top">
         <GroupAvatar name={group.name} src={group.avatarUrl} direct={direct} size={72} />
-        <strong>{group.name}</strong>
+        <div className="groups__info-name">
+          <strong>{group.name}</strong>
+          {canManage && (
+            <Button type="text" size="small" icon={<Pencil size={14} />} aria-label="Đổi tên nhóm" title="Đổi tên nhóm" onClick={() => setNewName(group.name)} />
+          )}
+        </div>
         <div className="groups__tools">
           <Button icon={muted ? <Bell size={16} /> : <BellOff size={16} />} onClick={() => togglePref('muted', id)}>
             {muted ? 'Bật âm' : 'Tắt âm'}
@@ -78,6 +104,20 @@ export default function GroupInfoDrawer({ group, open, pinned, onClose, onChange
       </section>
 
       {children}
+
+      <Modal
+        title="Đổi tên nhóm"
+        open={newName !== null}
+        okText="Lưu"
+        cancelText="Hủy"
+        confirmLoading={saving}
+        okButtonProps={{ disabled: !newName?.trim() }}
+        onOk={() => void rename()}
+        onCancel={() => setNewName(null)}
+        destroyOnHidden
+      >
+        <Input autoFocus aria-label="Tên nhóm" maxLength={80} value={newName ?? ''} onChange={(event) => setNewName(event.target.value)} onPressEnter={() => void rename()} />
+      </Modal>
 
       {!direct && (
         <>
