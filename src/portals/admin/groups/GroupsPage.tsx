@@ -5,6 +5,8 @@ import { createPoller, type Poller } from '../../../components/chat/polling';
 import { acceptInvitation, createGroup, getOverview, leaveGroup, type Overview } from './api';
 import GroupAvatar from './GroupAvatar';
 import GroupThread from './GroupThread';
+import { usePrefIds } from './prefs';
+import { BellOff, Pin } from 'lucide-react';
 import '../../../components/chat/chat.css';
 import './groups.css';
 
@@ -19,6 +21,8 @@ export default function GroupsPage() {
   const [name, setName] = useState('');
   const [clinic, setClinic] = useState<string>();
   const poller = useRef<Poller | null>(null);
+  const onTop = usePrefIds('pinned');
+  const muted = usePrefIds('muted');
 
   useEffect(() => {
     let active = true;
@@ -75,7 +79,8 @@ export default function GroupsPage() {
           />
         ))}
         {data.groups.length === 0 && <Empty description="Chưa có nhóm" />}
-        {data.groups.map((group) => (
+        {/* Nhóm đã ghim lên đầu, còn lại giữ thứ tự của server. */}
+        {[...data.groups].sort((a, b) => Number(onTop.has(b.id)) - Number(onTop.has(a.id))).map((group) => (
           <button
             key={group.id}
             type="button"
@@ -86,6 +91,8 @@ export default function GroupsPage() {
             <GroupAvatar name={group.name} src={group.avatarUrl} direct={group.direct} />
             <Text strong>{group.name}</Text>
             <span>
+              {onTop.has(group.id) && <Pin size={12} aria-label="Đã ghim" />}{' '}
+              {muted.has(group.id) && <BellOff size={12} aria-label="Đã tắt âm" />}{' '}
               {group.mentioned && group.id !== selected && <Text type="warning">@ bạn </Text>}
               {group.id !== selected && <Badge count={group.unreadCount} />}
             </span>

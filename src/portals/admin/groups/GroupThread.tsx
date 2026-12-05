@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
-import { Alert, App, Avatar, Button, Mentions, Popconfirm, Spin } from 'antd';
-import { Camera, Paperclip, Send, Trash2, Users } from 'lucide-react';
+import { Alert, App, Avatar, Button, Mentions, Spin } from 'antd';
+import { Camera, Menu, Paperclip, Send } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import FileCard from '../../../components/chat/FileCard';
 import { ACCEPTED_TYPES, documentProblem, FILE_ACCEPT, imageProblem, isDocument, MAX_IMAGES, pastedFiles } from '../../../components/chat/logic';
@@ -33,8 +33,10 @@ import { forgetThread, readThread, saveThread } from '../../../api/chatCache';
 import { followSignals } from '../../../components/chat/stream';
 import { createSendQueue, throttle } from '../../../components/chat/sendQueue';
 import GroupAvatar from './GroupAvatar';
+import GroupInfoDrawer from './GroupInfoDrawer';
+import GroupLibrary from './GroupLibrary';
+import { hasPref } from './prefs';
 import InviteModal from './InviteModal';
-import MembersDrawer from './MembersDrawer';
 
 /** Message text with the tagged names highlighted. Plain text only, never HTML. */
 function withMentions(message: GroupMessage): Array<string | ReactElement> {
@@ -76,7 +78,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   const [forget] = useState(() => (ids?: string[]) => {
     if (ids?.length) setRemoved((current) => new Set([...current, ...ids]));
   });
-  const [showMembers, setShowMembers] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const [loaded, setLoaded] = useState(!!cached);
   const [fatal, setFatal] = useState('');
   const [text, setText] = useState('');
@@ -130,7 +132,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
           if (!active) return;
           const items = page.items;
           cursor = items.at(-1)?.seq ?? cursor;
-          if (heard && items.some((item) => !item.mine)) playNewMessageSound();
+          if (heard && !hasPref('muted', groupId) && items.some((item) => !item.mine)) playNewMessageSound();
           setMessages((current) => mergeBySeq(current, items));
           forget(page.deletedIds);
           setLoaded(true);
@@ -348,6 +350,10 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
     poller.current?.poke();
   };
 
+  const pinnedItems = (pinned ?? [])
+    .filter((item) => !removed.has(item.id))
+    .map((item) => ({ id: item.id, seq: item.seq, text: `${item.senderName}: ${item.body.slice(0, 80) || item.file?.name}` }));
+
   if (fatal) return <Alert type="error" showIcon message={fatal} />;
 
   return (
@@ -374,44 +380,41 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
             }}
           />
           <strong>{group.name}</strong>
-          {!group.direct && (
-            <>
-              <Button icon={<Users size={16} />} onClick={() => setShowMembers(true)}>
-                Thành viên ({members.filter((m) => m.accepted).length})
-              </Button>
-              <Popconfirm
-                title="Rời nhóm này?"
-                okText="Rời nhóm"
-                cancelText="Hủy"
-                onConfirm={() => leaveGroup(groupId).then(onLeft, (error: Error) => void toast.error(error.message))}
-              >
-                <Button danger>Rời nhóm</Button>
-              </Popconfirm>
-              {group.myRole === 'owner' && (
-                <Popconfirm
-                  title="Xoá cuộc trò chuyện nhóm?"
-                  description="Nhóm và toàn bộ tin nhắn sẽ mất với mọi thành viên."
-                  okText="Xoá"
-                  cancelText="Hủy"
-                  okButtonProps={{ danger: true }}
-                  onConfirm={() => deleteGroup(groupId).then(() => (forgetThread(cacheKey), onLeft()), (error: Error) => void toast.error(`Chưa xoá được nhóm: ${error.message}`))}
-                >
-                  <Button danger type="primary" icon={<Trash2 size={16} />}>Xoá nhóm</Button>
-                </Popconfirm>
-              )}
-            </>
-          )}
+          <Button type="text" icon={<Menu size={20} />} aria-label="Thông tin nhóm" title="Thông tin nhóm" onClick={() => setShowInfo(true)} />
         </header>
       )}
       {group && (
-        <MembersDrawer
+        <GroupInfoDrawer
           group={group}
-          open={showMembers}
-          onClose={() => setShowMembers(false)}
-          onInvite={() => setInviting(true)}
+          open={showInfo}
+          pinned={pinnedItems}
+          onClose={() => setShowInfo(false)}
+          onChangeAvatar={() => avatarPicker.current?.click()}
           onChanged={() => poller.current?.poke()}
           onOpenDirect={onOpenDirect}
-        />
+          onInvite={() => {
+            setShowInfo(false);
+            setInviting(true);
+          }}
+          onJump={(seq) => {
+            setShowInfo(false);
+            void jump(seq);
+          }}
+          onUnpin={(id) => void pin(id, false)}
+          onLeave={() => leaveGroup(groupId).then(onLeft, (error: Error) => void toast.error(error.message))}
+          onDelete={() => deleteGroup(groupId).then(() => (forgetThread(cacheKey), onLeft()), (error: Error) => void toast.error(`Chưa xoá được nhóm: ${error.message}`))}
+        >
+          <GroupLibrary
+            groupId={groupId}
+            messages={messages}
+            hasOlder={firstSeq !== undefined && firstSeq > 1}
+            onLoadOlder={() => loadOlder()}
+            onJump={(seq) => {
+              setShowInfo(false);
+              void jump(seq);
+            }}
+          />
+        </GroupInfoDrawer>
       )}
       {inviting && (
         <InviteModal
@@ -424,7 +427,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
       )}
       <PinnedBar
         onJump={(seq) => void jump(seq)}
-        items={(pinned ?? []).filter((item) => !removed.has(item.id)).map((item) => ({ id: item.id, seq: item.seq, text: `${item.senderName}: ${item.body.slice(0, 80) || item.file?.name}` }))}
+        items={pinnedItems}
         onUnpin={(id) => void pin(id, false)}
       />
       <div

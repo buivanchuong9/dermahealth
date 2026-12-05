@@ -1,25 +1,20 @@
-import { App, Avatar, Button, Drawer, Dropdown, type MenuProps } from 'antd';
-import { KeyRound, MoreHorizontal, UserPlus } from 'lucide-react';
+import { App, Avatar, Button, Dropdown, type MenuProps } from 'antd';
+import { KeyRound, MoreHorizontal } from 'lucide-react';
 import { openDirect, removeMember, setMemberRole, unbanMember, type GroupDetail, type GroupRole, type Member } from './api';
 
 const ROLE_NAME: Record<GroupRole, string> = { owner: 'Trưởng nhóm', deputy: 'Phó nhóm', member: 'Thành viên' };
 
 interface Props {
   group: GroupDetail;
-  open: boolean;
-  onClose: () => void;
-  onInvite: () => void;
   onChanged: () => void;
   onOpenDirect: (id: string) => void;
 }
 
-/** Member list. The server enforces every permission; this only hides what would be refused. */
-export default function MembersDrawer({ group, open, onClose, onInvite, onChanged, onOpenDirect }: Props) {
+/** Member list, shown inside the group info panel. The server enforces every permission; this only hides what would be refused. */
+export default function MembersList({ group, onChanged, onOpenDirect }: Props) {
   const { message: toast, modal } = App.useApp();
-  const { id: groupId, myRole, members, maxMembers, maxDeputies } = group;
+  const { id: groupId, myRole, members, maxDeputies } = group;
   const deputies = members.filter((m) => m.role === 'deputy').length;
-  const joined = members.filter((m) => m.accepted).length;
-  const pendingCount = members.length - joined;
 
   const confirm = (title: string, work: () => Promise<unknown>, danger = false) =>
     void modal.confirm({
@@ -62,12 +57,7 @@ export default function MembersDrawer({ group, open, onClose, onInvite, onChange
   };
 
   return (
-    <Drawer title={`Thành viên (${joined}/${maxMembers})${pendingCount ? ` · ${pendingCount} đang chờ` : ''}`} open={open} onClose={onClose} size={380}>
-      {myRole !== 'member' && (
-        <Button type="primary" block icon={<UserPlus size={16} />} disabled={members.length >= maxMembers} onClick={onInvite}>
-          Thêm thành viên
-        </Button>
-      )}
+    <div>
       {members.map((person) => {
         const items = actions(person);
         return (
@@ -97,6 +87,6 @@ export default function MembersDrawer({ group, open, onClose, onInvite, onChange
           </Button>
         </div>
       ))}
-    </Drawer>
+    </div>
   );
 }

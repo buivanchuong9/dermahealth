@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   App,
   Button,
@@ -56,6 +56,8 @@ import {
 import { ApiError } from "../api/http";
 import { Link, useNavigate } from "react-router-dom";
 import { isExpired, useNow } from "../components/appointments/expiry";
+import { getVisit, type VisitStatus } from "../api/visit";
+import { usePolled } from "./visits/shared";
 import "./Appointments.css";
 
 const { Title } = Typography;
@@ -144,6 +146,10 @@ const groupOf = (item: Appointment, now: number): Exclude<Filter, "all"> => {
   return item.status === "missed" || isExpired(item, now) ? "expired" : "valid";
 };
 
+/** Bước trên thanh tiến trình: 0 đã đặt, 1 check-in, 2 đang khám. */
+const progressOfVisit = (status: VisitStatus) =>
+  status === "confirmed" ? 0 : status === "waiting" ? 1 : 2;
+
 /** Cổng bệnh nhân tách hai trang: `book` (đặt lịch) và `history` (danh sách). Không truyền thì hiện cả hai. */
 export default function Appointments({ view }: { view?: "book" | "history" }) {
   const { message, modal } = App.useApp();
@@ -197,6 +203,25 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
     () => slots.find((item) => item.slotId === slotId),
     [slotId, slots],
   );
+
+  // Trạng thái lượt khám do máy chủ giữ; hỏi định kỳ để thấy lễ tân, bác sĩ vừa cập nhật.
+  const trackedIds = appointments
+    .filter((item) => view !== "book" && groupOf(item, now) === "valid")
+    .map((item) => item.id)
+    .join(",");
+  const loadVisitStatuses = useCallback(async () => {
+    const results = await Promise.allSettled(
+      trackedIds.split(",").filter(Boolean).map(getVisit),
+    );
+    return new Map(
+      results.flatMap((result) =>
+        result.status === "fulfilled"
+          ? [[result.value.appointmentId, result.value.status] as const]
+          : [],
+      ),
+    );
+  }, [trackedIds]);
+  const { data: visitStatuses } = usePolled(loadVisitStatuses);
 
   useEffect(() => {
     let active = true;
@@ -746,7 +771,8 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                 {shown.map((item) => {
                   const start = item.startAt ? dayjs(item.startAt) : undefined;
                   const ticket = queueTickets.find((entry) => entry.appointmentId === item.id);
-                  const progress = queueTickets.some(
+                  const visitStatus = visitStatuses?.get(item.id);
+                  const ticketProgress = queueTickets.some(
                     (entry) =>
                       entry.appointmentId === item.id &&
                       ["in_service", "completed"].includes(entry.status),
@@ -755,6 +781,7 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                     : ticket
                       ? 1
                       : 0;
+                  const progress = visitStatus ? progressOfVisit(visitStatus) : ticketProgress;
                   const group = groupOf(item, now);
                   const meta = group === "expired" ? { label: "Hết hạn", color: "red" } : STATUS_META[item.status];
                   return (

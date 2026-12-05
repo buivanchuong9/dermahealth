@@ -41,3 +41,24 @@
 .groups__person strong, .groups__person small { display: block; }
 .groups__person small { color: #6b7280; }
 @media (max-width: 800px) { .groups { grid-template-columns: 1fr; height: auto; } .groups__thread { height: 70vh; } }
+
+/* Bảng thông tin nhóm */
+.groups__info-top { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 16px; text-align: center; }
+.groups__info-top > strong { font-size: 16px; overflow-wrap: anywhere; }
+.groups__info-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 4px; border: 0; border-top: 1px solid #eef0f2; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.groups__info-row:hover { background: #f5f7fa; }
+.groups__info-row > span { flex: 1; }
+.groups__info-row--danger { color: #cf1322; }
+.groups__info-section { padding: 12px 4px; border-top: 1px solid #eef0f2; }
+.groups__info-section h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+.groups__info-section small { color: #6b7280; }
+.groups__info-pin { display: flex; align-items: center; gap: 4px; }
+.groups__info-pin > button:first-child { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: transparent; font: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.groups__info-top .groups__tools { flex-wrap: wrap; justify-content: center; }
+.groups__info-body { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 4px 4px 12px; }
+.groups__info-body > small { color: #6b7280; }
+.groups__photos { display: grid; grid-template-columns: repeat(3, 88px); gap: 6px; }
+.groups__photo { display: grid; place-items: center; width: 88px; height: 88px; object-fit: cover; border-radius: 8px; background: #f1f4f8; font-size: 11px; }
+.groups__result { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border: 0; border-bottom: 1px solid #eef0f2; background: transparent; font: inherit; text-align: left; overflow-wrap: anywhere; }
+button.groups__result { cursor: pointer; }
+.groups__result > small { color: #6b7280; }
