@@ -1,3 +1,4 @@
+import { getClinicId } from "./clinicSite";
 import { http } from "./http";
 import type { Patient, User } from "../domain/core/entities";
 export {
@@ -106,7 +107,6 @@ export interface AvailabilitySlot {
 }
 export interface PractitionerAvailability {
   practitionerId: string;
-  clinicLocationId: string;
   timezone: string | null;
   date: string;
   workingDay?: boolean;
@@ -130,10 +130,7 @@ export interface PractitionerAvailability {
   }>;
   generatedAt?: string;
 }
-export interface Practitioner extends User {
-  clinicLocationId?: string;
-  clinicName?: string;
-}
+export type Practitioner = User;
 
 export const mapApiPatient = (row: ApiPatient): Patient => ({
   id: row.id as Patient["id"],
@@ -256,8 +253,6 @@ export async function listPractitioners(): Promise<Practitioner[]> {
       row.specialties.find((item) => item.primary)?.name ??
       row.specialties[0]?.name,
     department: row.clinicAssignments[0]?.departmentName,
-    clinicLocationId: row.clinicAssignments[0]?.clinicLocationId,
-    clinicName: row.clinicAssignments[0]?.clinicName,
     online: row.status === "active",
   }));
 }
@@ -269,28 +264,30 @@ export const getDoctorAvailabilityLegacy = (doctorId: string) =>
   http.get<string>(
     `/api/v1/doctors/${encodeURIComponent(doctorId)}/availability`,
   );
+// Phòng khám chỉ có một cơ sở: mã cơ sở do getClinicId() tự điền.
+// Chi tiết: docs/lich-lam-viec-api.md
+const practitionerUrl = async (
+  practitionerId: string,
+  path: string,
+  extra: Record<string, string> = {},
+) => {
+  const query = new URLSearchParams({ clinicLocationId: await getClinicId(), ...extra });
+  return `/api/v1/practitioners/${encodeURIComponent(practitionerId)}/${path}?${query}`;
+};
+
 export async function getAvailability(
   practitionerId: string,
-  clinicLocationId: string,
   date: string,
 ): Promise<AvailabilitySlot[]> {
-  return (
-    await getPractitionerAvailability(practitionerId, clinicLocationId, date)
-  ).slots;
+  return (await getPractitionerAvailability(practitionerId, date)).slots;
 }
 
-export function getPractitionerAvailability(
+export async function getPractitionerAvailability(
   practitionerId: string,
-  clinicLocationId: string,
   date: string,
 ): Promise<PractitionerAvailability> {
-  const query = new URLSearchParams({
-    clinicLocationId,
-    date,
-    includeUnavailable: "true",
-  });
   return http.get<PractitionerAvailability>(
-    `/api/v1/practitioners/${encodeURIComponent(practitionerId)}/availability?${query}`,
+    await practitionerUrl(practitionerId, "availability", { date, includeUnavailable: "true" }),
   );
 }
 
@@ -312,8 +309,6 @@ export interface ScheduleException {
 }
 export interface PractitionerScheduleConfig {
   practitionerId: string;
-  clinicLocationId: string;
-  assignmentId: string;
   timezone: string;
   slotDurationMinutes: number;
   capacity: number;
@@ -328,48 +323,40 @@ export interface WeeklyScheduleWindowInput {
   effectiveTo?: string;
 }
 
-export function getPractitionerSchedule(
+export async function getPractitionerSchedule(
   practitionerId: string,
-  clinicLocationId: string,
 ): Promise<PractitionerScheduleConfig> {
-  const query = new URLSearchParams({ clinicLocationId });
   return http.get<PractitionerScheduleConfig>(
-    `/api/v1/practitioners/${encodeURIComponent(practitionerId)}/schedule?${query}`,
+    await practitionerUrl(practitionerId, "schedule"),
   );
 }
 
-export function replacePractitionerSchedule(
+export async function replacePractitionerSchedule(
   practitionerId: string,
-  clinicLocationId: string,
   windows: WeeklyScheduleWindowInput[],
 ): Promise<PractitionerScheduleConfig> {
-  const query = new URLSearchParams({ clinicLocationId });
   return http.put<PractitionerScheduleConfig>(
-    `/api/v1/practitioners/${encodeURIComponent(practitionerId)}/schedule?${query}`,
+    await practitionerUrl(practitionerId, "schedule"),
     { windows },
   );
 }
 
-export function createScheduleException(
+export async function createScheduleException(
   practitionerId: string,
-  clinicLocationId: string,
   payload: { kind: "unavailable" | "override"; startsAt: string; endsAt: string; reason?: string },
 ): Promise<ScheduleException> {
-  const query = new URLSearchParams({ clinicLocationId });
   return http.post<ScheduleException>(
-    `/api/v1/practitioners/${encodeURIComponent(practitionerId)}/schedule-exceptions?${query}`,
+    await practitionerUrl(practitionerId, "schedule-exceptions"),
     payload,
   );
 }
 
-export function deleteScheduleException(
+export async function deleteScheduleException(
   practitionerId: string,
-  clinicLocationId: string,
   exceptionId: string,
 ): Promise<{ deleted: boolean }> {
-  const query = new URLSearchParams({ clinicLocationId });
   return http.delete<{ deleted: boolean }>(
-    `/api/v1/practitioners/${encodeURIComponent(practitionerId)}/schedule-exceptions/${encodeURIComponent(exceptionId)}?${query}`,
+    await practitionerUrl(practitionerId, `schedule-exceptions/${encodeURIComponent(exceptionId)}`),
   );
 }
 

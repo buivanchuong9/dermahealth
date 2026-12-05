@@ -24,7 +24,7 @@ export default function QueueStations() {
 
   useEffect(() => {
     if (!clinicLocationId) return;
-    listQueueStations(clinicLocationId)
+    listQueueStations()
       .then(setApiStations)
       .catch(() => setApiStations(undefined));
   }, [clinicLocationId]);

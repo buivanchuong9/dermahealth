@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type DragEvent } from 'react';
 import { Alert, App, Button, Card, Dropdown, Empty, Flex, Form, Input, Modal, QRCode, Select, Spin, Typography } from 'antd';
 import { MoreHorizontal } from 'lucide-react';
+import { getClinicId } from '../api/clinicSite';
 import {
   beginMfa, confirmMfa, getRoleBoard, grantStaffRole, revokeStaffRole, STAFF_ROLES,
   type Person, type RoleBoard, type StaffRole,
@@ -70,6 +71,10 @@ export default function StaffRoleBoard() {
     if (!board.mfaEnabled) return void message.warning('Hãy bật mã duyệt trước.');
     form.resetFields();
     setChange(next);
+    void getClinicId().then(
+      (id) => form.setFieldValue('clinicLocationId', id),
+      (e: Error) => void message.error(e.message),
+    );
   };
   const drop = (target: StaffRole | 'patient') => (event: DragEvent) => {
     event.preventDefault();
@@ -171,8 +176,8 @@ export default function StaffRoleBoard() {
         <Form form={form} layout="vertical" onFinish={(values) => void submit(values)}>
           {granting && (
             <>
-              <Form.Item name="clinicLocationId" label="Cơ sở khám" rules={[{ required: true, message: 'Chọn cơ sở' }]}>
-                <Select options={board.locations.map((l) => ({ value: l.id, label: l.name }))} onChange={() => form.setFieldValue('departmentId', undefined)} />
+              <Form.Item name="clinicLocationId" hidden rules={[{ required: true }]}>
+                <Input />
               </Form.Item>
               <Form.Item name="departmentId" label="Khoa" rules={[{ required: granting === 'doctor', message: 'Chọn khoa' }]}>
                 <Select

@@ -1,3 +1,4 @@
+import { getClinicId } from "./clinicSite";
 import type { QueueTicket } from "../domain/core/entities";
 import { http } from "./http";
 
@@ -75,7 +76,7 @@ export async function listQueueTickets(params?: {
   status?: QueueTicket["status"];
 }): Promise<QueueTicket[]> {
   const query = new URLSearchParams();
-  if (params?.clinicLocationId) query.set("clinicLocationId", params.clinicLocationId);
+  if (params?.clinicLocationId) query.set("clinicLocationId", await getClinicId());
   if (params?.clinicDate) query.set("clinicDate", params.clinicDate);
   if (params?.department) query.set("department", params.department);
   if (params?.status) query.set("status", params.status);
@@ -103,7 +104,7 @@ export async function callNextQueueTicket(payload: {
 }): Promise<QueueTicket> {
   const row = await http.post<ApiQueueTicket>(
     "/api/v1/queue-tickets/calls",
-    payload,
+    { ...payload, clinicLocationId: await getClinicId() },
   );
   return mapQueueTicket(row);
 }
@@ -165,8 +166,8 @@ export const completeQueueTicket = (
   payload: { version: number; nextStation?: string },
 ) => updateQueueTicket(ticketId, "completions", payload);
 
-export const listQueueStations = (clinicLocationId: string) => {
-  const query = new URLSearchParams({ clinicLocationId });
+export const listQueueStations = async () => {
+  const query = new URLSearchParams({ clinicLocationId: await getClinicId() });
   return http.get<QueueStationSnapshot[]>(`/api/v1/queue-stations?${query}`);
 };
 

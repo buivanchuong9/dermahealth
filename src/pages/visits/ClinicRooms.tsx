@@ -30,12 +30,6 @@ export default function ClinicRooms() {
     listPractitioners().then(setDoctors, (error: unknown) => void message.error(errorText(error)));
   }, [message]);
 
-  const clinicLocationId =
-    rooms.data?.[0]?.clinicLocationId ??
-    doctors.find((item) => item.clinicLocationId)?.clinicLocationId ??
-    import.meta.env.VITE_CLINIC_LOCATION_ID ??
-    "";
-
   const run = async (task: () => Promise<unknown>, reload: () => Promise<void>) => {
     try {
       await task();
@@ -58,7 +52,7 @@ export default function ClinicRooms() {
           layout="inline"
           onFinish={({ name }) =>
             void run(async () => {
-              await createClinicRoom({ clinicLocationId, name: name.trim() });
+              await createClinicRoom({ name: name.trim() });
               roomForm.resetFields();
             }, rooms.reload)
           }
@@ -66,7 +60,7 @@ export default function ClinicRooms() {
           <Form.Item name="name" rules={[{ required: true, whitespace: true, message: "Nhập tên phòng." }]}>
             <Input placeholder="Tên phòng, ví dụ P.201" />
           </Form.Item>
-          <Button type="primary" htmlType="submit" disabled={!clinicLocationId}>Thêm phòng</Button>
+          <Button type="primary" htmlType="submit">Thêm phòng</Button>
         </Form>
         <Table<ClinicRoom>
           rowKey="id"

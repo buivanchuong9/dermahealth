@@ -1,3 +1,4 @@
+import { getClinicId } from "./clinicSite";
 import type { QueueTicket } from "../domain/core/entities";
 import { http } from "./http";
 import { mapQueueTicket, type ApiQueueTicket } from "./queue";
@@ -30,8 +31,8 @@ export interface KioskDevice {
   deviceSecret?: string;
 }
 
-export const getReceptionSummary = (clinicLocationId: string) => {
-  const query = new URLSearchParams({ clinicLocationId });
+export const getReceptionSummary = async () => {
+  const query = new URLSearchParams({ clinicLocationId: await getClinicId() });
   return http.get<ReceptionSummary>(`/api/v1/reception/summary?${query}`);
 };
 

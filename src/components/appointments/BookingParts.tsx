@@ -10,7 +10,6 @@ export interface DoctorChoice {
   id: string;
   name: string;
   specialty?: string;
-  place?: string;
   avatarUrl?: string;
 }
 
@@ -52,7 +51,6 @@ export function DoctorPicker({
             <span className="doctor-info">
               <strong>{doctor.name}</strong>
               <small>{doctor.specialty || "Bác sĩ"}</small>
-              {doctor.place && <small className="doctor-place">{doctor.place}</small>}
             </span>
             {selected && (
               <span className="doctor-check">
@@ -206,7 +204,7 @@ export function ModePicker({
   onChange: (value: "in_person" | "video") => void;
 }) {
   const options = [
-    { value: "in_person" as const, label: "Tại phòng khám", note: "Đến trực tiếp cơ sở", icon: <Building2 size={20} /> },
+    { value: "in_person" as const, label: "Tại phòng khám", note: "Đến trực tiếp phòng khám", icon: <Building2 size={20} /> },
     { value: "video" as const, label: "Trực tuyến", note: "Khám qua video", icon: <Video size={20} /> },
   ];
   return (

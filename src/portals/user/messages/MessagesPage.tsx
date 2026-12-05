@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, App, Button, Empty, Popconfirm, Spin, Typography } from 'antd';
 import { Trash2 } from 'lucide-react';
 import ChatThread from '../../../components/chat/ChatThread';
@@ -48,10 +48,34 @@ export default function MessagesPage() {
   const { currentPatient } = useAppState();
   const [hidden, setHidden] = useState(() => readHidden(currentPatient?.id));
 
+  // Nút "Liên hệ bác sĩ" ở lịch hẹn mở trang này kèm ?appointmentId=.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('appointmentId');
+
   const load = useCallback(async () => {
     try {
       const mine = await listMyConversations();
       setConversations(mine);
+      if (requested) {
+        const existing = mine.find((item) => item.appointment?.id === requested);
+        if (existing) {
+          setView({ kind: 'chat', id: existing.id, appointmentId: requested });
+          return;
+        }
+        const appointment = appointmentRepository.getAll().find((item) => item.id === requested);
+        if (appointment?.organizationId && appointment.status !== 'cancelled' && !isExpired(appointment, Date.now())) {
+          const created = await startConversation(appointment.organizationId, requested);
+          setView({
+            kind: 'chat',
+            id: created.id,
+            appointmentId: requested,
+            unsupported: created.appointment?.id !== requested,
+          });
+          setConversations(await listMyConversations());
+          return;
+        }
+        void toast.info('Không mở được cuộc trò chuyện mới cho lịch khám này.');
+      }
       const [first] = mine;
       setView(
         first
@@ -61,7 +85,7 @@ export default function MessagesPage() {
     } catch (error) {
       setView({ kind: 'error', message: (error as Error).message });
     }
-  }, []);
+  }, [requested, toast]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load; state is set after await
@@ -113,7 +137,9 @@ export default function MessagesPage() {
         }
       }
       setView({ kind: 'loading' });
-      await load();
+      // Còn ?appointmentId= thì tải lại sẽ tạo lại hội thoại vừa xoá; bỏ tham số, effect tự tải lại.
+      if (requested) setSearchParams({}, { replace: true });
+      else await load();
     } catch (error) {
       void toast.error(`Chưa xoá được cuộc trò chuyện: ${(error as Error).message}`);
     }
