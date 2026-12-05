@@ -97,22 +97,15 @@ const displayTime = (value?: string | null) =>
 // instead of duplicating three near-identical <Select> blocks.
 function ScopeFields({
   organizations,
-  clinicLocations,
   departments,
-  organizationId,
   clinicLocationId,
   disabled,
 }: {
   organizations: Organization[];
-  clinicLocations: ClinicLocation[];
   departments: Department[];
-  organizationId?: string;
   clinicLocationId?: string;
   disabled?: boolean;
 }) {
-  const locationOptions = clinicLocations
-    .filter((l) => l.organizationId === organizationId)
-    .map((l) => ({ value: l.id, label: l.name }));
   const departmentOptions = departments
     .filter((d) => !clinicLocationId || d.clinicLocationId === clinicLocationId)
     .map((d) => ({ value: d.id, label: d.name }));
@@ -132,16 +125,10 @@ function ScopeFields({
           />
         </Form.Item>
       </Col>
-      <Col xs={24} md={8}>
-        <Form.Item name="clinicLocationId" label="Cơ sở (tuỳ chọn)">
-          <Select
-            disabled={disabled}
-            allowClear
-            options={locationOptions}
-            placeholder="Toàn tổ chức"
-          />
-        </Form.Item>
-      </Col>
+      {/* Một cơ sở: không cho chọn, vẫn giữ giá trị của phân công đang sửa. */}
+      <Form.Item name="clinicLocationId" hidden>
+        <Input />
+      </Form.Item>
       <Col xs={24} md={8}>
         <Form.Item name="departmentId" label="Phòng ban (tuỳ chọn)">
           <Select
@@ -168,7 +155,6 @@ export default function StaffManagement() {
   const [actorUserId, setActorUserId] = useState<string>();
 
   const [inviteForm] = Form.useForm();
-  const inviteOrgId = Form.useWatch("organizationId", inviteForm);
   const inviteLocationId = Form.useWatch("clinicLocationId", inviteForm);
   const [inviting, setInviting] = useState(false);
   const [inviteResult, setInviteResult] = useState<StaffInvitationResult | null>(null);
@@ -525,9 +511,7 @@ export default function StaffManagement() {
             </Col>
             <ScopeFields
               organizations={organizations}
-              clinicLocations={clinicLocations}
               departments={departments}
-              organizationId={inviteOrgId}
               clinicLocationId={inviteLocationId}
               disabled={catalogLoading}
             />

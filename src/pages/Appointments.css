@@ -181,10 +181,6 @@
   color: var(--text-secondary);
 }
 
-.doctor-place {
-  color: var(--text-muted) !important;
-}
-
 .doctor-check {
   position: absolute;
   top: 8px;

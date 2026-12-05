@@ -119,11 +119,11 @@ export default function PractitionerSchedulePage() {
   }, [message]);
 
   const loadSchedule = useCallback(async () => {
-    if (!doctor?.clinicLocationId) return;
+    if (!doctor) return;
     setScheduleLoading(true);
     setScheduleError(undefined);
     try {
-      const config = await getPractitionerSchedule(doctor.id, doctor.clinicLocationId);
+      const config = await getPractitionerSchedule(doctor.id);
       setSchedule(config);
       setDraftWindows(config.weeklySchedule.map(toDraft));
       setDirty(false);
@@ -140,7 +140,7 @@ export default function PractitionerSchedulePage() {
       setDraftWindows([]);
       setDirty(false);
       setScheduleError(undefined);
-      if (doctor?.clinicLocationId) void loadSchedule();
+      if (doctor) void loadSchedule();
     }, 0);
     return () => window.clearTimeout(timer);
   }, [doctor, loadSchedule]);
@@ -179,12 +179,11 @@ export default function PractitionerSchedulePage() {
   };
 
   const saveSchedule = async () => {
-    if (!doctor?.clinicLocationId) return;
+    if (!doctor) return;
     setSaving(true);
     try {
       const config = await replacePractitionerSchedule(
         doctor.id,
-        doctor.clinicLocationId,
         draftWindows.map((window) => ({
           dayOfWeek: window.dayOfWeek,
           startMinute: window.startMinute,
@@ -205,7 +204,7 @@ export default function PractitionerSchedulePage() {
   };
 
   const submitDutyShift = async () => {
-    if (!doctor?.clinicLocationId) return;
+    if (!doctor) return;
     const values = await exceptionForm.validateFields();
     const [start, end] = values.range as [Dayjs, Dayjs];
     if (!end.isAfter(start)) {
@@ -224,7 +223,7 @@ export default function PractitionerSchedulePage() {
     }
     setCreatingException(true);
     try {
-      await createScheduleException(doctor.id, doctor.clinicLocationId, {
+      await createScheduleException(doctor.id, {
         kind: "override",
         startsAt: start.toISOString(),
         endsAt: end.toISOString(),
@@ -241,8 +240,7 @@ export default function PractitionerSchedulePage() {
   };
 
   const removeException = (exception: ScheduleException) => {
-    if (!doctor?.clinicLocationId) return;
-    const clinicLocationId = doctor.clinicLocationId;
+    if (!doctor) return;
     modal.confirm({
       title: "Xoá ca trực này?",
       content: `${dayjs(exception.startsAt).format("DD/MM/YYYY HH:mm")} – ${dayjs(exception.endsAt).format("DD/MM/YYYY HH:mm")}`,
@@ -251,7 +249,7 @@ export default function PractitionerSchedulePage() {
       onOk: async () => {
         setDeletingExceptionId(exception.id);
         try {
-          await deleteScheduleException(doctor.id, clinicLocationId, exception.id);
+          await deleteScheduleException(doctor.id, exception.id);
           void message.success("Đã xoá ca trực.");
           await loadSchedule();
         } catch (error) {
@@ -264,39 +262,24 @@ export default function PractitionerSchedulePage() {
   };
 
   const transferDutyShift = async () => {
-    if (!doctor?.clinicLocationId || !transferTarget || !transferDoctorId) return;
+    if (!doctor || !transferTarget || !transferDoctorId) return;
     const receivingDoctor = practitioners.find((item) => item.id === transferDoctorId);
-    if (!receivingDoctor?.clinicLocationId) {
-      void message.error("Bác sĩ nhận ca chưa được gán cơ sở khám.");
-      return;
-    }
+    if (!receivingDoctor) return;
 
     setTransferring(true);
     let createdShift: ScheduleException | undefined;
     try {
-      createdShift = await createScheduleException(
-        receivingDoctor.id,
-        receivingDoctor.clinicLocationId,
-        {
-          kind: "override",
-          startsAt: transferTarget.startsAt,
-          endsAt: transferTarget.endsAt,
-          reason: transferTarget.reason || "Ca trực được chuyển",
-        },
-      );
+      createdShift = await createScheduleException(receivingDoctor.id, {
+        kind: "override",
+        startsAt: transferTarget.startsAt,
+        endsAt: transferTarget.endsAt,
+        reason: transferTarget.reason || "Ca trực được chuyển",
+      });
       try {
-        await deleteScheduleException(
-          doctor.id,
-          doctor.clinicLocationId,
-          transferTarget.id,
-        );
+        await deleteScheduleException(doctor.id, transferTarget.id);
       } catch (deleteError) {
         try {
-          await deleteScheduleException(
-            receivingDoctor.id,
-            receivingDoctor.clinicLocationId,
-            createdShift.id,
-          );
+          await deleteScheduleException(receivingDoctor.id, createdShift.id);
         } catch {
           throw new Error(
             "Không hoàn tất đổi ca và không thể tự hoàn tác. Vui lòng kiểm tra lịch của cả hai bác sĩ.",
@@ -377,7 +360,7 @@ export default function PractitionerSchedulePage() {
             }}
             options={practitioners.map((item) => ({
               value: item.id,
-              label: `${item.name}${item.clinicName ? ` — ${item.clinicName}` : ""}`,
+              label: item.name,
             }))}
           />
         </Space>
@@ -473,8 +456,6 @@ export default function PractitionerSchedulePage() {
             </Button>
           </div>
         </Card>
-      ) : !doctor.clinicLocationId ? (
-        <Alert type="warning" showIcon message="Bác sĩ này chưa được gán cơ sở khám." />
       ) : scheduleLoading ? (
         <Spin />
       ) : scheduleError ? (
@@ -779,8 +760,7 @@ export default function PractitionerSchedulePage() {
                 .filter((item) => item.id !== doctor?.id)
                 .map((item) => ({
                   value: item.id,
-                  label: `${item.name}${item.clinicName ? ` — ${item.clinicName}` : ""}`,
-                  disabled: !item.clinicLocationId,
+                  label: item.name,
                 }))}
             />
           </div>

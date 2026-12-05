@@ -24,6 +24,8 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  FileText,
+  MessageCircle,
   Stethoscope,
   UserRound,
   Video,
@@ -239,19 +241,8 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
         setSlotLoading(false);
         return;
       }
-      if (!doctor.clinicLocationId) {
-        setAvailabilityError(
-          "Bác sĩ chưa được gán cơ sở khám nên chưa thể tải khung giờ. Vui lòng chọn bác sĩ khác hoặc liên hệ phòng khám.",
-        );
-        setSlotLoading(false);
-        return;
-      }
       setSlotLoading(true);
-      getPractitionerAvailability(
-        doctor.id,
-        doctor.clinicLocationId,
-        date.format("YYYY-MM-DD"),
-      )
+      getPractitionerAvailability(doctor.id, date.format("YYYY-MM-DD"))
         .then(async (availability) => {
           if (!active) return;
           const rows = availability.slots;
@@ -276,11 +267,7 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
           const results = await Promise.allSettled(
             nearbyDates.map(async (candidate) => ({
               date: candidate.format("YYYY-MM-DD"),
-              slots: await getAvailability(
-                doctor.id,
-                doctor.clinicLocationId!,
-                candidate.format("YYYY-MM-DD"),
-              ),
+              slots: await getAvailability(doctor.id, candidate.format("YYYY-MM-DD")),
             })),
           );
           if (!active) return;
@@ -316,17 +303,41 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
     };
   }, [date, doctor]);
 
+  // Bác sĩ đổi ca hoặc người khác vừa đặt: làm mới giờ trống mà không mất lựa chọn.
+  const slotDoctorId = doctor?.id;
+  const slotDate = date?.format("YYYY-MM-DD");
+  useEffect(() => {
+    if (!slotDoctorId || !slotDate) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      getPractitionerAvailability(slotDoctorId, slotDate).then(
+        (availability) => {
+          if (!active) return;
+          setSlots(availability.slots);
+          if (availability.nextAvailableDates === undefined) return;
+          setSuggestedDates(
+            availability.nextAvailableDates.slice(0, 3).map((item) => ({
+              date: item.date,
+              availableCount: item.availableSlotCount,
+            })),
+          );
+        },
+        () => {}, // lỗi tạm thời: giữ danh sách đang hiện
+      );
+    }, 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [slotDoctorId, slotDate]);
+
   useEffect(() => {
     if (!rescheduleTarget || !rescheduleDate) return;
     const targetDoctor = doctors.find(
       (item) => item.id === rescheduleTarget.doctorId,
     );
-    if (!targetDoctor?.clinicLocationId) return;
-    getAvailability(
-      targetDoctor.id,
-      targetDoctor.clinicLocationId,
-      rescheduleDate.format("YYYY-MM-DD"),
-    )
+    if (!targetDoctor) return;
+    getAvailability(targetDoctor.id, rescheduleDate.format("YYYY-MM-DD"))
       .then(setRescheduleSlots)
       .catch((error) =>
         message.error(
@@ -340,14 +351,10 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
 
   const submit = async () => {
     if (!canBook) return;
-    if (!slotId || !doctor?.clinicLocationId || !date) return;
+    if (!slotId || !doctor || !date) return;
     setBookingLoading(true);
     try {
-      const freshSlots = await getAvailability(
-        doctor.id,
-        doctor.clinicLocationId,
-        date.format("YYYY-MM-DD"),
-      );
+      const freshSlots = await getAvailability(doctor.id, date.format("YYYY-MM-DD"));
       setSlots(freshSlots);
       const selected = freshSlots.find((slot) => slot.slotId === slotId);
       if (!selected || !isSlotAvailable(selected)) {
@@ -378,13 +385,7 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
       if (error instanceof ApiError && error.status === 409) {
         setSlotId(undefined);
         try {
-          setSlots(
-            await getAvailability(
-              doctor.id,
-              doctor.clinicLocationId,
-              date.format("YYYY-MM-DD"),
-            ),
-          );
+          setSlots(await getAvailability(doctor.id, date.format("YYYY-MM-DD")));
         } catch {
           // Keep the original conflict message; the next selection reloads slots.
         }
@@ -424,15 +425,14 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
     const targetDoctor = doctors.find(
       (item) => item.id === rescheduleTarget.doctorId,
     );
-    if (!targetDoctor?.clinicLocationId) {
-      message.error("Bác sĩ chưa được gán cơ sở khám.");
+    if (!targetDoctor) {
+      message.error("Không tìm thấy bác sĩ của lịch hẹn.");
       return;
     }
     setActionLoading(true);
     try {
       const freshSlots = await getAvailability(
         targetDoctor.id,
-        targetDoctor.clinicLocationId,
         rescheduleDate.format("YYYY-MM-DD"),
       );
       setRescheduleSlots(freshSlots);
@@ -481,7 +481,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
     id: item.id,
     name: item.name,
     specialty: item.specialty,
-    place: item.clinicName,
     avatarUrl: item.avatarUrl,
   }));
   const stepDone = {
@@ -708,7 +707,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                     <div>
                       <small>Hình thức</small>
                       <strong>{mode === "video" ? "Trực tuyến" : "Tại phòng khám"}</strong>
-                      {mode === "in_person" && doctor?.clinicName && <span>{doctor.clinicName}</span>}
                     </div>
                   </li>
                 </ul>
@@ -812,16 +810,28 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                         </div>
                       </div>
                       {group === "valid" && (
-                        <>
-                          <div className="appt-progress">
-                            <Steps
-                              size="small"
-                              responsive={false}
-                              current={progress}
-                              items={[{ title: "Đã đặt" }, { title: "Check-in" }, { title: "Đang khám" }]}
-                            />
-                          </div>
-                          <div className="appt-actions">
+                        <div className="appt-progress">
+                          <Steps
+                            size="small"
+                            responsive={false}
+                            current={progress}
+                            items={[{ title: "Đã đặt" }, { title: "Check-in" }, { title: "Đang khám" }]}
+                          />
+                        </div>
+                      )}
+                      <div className="appt-actions">
+                        <Link to={`/app/visits/${item.id}`}>
+                          <Button block type="primary" ghost icon={<FileText size={15} />}>
+                            Xem phiếu
+                          </Button>
+                        </Link>
+                        {group === "valid" && (
+                          <>
+                            <Link to={`/app/messages?appointmentId=${encodeURIComponent(item.id)}`}>
+                              <Button block icon={<MessageCircle size={15} />}>
+                                Liên hệ bác sĩ
+                              </Button>
+                            </Link>
                             <Button
                               icon={<CalendarClock size={15} />}
                               onClick={() => {
@@ -836,9 +846,9 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                             <Button danger type="text" onClick={() => cancel(item)}>
                               Hủy
                             </Button>
-                          </div>
-                        </>
-                      )}
+                          </>
+                        )}
+                      </div>
                     </article>
                   );
                 })}

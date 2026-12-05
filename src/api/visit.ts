@@ -1,5 +1,6 @@
 // Tiến trình khám bệnh. Hợp đồng đầy đủ: docs/tien-trinh-kham-api.md
 // Máy chủ quyết định trạng thái và các thao tác được phép; giao diện không tự suy luận.
+import { getClinicId } from "./clinicSite";
 import { fetchBlob, http } from "./http";
 
 export type VisitStatus =
@@ -124,7 +125,6 @@ export interface VisitActionPayload {
 
 export interface ClinicRoom {
   id: string;
-  clinicLocationId: string;
   name: string;
   active: boolean;
 }
@@ -180,8 +180,11 @@ export const downloadVisitAttachment = (url: string) => fetchBlob(url);
 
 export const listClinicRooms = () => http.get<ClinicRoom[]>("/api/v1/clinic-rooms");
 
-export const createClinicRoom = (payload: { clinicLocationId: string; name: string }) =>
-  http.post<ClinicRoom>("/api/v1/clinic-rooms", payload);
+export const createClinicRoom = async (payload: { name: string }) =>
+  http.post<ClinicRoom>("/api/v1/clinic-rooms", {
+    ...payload,
+    clinicLocationId: await getClinicId(),
+  });
 
 export const updateClinicRoom = (
   roomId: string,
