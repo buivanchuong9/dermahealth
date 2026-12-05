@@ -8,8 +8,6 @@ import type { ConversationSummary } from '../../../api/chat';
 import { isExpired, useNow } from '../../../components/appointments/expiry';
 
 const STATUS: Record<Appointment['status'], string> = {
-  pending: 'Chờ duyệt',
-  rejected: 'Bị từ chối',
   upcoming: 'Sắp tới',
   done: 'Đã khám',
   cancelled: 'Đã huỷ',

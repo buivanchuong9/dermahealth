@@ -3,8 +3,6 @@ import { ApiError } from "../../api/apiErrors";
 import type { VisitStatus } from "../../api/visit";
 
 export const VISIT_STATUS: Record<VisitStatus, { label: string; color: string }> = {
-  pending_approval: { label: "Chờ duyệt", color: "gold" },
-  rejected: { label: "Bị từ chối", color: "red" },
   confirmed: { label: "Đã xác nhận", color: "blue" },
   cancelled: { label: "Đã hủy", color: "default" },
   no_show: { label: "Không đến", color: "orange" },

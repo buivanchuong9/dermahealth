@@ -4,7 +4,7 @@ import { ArrowLeft, Check, ClipboardList, HeartPulse, QrCode, Stethoscope } from
 import { useSearchParams } from "react-router-dom";
 import { createWalkInQueueTicket } from "../api/queue";
 import type { QueueTicket } from "../domain/core/entities";
-import { QueueResult } from "./KioskCheckIn";
+import { QueueResult } from "../components/queue/QueueResult";
 
 const { Title, Text } = Typography;
 

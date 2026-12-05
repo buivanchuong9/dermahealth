@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useCallback } from "react";
 import {
-  App,
   Button,
   Card,
   Descriptions,
@@ -25,24 +24,21 @@ import { Link, useParams } from "react-router-dom";
 import { useStore } from "../state/useStore";
 import { useAppState } from "../state/useAppState";
 import {
-  appointmentCheckInTokenRepository,
   appointmentRepository,
   patientRepository,
   queueRepository,
   userRepository,
 } from "../domain/repositories";
-import { AppointmentQRCode } from "../components/appointments/AppointmentQRCode";
 import { hasRoleAccess } from "../domain/core/role";
-import { issueCheckInToken, type ApiCheckInToken } from "../api/appointments";
-import type { Appointment, AppointmentCheckInToken } from "../domain/core/entities";
-import type { EncounterId } from "../domain/core/ids";
+import { getVisit } from "../api/visit";
+import type { Appointment } from "../domain/core/entities";
+import { usePolled } from "./visits/shared";
+import VisitQrCard from "./visits/VisitQrCard";
 import "./AppointmentDetail.css";
 
 const { Title, Text } = Typography;
 
 const appointmentStatusLabel: Record<Appointment["status"], string> = {
-  pending: "Chờ duyệt",
-  rejected: "Bị từ chối",
   upcoming: "Sắp tới",
   done: "Đã hoàn tất",
   cancelled: "Đã hủy",
@@ -56,13 +52,12 @@ export default function AppointmentDetail({
 }) {
   const { appointmentId } = useParams();
   const { currentUser } = useAppState();
-  const { message } = App.useApp();
+  const loadVisit = useCallback(() => getVisit(appointmentId ?? ""), [appointmentId]);
+  const { data: visit } = usePolled(loadVisit);
   const appointments = useStore(appointmentRepository);
-  const tokens = useStore(appointmentCheckInTokenRepository);
   const tickets = useStore(queueRepository);
   const users = useStore(userRepository);
   const patients = useStore(patientRepository);
-  const [issuingQr, setIssuingQr] = useState(false);
 
   const appointment = appointments.find((item) => item.id === appointmentId);
   if (!appointment) {
@@ -75,61 +70,15 @@ export default function AppointmentDetail({
     );
   }
 
-  const token = tokens
-    .filter(
-      (item) =>
-        item.appointmentId === appointment.id &&
-        ["active", "used"].includes(item.status),
-    )
-    .sort((a, b) => b.version - a.version)[0];
   const ticket = tickets.find((item) => item.appointmentId === appointment.id);
   const doctor = users.find((item) => item.id === appointment.doctorId);
   const patient = patients.find((item) => item.id === appointment.patientId);
-  const canManageQr = hasRoleAccess(currentUser.role, [
-    "receptionist",
-    "medical_administrator",
-  ]) && appointment.status === "upcoming";
   const shortCode = appointment.id.slice(0, 8).toUpperCase();
   const journeyStep = ticket
     ? ["in_service", "completed"].includes(ticket.status)
       ? 2
       : 1
     : 0;
-
-  const storeIssuedToken = (row: ApiCheckInToken): AppointmentCheckInToken => ({
-    id: row.id,
-    appointmentId: appointment.id,
-    patientId: appointment.patientId,
-    plannedEncounterId:
-      appointment.encounterId ??
-      (`pending-${appointment.id}` as EncounterId),
-    clinicLocationId: appointment.clinicLocationId ?? "",
-    token: row.token ?? "",
-    tokenHash: "",
-    issuedAt: row.issuedAt,
-    validFrom: row.validFrom,
-    expiresAt: row.expiresAt,
-    status: row.status,
-    version: row.version,
-  });
-
-  const createQr = async () => {
-    setIssuingQr(true);
-    try {
-      const issued = await issueCheckInToken(appointment.id);
-      if (!issued.token) {
-        throw new Error("Máy chủ không trả về nội dung QR.");
-      }
-      appointmentCheckInTokenRepository.upsert(storeIssuedToken(issued));
-      void message.success("Đã phát hành mã QR check-in.");
-    } catch (error) {
-      void message.error(
-        error instanceof Error ? error.message : "Không phát hành được mã QR.",
-      );
-    } finally {
-      setIssuingQr(false);
-    }
-  };
 
   return (
     <div className="appointment-detail-page">
@@ -284,58 +233,23 @@ export default function AppointmentDetail({
             <div className="checkin-icon"><QrCode size={26} /></div>
             <Title level={5}>Chưa check-in</Title>
             <Text type="secondary">
-              Khi đến phòng khám, sử dụng mã QR để lễ tân đưa bệnh nhân vào
-              hàng đợi.
+              Khi đến phòng khám, đưa mã QR bên dưới cho lễ tân quét.
             </Text>
-            <Button
-              block
-              type="primary"
-              icon={<QrCode size={15} />}
-              href={
-                hasRoleAccess(currentUser.role, ["receptionist"])
-                  ? "/app/reception/qr-check-in"
-                  : "/kiosk/check-in"
-              }
-            >
-              Mở màn hình check-in
-            </Button>
+            {hasRoleAccess(currentUser.role, ["receptionist"]) && (
+              <Button
+                block
+                type="primary"
+                icon={<QrCode size={15} />}
+                href="/app/visits/scan"
+              >
+                Quét QR check-in
+              </Button>
+            )}
           </Card>
         )}
       </div>
 
-      {token ? (
-        <AppointmentQRCode
-          appointment={appointment}
-          token={token}
-          doctorName={doctor?.name ?? "Bác sĩ DermaHealth"}
-          actorId={currentUser.id}
-          canRegenerate={canManageQr}
-        />
-      ) : (
-        <Card className="qr-empty-card">
-          <div className="qr-empty-content">
-            <div className="qr-empty-icon"><QrCode size={25} /></div>
-            <div>
-              <Text strong>Mã QR check-in chưa được phát hành</Text>
-              <Text type="secondary">
-                {canManageQr
-                  ? "Phát hành mã để bệnh nhân sử dụng khi đến phòng khám."
-                  : "Vui lòng liên hệ lễ tân để nhận mã QR check-in."}
-              </Text>
-            </div>
-            {canManageQr && (
-              <Button
-                type="primary"
-                icon={<QrCode size={15} />}
-                loading={issuingQr}
-                onClick={() => void createQr()}
-              >
-                Phát hành QR
-              </Button>
-            )}
-          </div>
-        </Card>
-      )}
+      {visit?.qrCode && <VisitQrCard code={visit.qrCode} appointmentId={appointment.id} />}
     </div>
   );
 }

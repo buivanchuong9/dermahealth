@@ -3,8 +3,6 @@
 import { fetchBlob, http } from "./http";
 
 export type VisitStatus =
-  | "pending_approval"
-  | "rejected"
   | "confirmed"
   | "cancelled"
   | "no_show"
@@ -18,8 +16,6 @@ export type VisitStatus =
   | "closed";
 
 export type VisitAction =
-  | "approve"
-  | "reject"
   | "cancel"
   | "check_in"
   | "mark_no_show"
@@ -76,7 +72,28 @@ export interface VisitSummary {
   version: number;
 }
 
+/** Thông tin bệnh nhân máy chủ chép sẵn vào phiếu khi tạo. */
+export interface VisitPatient {
+  code: string;
+  /** YYYY-MM-DD */
+  dateOfBirth: string | null;
+  gender: "male" | "female" | "other" | null;
+  phone: string | null;
+  address: string | null;
+  nationalId: string | null;
+  insuranceNumber: string | null;
+  insuranceValidUntil: string | null;
+  allergies: string[];
+  chronicConditions: string[];
+  currentMedications: string[];
+}
+
 export interface VisitDetail extends VisitSummary {
+  /** Nội dung mã QR của phiếu; null khi lịch đã hủy hoặc vắng mặt. */
+  qrCode: string | null;
+  patient: VisitPatient;
+  /** Lý do khám bệnh nhân khai lúc đặt lịch. */
+  visitReason: string | null;
   allowedActions: VisitAction[];
   reason: string | null;
   preliminaryNote: string | null;
@@ -131,6 +148,10 @@ export const listVisits = (params: { date: string; status?: VisitStatus }) =>
 
 export const getVisit = (appointmentId: string) =>
   http.get<VisitDetail>(visitPath(appointmentId));
+
+/** Đổi nội dung mã QR vừa quét thành phiếu khám. Không tự thay đổi trạng thái. */
+export const resolveVisitCode = (code: string) =>
+  http.post<VisitDetail>("/api/v1/visit-scans", { code });
 
 export const runVisitAction = (
   appointmentId: string,
