@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Modal, Slider } from 'antd';
-import { Camera, Check, Trash2 } from 'lucide-react';
+import { Camera, Check, CircleAlert, CircleCheck, Trash2 } from 'lucide-react';
 import { cropRect, cropToFile } from './crop';
-import { ACCEPTED_IMAGE_TYPES, imageProblem } from './logic';
+import { ACCEPTED_IMAGE_TYPES, MIN_PHOTO_SIDE, cropCheck, imageProblem, originalPhotoProblem } from './logic';
 import './photoSlot.css';
 
 /** Đọc file thành data URL để xem trước; ảnh chỉ nằm trong bộ nhớ trang. */
@@ -21,10 +21,12 @@ function useDataUrl(file?: File) {
 function CropDialog({
   file,
   onCancel,
+  onReplace,
   onDone,
 }: {
   file: File;
   onCancel: () => void;
+  onReplace: () => void;
   onDone: (file: File) => void;
 }) {
   const url = useDataUrl(file);
@@ -48,8 +50,13 @@ function CropDialog({
     });
   };
 
+  const check = size && rect ? cropCheck(size.w, size.h, rect.side) : undefined;
+  const originalProblem = size ? originalPhotoProblem(size.w, size.h) : null;
+  // No framing can rescue a photo that is smaller than the minimum itself.
+  const hopeless = size ? Math.min(size.w, size.h) < MIN_PHOTO_SIDE : false;
+
   const confirm = async () => {
-    if (!image.current || !rect) return;
+    if (!image.current || !rect || !check?.ok) return;
     setSaving(true);
     try {
       onDone(await cropToFile(image.current, rect, file.name));
@@ -67,8 +74,22 @@ function CropDialog({
       destroyOnHidden
       width={420}
       footer={[
-        <Button key="original" onClick={() => onDone(file)}>Dùng ảnh gốc</Button>,
-        <Button key="ok" type="primary" icon={<Check size={15} />} loading={saving} disabled={!rect} onClick={() => void confirm()}>
+        hopeless || failed ? (
+          <Button key="other" onClick={onReplace}>Chọn ảnh khác</Button>
+        ) : (
+          <Button key="original" disabled={!size || Boolean(originalProblem)} title={originalProblem ?? undefined} onClick={() => onDone(file)}>
+            Dùng ảnh gốc
+          </Button>
+        ),
+        <Button
+          key="ok"
+          type="primary"
+          className={check?.ok ? 'crop-confirm--ok' : undefined}
+          icon={<Check size={15} />}
+          loading={saving}
+          disabled={!check?.ok || failed}
+          onClick={() => void confirm()}
+        >
           Xác nhận
         </Button>,
       ]}
@@ -116,12 +137,18 @@ function CropDialog({
             } : { visibility: 'hidden' }}
           />
         )}
-        <div className="crop-view__ring" aria-hidden />
+        <div className={`crop-view__ring${check ? (check.ok ? ' is-ok' : ' is-bad') : ''}`} aria-hidden />
       </div>
       <p className="crop-view__hint">
         {failed ? 'Không xử lý được ảnh này. Hãy chọn ảnh khác.' : 'Kéo ảnh để di chuyển, dùng thanh trượt để phóng to.'}
       </p>
-      <Slider aria-label="Phóng to" min={1} max={4} step={0.05} value={zoom} onChange={setZoom} tooltip={{ open: false }} />
+      <Slider aria-label="Phóng to" min={1} max={4} step={0.05} value={zoom} onChange={setZoom} disabled={hopeless} tooltip={{ open: false }} />
+      {check && !failed && (
+        <p className={`crop-check ${check.ok ? 'is-ok' : 'is-bad'}`} role={check.ok ? 'status' : 'alert'} data-testid="crop-check">
+          {check.ok ? <CircleCheck size={16} aria-hidden /> : <CircleAlert size={16} aria-hidden />}
+          <span>{check.message}</span>
+        </p>
+      )}
     </Modal>
   );
 }
@@ -180,7 +207,7 @@ export function PhotoSlot({
         </span>
         <span className="photo-slot__action">{file ? 'Bấm để đổi ảnh' : 'Bấm hoặc kéo ảnh vào đây'}</span>
       </button>
-      <p className="photo-slot__hint">{hint}</p>
+      <p className="photo-slot__hint">{hint} Tối thiểu {MIN_PHOTO_SIDE} × {MIN_PHOTO_SIDE} px.</p>
       {file && (
         <Button type="link" danger size="small" disabled={disabled} icon={<Trash2 size={13} />} onClick={() => onPick(undefined)}>
           Xóa ảnh
@@ -200,6 +227,10 @@ export function PhotoSlot({
         <CropDialog
           file={pending}
           onCancel={() => setPending(undefined)}
+          onReplace={() => {
+            setPending(undefined);
+            input.current?.click();
+          }}
           onDone={(result) => {
             setPending(undefined);
             onPick(result);

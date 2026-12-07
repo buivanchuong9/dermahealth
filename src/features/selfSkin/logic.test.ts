@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_IMAGE_BYTES, createSubmissionKeys, errorView, imageProblem } from './logic.ts';
+import { MAX_IMAGE_BYTES, MIN_PHOTO_SIDE, createSubmissionKeys, cropCheck, errorView, imageProblem, originalPhotoProblem } from './logic.ts';
 
 test('each submit gets a new key; only an unchanged retry reuses it', () => {
   let n = 0;
@@ -42,4 +42,18 @@ test('client image checks', () => {
   assert.equal(imageProblem({ type: 'image/jpeg', size: 10 }), null);
   assert.notEqual(imageProblem({ type: 'application/pdf', size: 10 }), null);
   assert.notEqual(imageProblem({ type: 'image/png', size: MAX_IMAGE_BYTES + 1 }), null);
+});
+
+test('the framed square must reach the minimum size', () => {
+  assert.equal(MIN_PHOTO_SIDE, 480, 'keep equal to MIN_SHORT_SIDE of the AI service');
+  assert.equal(cropCheck(1200, 900, 480).ok, true);
+  assert.equal(cropCheck(1200, 900, 479.4).ok, false);
+  assert.match(cropCheck(1200, 900, 300).message, /300 × 300 px.*480 × 480 px.*thanh trượt/);
+  assert.match(cropCheck(400, 900, 400).message, /400 × 900 px.*chụp lại/, 'zooming cannot help');
+});
+
+test('an uncropped photo is held to the same rule', () => {
+  assert.equal(originalPhotoProblem(480, 480), null);
+  assert.notEqual(originalPhotoProblem(479, 2000), null);
+  assert.match(originalPhotoProblem(8000, 6000)!, /quá lớn/);
 });
