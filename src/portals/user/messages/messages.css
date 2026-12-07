@@ -37,7 +37,12 @@
 .messages-list :is(strong, small) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .messages-list strong { font-size: 15px; }
 .messages-list small { font-size: 13px; color: #5f6368; }
+.messages-list__row { position: relative; flex: 0 0 auto; }
+.messages-list__row > button:first-child { width: 100%; padding-right: 40px; }
+.messages-list .messages-list__more { position: absolute; top: 8px; right: 6px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; color: #5f6368; }
+.messages-list .messages-list__more:hover { background: #dde5ee; }
 @media (max-width: 899px) {
+  .messages-list__row { width: 220px; }
   .messages-split { flex-direction: column; }
   .messages-list { flex: 0 0 auto; flex-direction: row; overflow-x: auto; }
   .messages-list button { width: 220px; }

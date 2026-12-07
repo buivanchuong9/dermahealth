@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert, App, Button, Empty, Popconfirm, Spin, Typography } from 'antd';
-import { Trash2 } from 'lucide-react';
+import { Alert, App, Button, Empty, Spin, Typography } from 'antd';
 import ChatThread from '../../../components/chat/ChatThread';
 import StaffHeader from './StaffHeader';
 import AppointmentList from './AppointmentList';
@@ -122,12 +121,23 @@ export default function MessagesPage() {
     }
   };
 
-  const removeConversation = async (conversationId: string) => {
+  /** Dòng lịch chưa có hội thoại: không có gì để xoá trên server, chỉ ẩn dòng khỏi danh sách. */
+  const hideAppointment = (appointmentId: string) => {
+    const next = [...hidden, appointmentId];
+    setHidden(next);
+    try {
+      localStorage.setItem(hiddenKey(currentPatient?.id), JSON.stringify(next));
+    } catch {
+      // không lưu được thì chỉ ẩn trong phiên này
+    }
+  };
+
+  const removeConversation = async (conversationId: string, listedAppointmentId?: string) => {
     try {
       await deleteConversation(conversationId);
-      const appointmentId = view.kind === 'chat' ? view.appointmentId : null;
+      const appointmentId = listedAppointmentId ?? (view.kind === 'chat' ? view.appointmentId : null);
       // Server chưa tách theo lịch thì thứ vừa xoá là hội thoại chung, không ẩn lịch nào.
-      if (appointmentId && view.kind === 'chat' && !view.unsupported) {
+      if (appointmentId && (listedAppointmentId || (view.kind === 'chat' && !view.unsupported))) {
         const next = [...hidden, appointmentId];
         setHidden(next);
         try {
@@ -135,6 +145,11 @@ export default function MessagesPage() {
         } catch {
           // không lưu được thì chỉ ẩn trong phiên này
         }
+      }
+      // Xoá một dòng khác với dòng đang mở: giữ nguyên khung chat, chỉ làm mới danh sách.
+      if (view.kind === 'chat' && conversationId !== view.id) {
+        refreshList();
+        return;
       }
       setView({ kind: 'loading' });
       // Còn ?appointmentId= thì tải lại sẽ tạo lại hội thoại vừa xoá; bỏ tham số, effect tự tải lại.
@@ -187,6 +202,9 @@ export default function MessagesPage() {
             activeId={view.id}
             activeAppointmentId={view.appointmentId}
             hidden={hidden}
+            onDelete={(conversation, appointmentId) =>
+              conversation ? removeConversation(conversation.id, appointmentId) : hideAppointment(appointmentId)
+            }
             onPick={pick}
             onShared={(item) => setView({ kind: 'chat', id: item.id, appointmentId: null })}
           />
@@ -198,22 +216,12 @@ export default function MessagesPage() {
                 message="Chưa tách được tin nhắn theo lịch khám. Bạn đang xem cuộc trao đổi chung với phòng khám."
               />
             )}
-            <Popconfirm
-              title="Xoá cuộc trò chuyện này?"
-              description="Cuộc trò chuyện và dòng lịch này sẽ biến khỏi danh sách tin nhắn của bạn. Phòng khám vẫn còn, lịch khám không bị huỷ."
-              okText="Xoá"
-              cancelText="Huỷ"
-              okButtonProps={{ danger: true }}
-              onConfirm={() => removeConversation(view.id)}
-            >
-              <Button danger type="text" size="small" icon={<Trash2 size={15} />} style={{ alignSelf: 'flex-end' }}>
-                Xoá cuộc trò chuyện
-              </Button>
-            </Popconfirm>
             <ChatThread
               key={view.id}
               conversationId={view.id}
               side="patient"
+              onDeleteConversation={() => removeConversation(view.id)}
+              deleteDescription="Cuộc trò chuyện và dòng lịch này sẽ biến khỏi danh sách tin nhắn của bạn. Phòng khám vẫn còn, lịch khám không bị huỷ."
               composerBlock={() => {
                 if (cancelled) return 'Lịch khám đã huỷ, bạn không thể nhắn thêm trong cuộc trò chuyện này.';
                 return expired ? 'Lịch khám đã hết hạn, bạn không thể nhắn thêm trong cuộc trò chuyện này.' : undefined;

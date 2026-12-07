@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, App, Avatar, Button, Spin } from 'antd';
+import { Alert, App, Avatar, Button, Dropdown, Spin } from 'antd';
+import { Images, MoreVertical, Trash2 } from 'lucide-react';
+import SharedMediaDrawer from './SharedMediaDrawer';
 import MessageActions from './MessageActions';
 import { shatter } from './shatter';
 import ChatImage from './ChatImage';
@@ -32,7 +34,12 @@ export default function ChatThread({
   empty,
   header,
   patient,
+  onDeleteConversation,
+  deleteDescription,
 }: {
+  /** Có thì hiện nút ba chấm với mục "Xoá cuộc trò chuyện". */
+  onDeleteConversation?: () => void;
+  deleteDescription?: string;
   conversationId: string;
   side: 'patient' | 'staff';
   composerBlock?: (status: ConversationStatus | undefined) => string | undefined;
@@ -45,7 +52,8 @@ export default function ChatThread({
   patient?: { name: string; avatarUrl?: string | null };
 }) {
   const chat = useConversation(conversationId, side);
-  const { message: toast } = App.useApp();
+  const { message: toast, modal } = App.useApp();
+  const [mediaOpen, setMediaOpen] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [practitioners, setPractitioners] = useState<Practitioner[]>([]);
   useEffect(() => {
@@ -150,11 +158,47 @@ export default function ChatThread({
   return (
     <div className="chat-thread">
       {chat.offline && <Alert type="warning" banner message="Mất kết nối, đang thử lại…" />}
-      {header ? header(chat.meta?.peerOnline) : chat.meta?.peerOnline !== undefined && (
-        <div className={chat.meta.peerOnline ? 'chat-presence chat-presence--on' : 'chat-presence'}>
-          {chat.meta.peerOnline ? `${peer} đang trực tuyến` : `${peer} đang ngoại tuyến`}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div style={{ minWidth: 0 }}>
+          {header ? header(chat.meta?.peerOnline) : chat.meta?.peerOnline !== undefined && (
+            <div className={chat.meta.peerOnline ? 'chat-presence chat-presence--on' : 'chat-presence'}>
+              {chat.meta.peerOnline ? `${peer} đang trực tuyến` : `${peer} đang ngoại tuyến`}
+            </div>
+          )}
         </div>
-      )}
+        <Dropdown
+          trigger={['click']}
+          placement="bottomRight"
+          menu={{
+            items: [
+              { key: 'media', icon: <Images size={15} />, label: 'Xem ảnh và tệp đã gửi', onClick: () => setMediaOpen(true) },
+              ...(onDeleteConversation
+                ? [
+                    { type: 'divider' as const },
+                    {
+                      key: 'delete',
+                      danger: true,
+                      icon: <Trash2 size={15} />,
+                      label: 'Xoá cuộc trò chuyện',
+                      onClick: () =>
+                        modal.confirm({
+                          title: 'Xoá cuộc trò chuyện này?',
+                          content: deleteDescription,
+                          okText: 'Xoá',
+                          cancelText: 'Huỷ',
+                          okButtonProps: { danger: true },
+                          onOk: onDeleteConversation,
+                        }),
+                    },
+                  ]
+                : []),
+            ],
+          }}
+        >
+          <Button type="text" aria-label="Tuỳ chọn cuộc trò chuyện" icon={<MoreVertical size={18} />} />
+        </Dropdown>
+      </div>
+      <SharedMediaDrawer open={mediaOpen} onClose={() => setMediaOpen(false)} messages={chat.messages} />
       <PinnedBar
         items={(chat.pinned ?? []).map((item) => ({ id: item.id, seq: item.seq, text: preview(item.excerpt, item.attachmentCount) }))}
         onUnpin={(id) => pin(id, false)}
