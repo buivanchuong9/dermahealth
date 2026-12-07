@@ -38,6 +38,8 @@ export type Capability =
   // examination process, and clinic rooms with their shifts
   | 'screen.visits'
   | 'screen.clinic-rooms'
+  // laboratory: samples and results
+  | 'screen.lab'
   // actions
   | 'appointment.book'
   | 'encounter.create'
@@ -143,14 +145,14 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     'appointment.book',
     'encounter.create',
   ],
-  lab_technician: [...EVERYONE, 'screen.visits', 'screen.workflow', 'screen.work-queue'],
+  lab_technician: [...EVERYONE, 'screen.lab', 'screen.visits', 'screen.workflow', 'screen.work-queue'],
   imaging_technician: [...EVERYONE, 'screen.workflow', 'screen.work-queue'],
   pharmacist: [...EVERYONE, 'screen.visits', 'screen.workflow', 'screen.work-queue'],
   care_coordinator: [...EVERYONE, 'screen.care', 'screen.workflow', 'screen.work-queue'],
   customer_care_employee: [...EVERYONE, 'screen.care'],
   medical_administrator: [
     ...EVERYONE,
-    'screen.visits', 'screen.clinic-rooms',
+    'screen.visits', 'screen.clinic-rooms', 'screen.lab',
     'screen.inbox',
     'screen.groups',
     'screen.care',
@@ -166,7 +168,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   clinical_process_designer: [...EVERYONE, 'screen.workflow'],
   super_administrator: [
     ...EVERYONE,
-    'screen.visits', 'screen.clinic-rooms',
+    'screen.visits', 'screen.clinic-rooms', 'screen.lab',
     'screen.appointments',
     'screen.care',
     'screen.workflow',

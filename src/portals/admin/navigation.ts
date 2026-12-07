@@ -1,4 +1,4 @@
-import { Activity, Calendar, Clock, Cpu, Heart, Home, Inbox, KeyRound, ListChecks, MapPinned, MessageCircle, MonitorPlay, ScanLine, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
+import { Activity, Calendar, Clock, Cpu, Heart, Home, Inbox, KeyRound, FlaskConical, ListChecks, MapPinned, MessageCircle, MonitorPlay, ScanLine, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
 import { getUnreadCount } from '../../api/chat';
 import { getGroupsUnread } from './groups/api';
 import type { PortalNavigation } from '../../shared/navigation';
@@ -20,6 +20,7 @@ export const navigation: PortalNavigation = {
       { key: '/app/doctor-review', label: 'Xem xét & Chẩn đoán', icon: Stethoscope, capability: 'screen.doctor-review', permissions: ['module.doctor_review.access'] },
     ],
   },
+  { key: '/app/lab', label: 'Phòng xét nghiệm', icon: FlaskConical, capability: 'screen.lab' },
   {
     key: 'group:treatment', label: 'Điều trị', icon: Activity,
     children: [

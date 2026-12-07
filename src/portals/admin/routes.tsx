@@ -33,6 +33,7 @@ const VisitDetail = lazy(() => import('../../pages/visits/VisitDetail'));
 const VisitList = lazy(() => import('../../pages/visits/VisitList'));
 const ScanVisit = lazy(() => import('../../pages/visits/ScanVisit'));
 const ClinicRooms = lazy(() => import('../../pages/visits/ClinicRooms'));
+const LabWorklist = lazy(() => import('../../pages/lab/LabWorklist'));
 const Support = lazy(() => import('../../pages/Support'));
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
 const InboxPage = lazy(() => import('./inbox/InboxPage'));
@@ -84,6 +85,7 @@ export default function PortalRoutes() {
         <Route path="visits/scan" element={<RoleProtectedRoute capability="screen.visits" featureName="Quét QR phiếu khám"><ScanVisit /></RoleProtectedRoute>} />
         <Route path="visits" element={<RoleProtectedRoute capability="screen.visits" featureName="Lượt khám trong ngày"><VisitList /></RoleProtectedRoute>} />
         <Route path="clinic-rooms" element={<RoleProtectedRoute capability="screen.clinic-rooms" featureName="Phòng khám và ca trực"><ClinicRooms /></RoleProtectedRoute>} />
+        <Route path="lab" element={<RoleProtectedRoute capability="screen.lab" featureName="Phòng xét nghiệm"><LabWorklist /></RoleProtectedRoute>} />
         <Route path="system-load" element={<RoleProtectedRoute capability="screen.system-load" featureName="Tải hệ thống"><SystemLoadPage /></RoleProtectedRoute>} />
         <Route path="settings" element={<RoleProtectedRoute capability="screen.settings" permissions={['module.settings.access']} featureName="Cài đặt"><SettingsPage /></RoleProtectedRoute>} />
         <Route path="support" element={<RoleProtectedRoute capability="screen.support" permissions={['module.support.access']} featureName="Hỗ trợ"><Support /></RoleProtectedRoute>} />
