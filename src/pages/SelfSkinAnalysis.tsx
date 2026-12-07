@@ -291,7 +291,16 @@ export default function SelfSkinAnalysis() {
         </Card>
       )}
 
-      <Modal title="Xem bệnh 3D" open={Boolean(viewing3d)} onCancel={() => setViewing3d(undefined)} footer={null} width={900} destroyOnHidden>
+      <Modal
+        title="Xem bệnh 3D"
+        open={Boolean(viewing3d)}
+        onCancel={() => setViewing3d(undefined)}
+        footer={null}
+        width="100vw"
+        style={{ top: 0, maxWidth: '100vw', margin: 0, paddingBottom: 0 }}
+        styles={{ container: { height: '100dvh', overflow: 'auto', borderRadius: 0 } }}
+        destroyOnHidden
+      >
         {viewing3d && (
           <Suspense fallback={<Skeleton active />}>
             <Skin3dViewer photos={viewing3d} />
