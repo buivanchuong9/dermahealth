@@ -3,7 +3,7 @@ import type {
   CameraView,
   Reconstruction,
   ReconstructionComparison,
-  SegmentationPoint,
+  SegmentationBox, SegmentationPoint,
 } from "../components/medical-record/lesion3d/logic";
 
 export interface SegmentationProposal {
@@ -26,10 +26,11 @@ export const segmentLesionPhoto = (
   sourceAssetId: string,
   points: SegmentationPoint[],
   signal?: AbortSignal,
+  box?: SegmentationBox,
 ) =>
   http.post<SegmentationProposal>(
     `/api/v1/observations/${id(observationId)}/segmentations`,
-    { sourceAssetId, ...(points.length ? { points } : {}) },
+    { sourceAssetId, ...(points.length ? { points } : {}), ...(box ? { box } : {}) },
     { signal },
   );
 

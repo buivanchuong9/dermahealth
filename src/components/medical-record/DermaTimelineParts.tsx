@@ -698,7 +698,7 @@ export function LesionSelector({
               {onDelete && (
                 <Popconfirm
                   title="Xoá tổn thương này?"
-                  description="Mọi ảnh và phân tích của tổn thương sẽ bị ẩn khỏi danh sách."
+                  description="Tổn thương đã có ảnh hoặc lịch sử trong hồ sơ bệnh án sẽ không xoá được."
                   okText="Xoá"
                   cancelText="Hủy"
                   okButtonProps={{ danger: true, size: "small" }}

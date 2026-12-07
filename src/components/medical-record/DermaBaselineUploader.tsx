@@ -16,6 +16,7 @@ import {
 import { CalendarClock, Download, ImagePlus, UploadCloud } from "lucide-react";
 import type { Lesion, LesionObservation } from "../../domain/skinProgress";
 import { validObservationsSorted } from "../../domain/skinProgress";
+import { originalPhotoProblem } from "../../features/selfSkin/logic";
 import type { ObservationEntryInput } from "./useDermaTimeline";
 import styles from "./DermaTimeline.module.scss";
 
@@ -42,6 +43,18 @@ const validateImageFile = (file: File): string | undefined => {
     return "Ảnh phải có dung lượng lớn hơn 0 và không vượt quá 10 MB.";
   }
   return undefined;
+};
+
+/** Same pixel rule as every other upload that ends up being measured. */
+const sizeProblem = async (file: File): Promise<string | undefined> => {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const problem = originalPhotoProblem(bitmap.width, bitmap.height);
+    bitmap.close();
+    return problem ?? undefined;
+  } catch {
+    return "Không đọc được ảnh.";
+  }
 };
 
 const thumbnailOf = (observation: LesionObservation): string | undefined =>
@@ -93,8 +106,8 @@ export function DermaBaselineUploader({
   const canSubmit = (needBaseline ? Boolean(baselineFile) : true) && Boolean(targetFile);
   const busy = creating || requesting || submitting;
 
-  const pickFile = (slot: Slot, selected: File) => {
-    const issue = validateImageFile(selected);
+  const pickFile = async (slot: Slot, selected: File) => {
+    const issue = validateImageFile(selected) ?? (await sizeProblem(selected));
     if (issue) {
       setFileError({ slot, message: issue });
       return;
@@ -156,7 +169,7 @@ export function DermaBaselineUploader({
         showIcon
         style={{ marginTop: 12 }}
         message="Đặt thẻ đo DermaHealth cạnh tổn thương khi chụp"
-        description="Đặt thẻ đo (nằm cạnh tổn thương, cùng mặt phẳng với vùng da, không nghiêng/che khuất) vào khung hình cả hai lần chụp để hệ thống đo được diện tích tổn thương chính xác theo cm² thay vì chỉ tỷ lệ tương đối. Chưa có thẻ đo? Tải mẫu in bên dưới."
+        description="Đặt thẻ đo cạnh tổn thương, cùng mặt phẳng với vùng da, ở cả hai lần chụp. Phần này chỉ gợi ý tỉ lệ tương đối; diện tích theo cm² được đo ở mục “Đo tổn thương bằng thẻ đo” phía trên."
         action={
           <a href="/dermahealth-calibration-card.svg" download="dermahealth-calibration-card.svg">
             <Button size="small" icon={<Download size={14} />}>
@@ -182,7 +195,7 @@ export function DermaBaselineUploader({
             file={baselineFile}
             capturedAt={baselineCapturedAt}
             onCapturedAtChange={setBaselineCapturedAt}
-            onFile={(file) => pickFile("baseline", file)}
+            onFile={(file) => void pickFile("baseline", file)}
             error={fileError?.slot === "baseline" ? fileError.message : undefined}
             disabled={busy}
           />
@@ -193,7 +206,7 @@ export function DermaBaselineUploader({
             file={targetFile}
             capturedAt={targetCapturedAt}
             onCapturedAtChange={setTargetCapturedAt}
-            onFile={(file) => pickFile("target", file)}
+            onFile={(file) => void pickFile("target", file)}
             error={fileError?.slot === "target" ? fileError.message : undefined}
             disabled={busy}
           />

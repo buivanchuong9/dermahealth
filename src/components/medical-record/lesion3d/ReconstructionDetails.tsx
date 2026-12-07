@@ -7,6 +7,10 @@ export function ReconstructionDetails({ item }: { item: Reconstruction }) {
   const physical = measurements?.physical;
   const pixel = measurements?.pixel;
   const warnings = [
+    // The 3D view never asks the user to check the printed card with a ruler.
+    ...(physical
+      ? ["Số mm ở đây chưa được kiểm tỉ lệ in thẻ; số đo dùng để theo dõi nằm ở mục “Đo tổn thương bằng thẻ đo”."]
+      : []),
     ...(metadata?.fallbackReason ? [metadata.fallbackReason] : []),
     ...(item.quality?.warnings ?? []),
     ...(measurements?.warnings ?? []),
@@ -32,9 +36,17 @@ export function ReconstructionDetails({ item }: { item: Reconstruction }) {
           {item.maskEdited ? " + sửa tay" : ""}
         </Descriptions.Item>
         <Descriptions.Item label="Hình học">
-          2.5D ước tính ·{" "}
+          {metadata?.geometryCategory === "CALIBRATED_2_5D"
+            ? "2.5D có tỉ lệ ngang theo thẻ, độ sâu không phải số đo"
+            : "2.5D ước tính từ một ảnh"}{" "}
+          ·{" "}
           {metadata?.geometrySource === "flat-plane" ? "mặt phẳng (thiếu mô hình độ sâu)" : "Depth Anything V2 Small"}
         </Descriptions.Item>
+        {metadata?.meshCheck && (
+          <Descriptions.Item label="Kiểm tra lưới">
+            {metadata.meshCheck.valid ? "Kín, không có lỗi cấu trúc" : "Có lỗi cấu trúc, nên dựng lại"}
+          </Descriptions.Item>
+        )}
         <Descriptions.Item label="Ảnh phủ bề mặt">
           {metadata?.textureWidth} × {metadata?.textureHeight} px ·{" "}
           {metadata?.triangleCount?.toLocaleString("vi-VN")} tam giác ·{" "}

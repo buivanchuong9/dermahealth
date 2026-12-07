@@ -1,6 +1,6 @@
 import { http } from './http';
 import type { SegmentationProposal } from './lesionReconstruction';
-import type { SegmentationPoint } from '../components/medical-record/lesion3d/logic';
+import type { SegmentationBox, SegmentationPoint } from '../components/medical-record/lesion3d/logic';
 
 const BASE = '/api/v1/ai/self-skin-3d';
 
@@ -15,10 +15,16 @@ export interface SelfSkin3dModel {
 }
 
 /** The photo is sent for processing only: the server stores nothing. */
-export function segmentOwnPhoto(photo: File, points: SegmentationPoint[], signal?: AbortSignal) {
+export function segmentOwnPhoto(
+  photo: File,
+  points: SegmentationPoint[],
+  signal?: AbortSignal,
+  box?: SegmentationBox,
+) {
   const form = new FormData();
   form.append('photo', photo);
   if (points.length) form.append('points', JSON.stringify(points));
+  if (box) form.append('box', JSON.stringify(box));
   return http.post<SegmentationProposal>(`${BASE}/segmentations`, form, { signal });
 }
 

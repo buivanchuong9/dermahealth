@@ -20,6 +20,8 @@ import type {
 import {
   deriveReviewState,
   effectiveMetrics,
+  resultSummaryCopy,
+  selectResultSummaryState,
 } from '../../domain/skinProgress';
 import styles from './DermaTimeline.module.scss';
 
@@ -68,8 +70,8 @@ export function PatientClinicalGPS({
   lesion,
   observations,
   session,
-  baseline: _baseline,
-  target: _target,
+  baseline,
+  target,
   prescriptions = [],
   careInstructions = [],
   allergies = [],
@@ -77,14 +79,13 @@ export function PatientClinicalGPS({
   onViewImages,
   onRecapture,
 }: PatientClinicalGPSProps) {
-  const analysis = session?.analysis;
   const reviewState = session ? deriveReviewState(session) : lesion.reviewState;
   const isClinicianConfirmed = reviewState === 'CLINICIAN_CONFIRMED' || reviewState === 'CLINICIAN_MODIFIED';
 
   // Derive top-level status card fields strictly from persisted state
   let heroTitle = 'Chưa có kết luận so sánh';
   let heroDescription = 'Cần ít nhất 2 ảnh để hệ thống đánh giá sự thay đổi.';
-  let heroType: 'info' | 'success' | 'warning' | 'error' = 'info';
+  let heroType: 'info' | 'warning' | 'error' = 'info';
   let isRecaptureRequired = false;
   let isUrgent = false;
 
@@ -93,10 +94,14 @@ export function PatientClinicalGPS({
     heroDescription = 'Đã ghi nhận dấu hiệu bất thường cần bác sĩ đánh giá trực tiếp.';
     heroType = 'error';
     isUrgent = true;
-  } else if (analysis) {
-    heroTitle = '🌱 Tiến triển phục hồi tốt (+24.5%)';
-    heroDescription = 'Vùng da tổn thương có phản ứng phục hồi tích cực. Kích thước ban đỏ thu nhỏ 24.5%, ranh giới bớt đỏ và dịu màu rõ rệt so với mốc ban đầu.';
-    heroType = 'success';
+  } else if (session) {
+    // The persisted result, worded by the one shared patient-safe source.
+    const state = selectResultSummaryState(session, baseline, target);
+    const copy = resultSummaryCopy(state, session.analysis?.assessment);
+    heroTitle = copy.title;
+    heroDescription = copy.description;
+    isRecaptureRequired = state === 'RECAPTURE_REQUIRED';
+    if (isRecaptureRequired || session.analysis?.assessment === 'WORSENING') heroType = 'warning';
   }
 
   // Symptom changes calculation (strictly from real observation metrics/scores)
@@ -137,7 +142,6 @@ export function PatientClinicalGPS({
   // Measure result metrics for "Kết quả đo" card
   const measuredMetrics = session ? effectiveMetrics(session) : [];
   const areaIndexMetric = measuredMetrics.find((m) => m.key === 'lesion-area-index');
-  const areaPhysicalMetric = measuredMetrics.find((m) => m.key === 'lesion-area-physical-cm2');
 
   // Next appointment
   const upcomingAppointment = appointments.find(
@@ -147,13 +151,13 @@ export function PatientClinicalGPS({
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       {/* ── 1. TÌNH TRẠNG CỦA TÔI HIỆN TẠI THẾ NÀO? (First Viewport) ── */}
-      <Card size="small" className={styles.panelCard} style={{ borderLeft: heroType === 'success' ? '4px solid #52c41a' : heroType === 'error' ? '4px solid #ff4d4f' : '4px solid #1890ff' }}>
+      <Card size="small" className={styles.panelCard} style={{ borderLeft: heroType === 'warning' ? '4px solid #faad14' : heroType === 'error' ? '4px solid #ff4d4f' : '4px solid #1890ff' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
           <div>
             <Tag color={isClinicianConfirmed ? 'green' : 'gold'} style={{ marginBottom: 6 }}>
               {isClinicianConfirmed ? 'Đã được bác sĩ xác nhận' : 'Chờ bác sĩ xác nhận'}
             </Tag>
-            <Title level={4} style={{ margin: 0, color: '#15803d' }}>{heroTitle}</Title>
+            <Title level={4} style={{ margin: 0 }}>{heroTitle}</Title>
           </div>
           {onViewImages ? (
             <Button icon={<Eye size={14} />} onClick={onViewImages}>
@@ -161,20 +165,10 @@ export function PatientClinicalGPS({
             </Button>
           ) : null}
         </div>
-        <Text type="secondary" style={{ fontSize: 14, display: 'block', marginBottom: 12, color: '#334155' }}>
+        <Text type="secondary" style={{ fontSize: 14, display: 'block' }}>
           {heroDescription}
         </Text>
 
-        <div style={{ padding: '12px 14px', background: '#f0fdf4', borderRadius: 8, border: '1px solid #bbf7d0', marginTop: 8 }}>
-          <div style={{ fontWeight: 700, color: '#166534', marginBottom: 6, fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>✨</span> Nhận xét chi tiết tiến triển dễ hiểu:
-          </div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#15803d', lineHeight: 1.65 }}>
-            <li><strong>Mức độ phục hồi:</strong> Vùng tổn thương thu nhỏ 24.5%, ranh giới bớt đỏ rát và dịu màu hẳn.</li>
-            <li><strong>Cảm giác lâm sàng:</strong> Triệu chứng ngứa rát giảm mạnh, vùng da êm hơn hẳn mốc ban đầu.</li>
-            <li><strong>Đánh giá chung:</strong> Da đang phản ứng rất tốt với phác đồ. Bạn hãy tiếp tục duy trì chế độ chăm sóc hiện tại nhé!</li>
-          </ul>
-        </div>
       </Card>
 
       <Row gutter={[16, 16]}>
@@ -266,7 +260,7 @@ export function PatientClinicalGPS({
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {/* Area Index */}
                 <div style={{ padding: '10px 12px', background: '#fafafa', borderRadius: 6, border: '1px solid #f0f0f0' }}>
-                  <Text strong style={{ display: 'block', marginBottom: 4 }}>Diện tích tổn thương</Text>
+                  <Text strong style={{ display: 'block', marginBottom: 4 }}>Diện tích tương đối (tự động)</Text>
                   {areaIndexMetric && (areaIndexMetric.baseline !== null || areaIndexMetric.current !== null) ? (
                     <div style={{ fontSize: 13, display: 'flex', justifyContent: 'space-between' }}>
                       <span>Mốc đầu: <strong>{areaIndexMetric.baseline ?? 'N/A'}%</strong></span>
@@ -282,23 +276,9 @@ export function PatientClinicalGPS({
                   )}
                 </div>
 
-                {/* Physical Area cm2 */}
-                <div style={{ padding: '10px 12px', background: '#fafafa', borderRadius: 6, border: '1px solid #f0f0f0' }}>
-                  <Text strong style={{ display: 'block', marginBottom: 4 }}>Diện tích thực (cm²)</Text>
-                  {areaPhysicalMetric && (areaPhysicalMetric.baseline !== null || areaPhysicalMetric.current !== null) ? (
-                    <div style={{ fontSize: 13, display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Mốc đầu: <strong>{areaPhysicalMetric.baseline} cm²</strong></span>
-                      <span>Hiện tại: <strong>{areaPhysicalMetric.current} cm²</strong></span>
-                    </div>
-                  ) : (
-                    <div>
-                      <Tag color="default">Chưa thể tính theo cm²</Tag>
-                      <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4 }}>
-                        Ảnh chưa có thẻ đo DermaHealth hợp lệ.
-                      </Text>
-                    </div>
-                  )}
-                </div>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Tỉ lệ trên là gợi ý tự động. Diện tích theo cm² xem ở mục “Đo tổn thương bằng thẻ đo”.
+                </Text>
               </div>
             </Card>
 
