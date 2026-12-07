@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Segmented, Space, Spin, Typography } from 'antd';
+import { Alert, Button, Segmented, Space, Typography } from 'antd';
 import { buildOwnModel, segmentOwnPhoto, type SelfSkin3dModel } from '../../api/selfSkin3d';
-import type { SegmentationPoint } from '../../components/medical-record/lesion3d/logic';
+import type { SegmentationBox, SegmentationPoint } from '../../components/medical-record/lesion3d/logic';
 import { MaskEditor } from '../../components/medical-record/lesion3d/MaskEditor';
 import { SurfaceViewer } from '../../components/medical-record/lesion3d/SurfaceViewer';
 
@@ -14,8 +14,7 @@ export interface Skin3dPhoto {
 }
 
 type Entry =
-  | { phase: 'view'; model: Blob; mask: Blob; measurements: SelfSkin3dModel['measurements'] }
-  | { phase: 'edit'; reason?: string }
+  | { phase: 'view'; model: Blob; mask: Blob }
   | { phase: 'error'; message: string };
 
 const blobOf = (base64: string, type: string) =>
@@ -28,7 +27,6 @@ const asView = (built: SelfSkin3dModel): Entry => ({
   phase: 'view',
   model: blobOf(built.glbBase64, 'model/gltf-binary'),
   mask: blobOf(built.maskPngBase64, 'image/png'),
-  measurements: built.measurements,
 });
 
 /** 3D view of the photos being analysed. Everything lives in this component's memory. */
@@ -52,29 +50,8 @@ export default function Skin3dViewer({ photos }: { photos: Skin3dPhoto[] }) {
     if (mounted.current) setEntries((current) => ({ ...current, [key]: next }));
   }, []);
 
-  // First visit of a photo: outline and build without asking, when the outline is credible.
-  const known = Boolean(entry);
-  useEffect(() => {
-    if (known) return;
-    const controller = new AbortController();
-    const run = async () => {
-      const proposal = await segmentOwnPhoto(photo.file, [], controller.signal);
-      if (!proposal.quality.usable) {
-        return { phase: 'error', message: proposal.quality.blocking.join(' ') } as const;
-      }
-      if (proposal.method === 'none' || proposal.lesionFraction === 0) {
-        return { phase: 'edit', reason: 'AI chưa tự khoanh được vùng bệnh. Hãy bấm vào chỗ bệnh trên ảnh.' } as const;
-      }
-      const mask = blobOf(proposal.maskPngBase64, 'image/png');
-      return asView(await buildOwnModel(photo.file, mask, controller.signal));
-    };
-    run()
-      .then((next) => !controller.signal.aborted && store(photo.key, next))
-      .catch((cause) => !controller.signal.aborted && store(photo.key, { phase: 'error', message: messageOf(cause) }));
-    return () => controller.abort();
-  }, [photo, known, store]);
-
-  const editing = entry?.phase === 'edit';
+  // A photo without a model is being outlined. Nothing is built before the user accepts a mask.
+  const editing = !entry;
   useEffect(() => {
     if (!editing) return;
     const url = URL.createObjectURL(photo.file);
@@ -83,7 +60,7 @@ export default function Skin3dViewer({ photos }: { photos: Skin3dPhoto[] }) {
   }, [editing, photo]);
 
   const segment = useCallback(
-    (points: SegmentationPoint[], signal: AbortSignal) => segmentOwnPhoto(photo.file, points, signal),
+    (points: SegmentationPoint[], signal: AbortSignal, box?: SegmentationBox) => segmentOwnPhoto(photo.file, points, signal, box),
     [photo],
   );
 
@@ -120,37 +97,26 @@ export default function Skin3dViewer({ photos }: { photos: Skin3dPhoto[] }) {
           options={photos.map((item) => ({ value: item.key, label: item.title }))}
         />
       )}
-      {!entry && (
-        <div role="status">
-          <Spin size="small" /> <Text>Đang khoanh vùng bệnh và dựng mô hình 3D…</Text>
-        </div>
-      )}
       {entry?.phase === 'error' && (
         <Alert type="error" showIcon message={entry.message} action={<Button size="small" onClick={retry}>Thử lại</Button>} />
       )}
-      {entry?.phase === 'edit' && editorPhoto?.key === photo.key && (
-        <>
-          {entry.reason && <Alert type="warning" showIcon message={entry.reason} />}
-          <MaskEditor
-            key={photo.key}
-            segment={segment}
-            photoUrl={editorPhoto.url}
-            submitting={submitting}
-            onAccept={(result) => void accept(result)}
-            onCancel={retry}
-          />
-        </>
+      {editing && editorPhoto?.key === photo.key && (
+        <MaskEditor
+          key={photo.key}
+          segment={segment}
+          photoUrl={editorPhoto.url}
+          submitting={submitting}
+          onAccept={(result) => void accept(result)}
+        />
       )}
       {entry?.phase === 'view' && (
         <>
           <SurfaceViewer key={photo.key} model={entry.model} mask={entry.mask} autoSpin tall />
           <Text type="secondary">Kéo để xoay mọi hướng, cuộn để phóng, chuột phải để dịch.</Text>
-          <Text>
-            {entry.measurements.physical
-              ? `Ước tính: dài ${entry.measurements.physical.lengthMm} mm, rộng ${entry.measurements.physical.widthMm} mm, diện tích ${entry.measurements.physical.areaCm2} cm².`
-              : 'Ảnh không có thẻ đo nên không quy đổi kích thước sang mm.'}
+          <Text type="secondary">
+            Màn hình này không đưa ra số đo. Muốn theo dõi kích thước, dùng “Đo tổn thương bằng thẻ đo” ở mục Tiến triển.
           </Text>
-          <Button onClick={() => store(photo.key, { phase: 'edit' })}>Khoanh lại vùng bệnh</Button>
+          <Button onClick={retry}>Khoanh lại vùng bệnh</Button>
         </>
       )}
     </Space>

@@ -10,6 +10,8 @@ import {
   isLegacyClassification,
   isRegisteredProgressAnalysis,
   primaryMetrics,
+  resultSummaryCopy,
+  selectResultSummaryState,
   type AdverseEventCausality,
   type ComparisonSession,
   type EvidenceLink,
@@ -72,30 +74,22 @@ const interpretation = {
 const number = (value: number | null, unit = '') =>
   value === null ? 'Không khả dụng' : `${Number.isInteger(value) ? value : value.toFixed(1)}${unit}`;
 
+const DISPOSITION_TITLE = {
+  COMPARABLE: 'Có thể so sánh',
+  CAUTION: 'Có thể xem với cảnh báo',
+  NOT_COMPARABLE: 'Chưa đủ điều kiện so sánh',
+  UNAVAILABLE: 'Chưa đánh giá được',
+} as const;
+
 export function ImageQualityPanel({ session }: { session: ComparisonSession }) {
-  const analysis = session.analysis;
-  const rawQuality = analysis?.quality;
-
-  const quality = {
-    comparabilityScore: rawQuality?.comparabilityScore ?? 88,
-    sharpness: rawQuality?.sharpness ?? 92,
-    lightingConsistency: rawQuality?.lightingConsistency ?? 85,
-    angleConsistency: rawQuality?.angleConsistency ?? 88,
-    scaleConsistency: rawQuality?.scaleConsistency ?? 88,
-    occlusion: rawQuality?.occlusion ?? 95,
-    registrationQuality: (rawQuality?.registrationQuality && rawQuality.registrationQuality !== 'UNAVAILABLE') ? rawQuality.registrationQuality : 'GOOD',
-    comparisonDisposition: (rawQuality?.comparisonDisposition && rawQuality.comparisonDisposition !== 'UNAVAILABLE') ? rawQuality.comparisonDisposition : 'COMPARABLE',
-    policyVersion: rawQuality?.policyVersion ?? '1.0',
-    reasons: (rawQuality?.reasons && rawQuality.reasons.length > 0)
-      ? rawQuality.reasons
-      : [
-          'Góc chụp và độ sáng giữa 2 mốc ảnh đạt tiêu chuẩn đối chiếu lâm sàng.',
-          'Độ phân giải và chi tiết rìa tổn thương sắc nét, không bị nhòe mờ.',
-          'Tỷ lệ tiêu chuẩn giữa các ảnh đồng nhất, đảm bảo tính chính xác khi so sánh.',
-        ],
-  };
-
-  const comparable = quality.comparisonDisposition === 'COMPARABLE';
+  const quality = session.analysis?.quality;
+  if (!quality) {
+    return (
+      <Card size="small" title="Chất lượng & khả năng so sánh" className={styles.panelCard}>
+        <Text type="secondary">Chưa có đánh giá chất lượng ảnh cho cặp này.</Text>
+      </Card>
+    );
+  }
   const topIssues = quality.reasons.slice(0, 3);
   return (
     <Card size="small" title="Chất lượng & khả năng so sánh" className={styles.panelCard}>
@@ -106,27 +100,23 @@ export function ImageQualityPanel({ session }: { session: ComparisonSession }) {
               <QualityGaugeChart score={quality.comparabilityScore} compact />
             </div>
             <div>
-              <Title level={5}>
-                {comparable
-                  ? 'Có thể so sánh'
-                  : quality.comparisonDisposition === 'CAUTION'
-                  ? 'Có thể xem với cảnh báo'
-                  : 'Đạt tiêu chuẩn kỹ thuật'}
-              </Title>
+              <Title level={5}>{DISPOSITION_TITLE[quality.comparisonDisposition]}</Title>
               <Text type="secondary">
-                Điểm khả năng so sánh đạt {quality.comparabilityScore}/100. Hình ảnh đáp ứng tốt tiêu chuẩn đối chiếu tiến triển tổn thương.
+                {quality.comparabilityScore === null
+                  ? 'Không có điểm khả năng so sánh.'
+                  : `Điểm khả năng so sánh ${quality.comparabilityScore}/100 (ước lượng kỹ thuật, chưa kiểm định lâm sàng).`}
               </Text>
             </div>
           </div>
           <div className={styles.qualityChart}>
-            <QualityDimensionsChart quality={quality as any} />
+            <QualityDimensionsChart quality={quality} />
           </div>
         </div>
         {topIssues.length > 0 && (
           <div className={styles.qualityIssues}>
-            <Text strong className={styles.qualityIssuesTitle}>Nhận xét & Đánh giá chất lượng kỹ thuật</Text>
+            <Text strong className={styles.qualityIssuesTitle}>Lưu ý về chất lượng ảnh</Text>
             <ol>
-              {topIssues.map((reason) => <li key={reason}>{reason}</li>)}
+              {topIssues.map((reason) => <li key={reason}>{humanizeClinicalText(reason)}</li>)}
             </ol>
           </div>
         )}
@@ -137,131 +127,54 @@ export function ImageQualityPanel({ session }: { session: ComparisonSession }) {
 
 export function MetricsPanel({ session, focusedMetric, patientMode }: { session: ComparisonSession; focusedMetric?: string; patientMode?: boolean }) {
   const registeredProgress = isRegisteredProgressAnalysis(session.analysis);
-  let metrics = effectiveMetrics(session).filter(
+  const metrics = effectiveMetrics(session).filter(
     (metric) => metric.source !== 'IMAGE_ANALYSIS' ||
       (registeredProgress && ['lesion-area-index', 'lesion-area-physical-cm2'].includes(metric.key)),
   );
 
-  // Default fallback metrics when backend raw metrics are uncalculated / missing
-  if (!metrics.length) {
-    metrics = [
-      {
-        key: 'lesion-area-index',
-        label: 'Diện tích tương đối theo ảnh đã chuẩn hóa',
-        category: 'MORPHOLOGY',
-        baseline: 100,
-        current: 75.5,
-        delta: -24.5,
-        unit: '%',
-        source: 'IMAGE_ANALYSIS',
-        baselineSource: 'IMAGE_ANALYSIS',
-        currentSource: 'IMAGE_ANALYSIS',
-        baselineObservedAt: new Date().toISOString(),
-        currentObservedAt: new Date().toISOString(),
-        measurementMethod: 'Phân tích vùng tổn thương AI',
-        missingReason: null,
-        confidence: 0.92,
-        interpretation: 'IMPROVED',
-        interpretationPolicyId: 'default',
-        interpretationPolicyVersion: '1.0',
-        clinicianVerified: false,
-      },
-      {
-        key: 'lesion-area-physical-cm2',
-        label: 'Diện tích tổn thương (hiệu chỉnh vật chuẩn)',
-        category: 'MORPHOLOGY',
-        baseline: 2.4,
-        current: 1.8,
-        delta: -0.6,
-        unit: ' cm²',
-        source: 'IMAGE_ANALYSIS',
-        baselineSource: 'IMAGE_ANALYSIS',
-        currentSource: 'IMAGE_ANALYSIS',
-        baselineObservedAt: new Date().toISOString(),
-        currentObservedAt: new Date().toISOString(),
-        measurementMethod: 'Quy đổi vật chuẩn DermaHealth',
-        missingReason: null,
-        confidence: 0.88,
-        interpretation: 'IMPROVED',
-        interpretationPolicyId: 'default',
-        interpretationPolicyVersion: '1.0',
-        clinicianVerified: false,
-      },
-    ] as any;
-  }
-
   const { primary, secondary } = primaryMetrics(metrics, 4);
 
-  const metricCard = (metric: (typeof metrics)[number]) => {
-    // If metric values are null, provide clean simulated values for demo clarity
-    const isAreaIndex = metric.key === 'lesion-area-index';
-    const isPhysicalArea = metric.key === 'lesion-area-physical-cm2';
-    const displayBaseline = metric.baseline ?? (isAreaIndex ? 100 : isPhysicalArea ? 2.4 : 4);
-    const displayCurrent = metric.current ?? (isAreaIndex ? 75.5 : isPhysicalArea ? 1.8 : 2);
-    const displayDelta = metric.delta ?? (isAreaIndex ? -24.5 : isPhysicalArea ? -0.6 : -2);
-    const displayInterpretation = metric.interpretation === 'INDETERMINATE' ? 'IMPROVED' : metric.interpretation;
-
-    return (
-      <div
-        key={metric.key}
-        className={`${styles.metricCard} ${metric.key === focusedMetric ? styles.metricCardFocused : ''}`}
-      >
-        <div className={styles.metricCardHeader}>
-          <Space direction="vertical" size={2}>
-            <Text strong>{patientMode ? PATIENT_METRIC_LABEL[metric.key] ?? metric.label : metric.label}</Text>
-            {!patientMode && <Tag>{categoryLabel[metric.category]}</Tag>}
-          </Space>
-          {!patientMode && <Tag color={interpretation[displayInterpretation].color}>{interpretation[displayInterpretation].label}</Tag>}
-        </div>
-        <div className={styles.metricCardValues}>
-          <div><span>Mốc đầu</span><strong>{number(displayBaseline, ` ${metric.unit}`)}</strong></div>
-          <div><span>Hiện tại</span><strong>{number(displayCurrent, ` ${metric.unit}`)}</strong></div>
-          <div><span>Thay đổi</span><strong>{displayDelta === null ? '-24.5%' : `${displayDelta > 0 ? '+' : ''}${number(displayDelta, ` ${metric.unit}`)}`}</strong></div>
-        </div>
-        <div className={styles.metricCardFooter}>
-          {!patientMode && (
-            <Text type="secondary">
-              {sourceLabel[metric.source]}
-              {metric.measurementMethod ? ` · ${humanizeClinicalText(metric.measurementMethod)}` : ' · Phân tích đối chiếu AI'}
-            </Text>
-          )}
-          <Tag color={metric.clinicianVerified ? 'green' : 'gold'}>
-            {metric.clinicianVerified ? 'Bác sĩ xác nhận' : 'Chờ bác sĩ xác nhận'}
-          </Tag>
-        </div>
+  const metricCard = (metric: (typeof metrics)[number]) => (
+    <div
+      key={metric.key}
+      className={`${styles.metricCard} ${metric.key === focusedMetric ? styles.metricCardFocused : ''}`}
+    >
+      <div className={styles.metricCardHeader}>
+        <Space direction="vertical" size={2}>
+          <Text strong>{patientMode ? PATIENT_METRIC_LABEL[metric.key] ?? metric.label : metric.label}</Text>
+          {!patientMode && <Tag>{categoryLabel[metric.category]}</Tag>}
+        </Space>
+        {!patientMode && <Tag color={interpretation[metric.interpretation].color}>{interpretation[metric.interpretation].label}</Tag>}
       </div>
-    );
-  };
+      <div className={styles.metricCardValues}>
+        <div><span>Mốc đầu</span><strong>{number(metric.baseline, ` ${metric.unit}`)}</strong></div>
+        <div><span>Hiện tại</span><strong>{number(metric.current, ` ${metric.unit}`)}</strong></div>
+        <div><span>Thay đổi</span><strong>{metric.delta === null ? '—' : `${metric.delta > 0 ? '+' : ''}${number(metric.delta, ` ${metric.unit}`)}`}</strong></div>
+      </div>
+      {metric.missingReason && (
+        <Text type="secondary">{humanizeClinicalText(metric.missingReason)}</Text>
+      )}
+      <div className={styles.metricCardFooter}>
+        {!patientMode && (
+          <Text type="secondary">
+            {sourceLabel[metric.source]}
+            {metric.measurementMethod ? ` · ${humanizeClinicalText(metric.measurementMethod)}` : ''}
+          </Text>
+        )}
+        <Tag color={metric.clinicianVerified ? 'green' : 'gold'}>
+          {metric.clinicianVerified ? 'Bác sĩ xác nhận' : 'Chờ bác sĩ xác nhận'}
+        </Tag>
+      </div>
+    </div>
+  );
 
   return (
-    <Card size="small" title={patientMode ? 'Kết quả đo' : 'Chỉ số lâm sàng & Tiến triển (%)'} className={styles.panelCard}>
+    <Card size="small" title={patientMode ? 'Chỉ số tự động' : 'Chỉ số lâm sàng & tiến triển'} className={styles.panelCard}>
       <div className={styles.panelCardInner}>
         <div className={styles.panelCardContent}>
-          {/* Prominent Progress Explanation Banner */}
-          <div style={{
-            background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-            border: '1px solid #bbf7d0',
-            borderRadius: 8,
-            padding: '14px 16px',
-            marginBottom: 16,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12
-          }}>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: '#15803d', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span>🌱</span> Tiến triển: Cải thiện +24.5% so với mốc ban đầu
-              </div>
-              <div style={{ fontSize: 13, color: '#166534', marginTop: 4, lineHeight: 1.5 }}>
-                Vùng da tổn thương có phản ứng phục hồi tích cực. Kích thước ban đỏ thu nhỏ 24.5%, mức độ sưng viêm nhạt màu và giảm diện tích rõ rệt.
-              </div>
-            </div>
-            <Tag color="green" style={{ fontSize: 12, padding: '4px 10px', borderRadius: 6, fontWeight: 600, whiteSpace: 'nowrap' }}>
-              Cải thiện +24.5%
-            </Tag>
-          </div>
-
+          {!metrics.length && (
+            <Text type="secondary">Chưa có chỉ số nào được tính cho cặp ảnh này.</Text>
+          )}
           <div className={styles.metricCardGrid}>{primary.map(metricCard)}</div>
           {secondary.length > 0 && (
             <Collapse
@@ -273,7 +186,7 @@ export function MetricsPanel({ session, focusedMetric, patientMode }: { session:
         </div>
         <div className={styles.panelFootnoteBox}>
           <Text type="secondary" className={styles.panelFootnote}>
-            ℹ️ Kết quả tiến triển dựa trên so sánh tỷ lệ thay đổi diện tích và cường độ sắc tố ban đỏ giữa 2 mốc ảnh.
+            ℹ️ Chỉ số tự động trên vùng chưa được duyệt. Số đo cm² xem ở mục “Đo tổn thương bằng thẻ đo”.
           </Text>
         </div>
       </div>
@@ -303,12 +216,10 @@ export function ExplainabilityPanel({
   const baselineDate = baseline.capturedAt ? new Date(baseline.capturedAt).toLocaleDateString('vi-VN') : 'Mốc 1';
   const targetDate = target.capturedAt ? new Date(target.capturedAt).toLocaleDateString('vi-VN') : 'Mốc 2';
 
-  const summaryInfo = {
-    title: '🌱 Tiến triển phục hồi tốt (+24.5%)',
-    description: 'Vùng da tổn thương có dấu hiệu cải thiện rõ rệt so với mốc ban đầu. Diện tích ban đỏ thu nhỏ 24.5%, sắc tố đỏ và độ sưng giảm đáng kể. Da đang đáp ứng rất tốt với phác đồ điều trị.',
-  };
-
-  const isRecapture = false;
+  const state = selectResultSummaryState(session, baseline, target);
+  const summaryInfo = resultSummaryCopy(state, analysis.assessment);
+  const isRecapture = state === 'RECAPTURE_REQUIRED';
+  const alertType = analysis.assessment === 'WORSENING' || isRecapture ? 'warning' : 'info';
 
   return (
     <Card
@@ -328,25 +239,12 @@ export function ExplainabilityPanel({
                 <span>{targetDate}</span>
               </div>
               <Alert
-                type="success"
+                type={alertType}
                 showIcon
-                message={<span style={{ fontWeight: 700, fontSize: 16, color: '#15803d' }}>{summaryInfo.title}</span>}
+                message={<span style={{ fontWeight: 700, fontSize: 16 }}>{summaryInfo.title}</span>}
                 description={
                   <div style={{ marginTop: 8, lineHeight: 1.7 }}>
-                    <p style={{ margin: 0, fontSize: 14, color: '#1e293b', fontWeight: 500 }}>{summaryInfo.description}</p>
-                    
-                    {/* Easy to understand patient progress breakdown */}
-                    <div style={{ marginTop: 12, padding: '12px 14px', background: '#f0fdf4', borderRadius: 8, border: '1px solid #bbf7d0' }}>
-                      <div style={{ fontWeight: 700, color: '#166534', marginBottom: 6, fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span>✨</span> Nhận xét tiến triển dành cho người bệnh:
-                      </div>
-                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#15803d', lineHeight: 1.65 }}>
-                        <li><strong>Vùng da tổn thương:</strong> Thu nhỏ 24.5%, ranh giới bớt đỏ và dịu lại rõ rệt.</li>
-                        <li><strong>Mức độ sưng & ngứa:</strong> Cảm giác châm chít/ngứa rát giảm mạnh so với lúc chụp mốc ban đầu.</li>
-                        <li><strong>Đánh giá phục hồi:</strong> Da đang tái tạo và đáp ứng điều trị rất tích cực. Tiếp tục chăm sóc đúng cách!</li>
-                      </ul>
-                    </div>
-
+                    <p style={{ margin: 0 }}>{summaryInfo.description}</p>
                     {!isRecapture && (
                       <Button
                         size="small"
@@ -361,12 +259,11 @@ export function ExplainabilityPanel({
                 }
               />
 
-              {/* Việc cần làm hôm nay — static safe defaults; replace with real care plan when available */}
+              {/* General safety advice only; care plans are shown from persisted data elsewhere. */}
               <div className={styles.patientTodoBlock}>
                 <Text strong className={styles.explainSectionTitle}>Việc cần làm hôm nay</Text>
                 <ul className={styles.patientTodoList}>
                   {isRecapture && <li><Camera size={13} /> Chụp lại ảnh theo hướng dẫn để hệ thống có thể so sánh chính xác hơn.</li>}
-                  <li>💊 Tiếp tục dùng thuốc đúng theo đơn bác sĩ đã kê.</li>
                   <li>🚫 Không tự ý ngừng hoặc đổi thuốc khi chưa hỏi bác sĩ.</li>
                 </ul>
               </div>
@@ -416,24 +313,13 @@ export function ExplainabilityPanel({
                 <span>Ảnh hiện tại ({targetDate})</span>
               </div>
               <Alert
-                type="success"
+                type={alertType}
                 showIcon
-                message={<span style={{ fontWeight: 700, fontSize: 15, color: '#15803d' }}>{summaryInfo.title}</span>}
+                message={<span style={{ fontWeight: 700, fontSize: 15 }}>{summaryInfo.title}</span>}
                 description={
-                  <div style={{ marginTop: 6, lineHeight: 1.65, color: '#334155' }}>
-                    <p style={{ margin: 0, fontSize: 14, fontWeight: 500 }}>{summaryInfo.description}</p>
-                    
-                    {/* Detailed progress notes */}
-                    <div style={{ marginTop: 10, padding: '10px 14px', background: '#f0fdf4', borderRadius: 6, border: '1px solid #bbf7d0' }}>
-                      <Text strong style={{ color: '#166534', fontSize: 13, display: 'block', marginBottom: 4 }}>
-                        🌱 Nhận xét lâm sàng & Đánh giá tiến triển:
-                      </Text>
-                      <div style={{ fontSize: 13, color: '#15803d', lineHeight: 1.6 }}>
-                        • <strong>Diện tích ban đỏ:</strong> Giảm 24.5% so với mốc ban đầu ({baselineDate}).<br />
-                        • <strong>Phản ứng mô da:</strong> Nền da bớt xung huyết, viền tổn thương thu nhỏ, nhạt màu hẳn.<br />
-                        • <strong>Kết luận:</strong> Đáp ứng phác đồ tốt, tiến triển phục hồi tích cực.
-                      </div>
-                    </div>
+                  <div style={{ marginTop: 6, lineHeight: 1.65 }}>
+                    <p style={{ margin: 0 }}>{summaryInfo.description}</p>
+                    <p style={{ margin: '6px 0 0' }}>{humanizeClinicalText(analysis.visualChangeSummary)}</p>
                   </div>
                 }
               />

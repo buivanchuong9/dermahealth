@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  boxFromDrag,
   changeText,
   comparableVisits,
   isPending,
@@ -67,4 +68,9 @@ test("models are only rescaled when both are calibrated", () => {
   const mm = (value: number | null) => item({ metadata: { mmPerModelUnit: value } });
   assert.deepEqual(physicalScales(mm(200), mm(100)), [1, 0.5]);
   assert.deepEqual(physicalScales(mm(200), mm(null)), [1, 1]);
+});
+
+test("a dragged box is ordered, and a tap is not a box", () => {
+  assert.deepEqual(boxFromDrag({ x: 0.6, y: 0.7 }, { x: 0.2, y: 0.3 }), [0.2, 0.3, 0.6, 0.7]);
+  assert.equal(boxFromDrag({ x: 0.5, y: 0.5 }, { x: 0.505, y: 0.9 }), undefined);
 });

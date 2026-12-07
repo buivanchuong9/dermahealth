@@ -68,6 +68,7 @@ import { DermaBaselineUploader } from "./DermaBaselineUploader";
 import { ResultSummaryCard } from "./PatientRecoveryOverview";
 import { PatientClinicalGPS } from "./PatientClinicalGPS";
 import { Lesion3dCard } from "./lesion3d/Lesion3dCard";
+import { LesionMeasurementCard } from "./measurement/LesionMeasurementCard";
 import styles from "./DermaTimeline.module.scss";
 
 const { Text, Title } = Typography;
@@ -534,7 +535,11 @@ export function DermaTimeline({
               lesions={lesions}
               selectedId={selectedLesionId}
               onSelect={setSelectedLesionId}
-              onDelete={deleteLesion}
+              onDelete={(lesionId) =>
+                void deleteLesion(lesionId).catch((cause: unknown) => {
+                  void message.warning(cause instanceof Error ? cause.message : "Không thể xoá tổn thương.");
+                })
+              }
             />
           </Card>
         </Col>
@@ -648,6 +653,15 @@ export function DermaTimeline({
           </Card>
         </Col>
       </Row>
+
+      <LesionMeasurementCard
+        key={`measure-${bundle.lesion.id}`}
+        lesionId={bundle.lesion.id}
+        observations={bundle.observations}
+        canWrite={canCreateClinicalData}
+        canConfirm={user.role === "doctor" && dermaTimelineFlags.clinicianReviewEnabled}
+        onVisitCreated={retry}
+      />
 
       <Lesion3dCard
         key={bundle.lesion.id}

@@ -14,7 +14,7 @@ import {
   preferredReconstruction,
   type CameraView,
   type Reconstruction,
-  type SegmentationPoint,
+  type SegmentationBox, type SegmentationPoint,
 } from "./logic";
 import { MaskEditor } from "./MaskEditor";
 import { NewVisitModal } from "./NewVisitModal";
@@ -108,8 +108,8 @@ function VisitMaskEditor({
   ...editor
 }: { observationId: string; sourceAssetId: string } & Omit<ComponentProps<typeof MaskEditor>, "segment">) {
   const segment = useCallback(
-    (points: SegmentationPoint[], signal: AbortSignal) =>
-      segmentLesionPhoto(observationId, sourceAssetId, points, signal),
+    (points: SegmentationPoint[], signal: AbortSignal, box?: SegmentationBox) =>
+      segmentLesionPhoto(observationId, sourceAssetId, points, signal, box),
     [observationId, sourceAssetId],
   );
   return <MaskEditor {...editor} segment={segment} />;

@@ -155,7 +155,7 @@ export function ReconstructionCompare({ items }: { items: Reconstruction[] }) {
               <Alert
                 type={comparison.data.measurements.lowConfidence ? "warning" : "info"}
                 showIcon
-                message={<ul className={styles.list}>{comparison.data.measurements.notes.map((note) => <li key={note}>{note}</li>)}</ul>}
+                message={<ul className={styles.list}>{comparison.data.measurements.notes.map((note) => <li key={note}>{note}</li>)}<li>Cỡ in thẻ chưa được kiểm ở màn hình này. Số dùng để theo dõi nằm ở mục “Đo tổn thương bằng thẻ đo”.</li></ul>}
               />
             </>
           )}

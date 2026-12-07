@@ -136,8 +136,11 @@ export function useDermaTimeline(
     [patientId, repository, deletedLesionIds],
   );
 
+  // Only the server's answer removes a lesion from the list: a clinical record
+  // that cannot be deleted must stay visible.
   const deleteLesionRecord = useCallback(
     async (lesionId: string) => {
+      await repository.deleteLesion?.(lesionId);
       setDeletedLesionIds((prev) => new Set([...prev, lesionId]));
       setLesions((prev) => {
         const remaining = prev.filter((item) => item.id !== lesionId);
@@ -148,13 +151,6 @@ export function useDermaTimeline(
         }
         return remaining;
       });
-      try {
-        if (repository.deleteLesion) {
-          await repository.deleteLesion(lesionId);
-        }
-      } catch (e) {
-        console.error("Failed to delete lesion on backend:", e);
-      }
     },
     [repository, selectedLesionId],
   );

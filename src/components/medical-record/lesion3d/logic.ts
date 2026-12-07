@@ -22,6 +22,8 @@ export interface Reconstruction {
   requestedBy: string;
   metadata: {
     geometrySource?: string;
+    geometryCategory?: "IMAGE_DERIVED_2_5D" | "CALIBRATED_2_5D";
+    meshCheck?: { valid: boolean };
     mmPerModelUnit?: number | null;
     textureWidth?: number;
     textureHeight?: number;
@@ -141,7 +143,24 @@ export function physicalScales(previous: Reconstruction, current: Reconstruction
 
 export const SEGMENTATION_LABEL: Record<string, string> = {
   "redness-seed+sam2": "Tự động (vùng đỏ + SAM 2)",
-  "sam2-prompted": "SAM 2 theo điểm bấm",
+  "sam2-prompted": "SAM 2 theo khung hoặc điểm bấm",
   "grabcut-fallback": "GrabCut (dự phòng)",
   manual: "Vẽ tay",
 };
+
+/** x0, y0, x1, y1 as fractions of the photo. */
+export type SegmentationBox = [number, number, number, number];
+
+/** The dragged rectangle, or nothing for a tap or a sliver the server would refuse. */
+export function boxFromDrag(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): SegmentationBox | undefined {
+  const box: SegmentationBox = [
+    Math.min(from.x, to.x),
+    Math.min(from.y, to.y),
+    Math.max(from.x, to.x),
+    Math.max(from.y, to.y),
+  ];
+  return box[2] - box[0] >= 0.02 && box[3] - box[1] >= 0.02 ? box : undefined;
+}

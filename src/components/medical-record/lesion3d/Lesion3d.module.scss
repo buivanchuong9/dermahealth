@@ -149,6 +149,13 @@
   pointer-events: none;
 }
 
+.promptBox {
+  position: absolute;
+  border: 2px dashed #2563eb;
+  box-shadow: 0 0 0 1px #fff;
+  pointer-events: none;
+}
+
 .pointIn {
   background: #16a34a;
 }

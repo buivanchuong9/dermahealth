@@ -1,0 +1,150 @@
+.full {
+  width: 100%;
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.note {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+
+  ol {
+    flex: 1 1 320px;
+    margin: 0;
+    padding-left: 20px;
+    line-height: 1.7;
+  }
+}
+
+.illustration {
+  flex: 0 1 320px;
+  max-width: 100%;
+}
+
+.stats {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+
+  > div {
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+
+  span {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  strong {
+    font-size: 18px;
+    color: #0f172a;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    min-width: 210px;
+  }
+}
+
+.toggle {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sliderLabel {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  width: 200px;
+
+  > div {
+    flex: 1;
+  }
+}
+
+.pair {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    margin-top: 4px;
+    text-align: center;
+    color: #64748b;
+  }
+}
+
+.pane {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #0f172a;
+  touch-action: none;
+  cursor: grab;
+}
+
+.moving {
+  position: relative;
+  transform-origin: center;
+}
+
+.layer {
+  position: relative;
+
+  img {
+    display: block;
+    width: 100%;
+    user-select: none;
+  }
+
+  .outline {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+}
+
+.loading {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.overlay {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+}
+
+.alignControls {
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
