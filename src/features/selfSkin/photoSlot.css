@@ -69,4 +69,12 @@
   box-shadow: 0 0 0 200px rgba(7, 14, 28, 0.55);
   pointer-events: none;
 }
+.crop-view__ring.is-ok { border-color: #22c55e; }
+.crop-view__ring.is-bad { border-color: #ef4444; }
+.crop-check { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 0; padding: 8px 10px; border: 1px solid; border-radius: 8px; font-size: 13px; line-height: 1.45; }
+.crop-check svg { flex: none; margin-top: 1px; }
+.crop-check.is-ok { color: #166534; background: #f0fdf4; border-color: #86efac; }
+.crop-check.is-bad { color: #991b1b; background: #fef2f2; border-color: #fca5a5; }
+.ant-btn.ant-btn-primary.crop-confirm--ok,
+.ant-btn.ant-btn-primary.crop-confirm--ok:hover { background: #15803d; border-color: #15803d; }
 .crop-view__hint { text-align: center; font-size: 12.5px; color: #5f6b7a; margin: 10px 0 0; }

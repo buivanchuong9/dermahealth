@@ -3,6 +3,38 @@
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
+/** The one size rule for lesion photos. It mirrors MIN_SHORT_SIDE and the pixel limit of
+ * the AI service (ai/app/lesion3d/image_io.py, AI_MAX_IMAGE_PIXELS). */
+export const MIN_PHOTO_SIDE = 480;
+export const MAX_PHOTO_PIXELS = 25_000_000;
+const REQUIRED = `${MIN_PHOTO_SIDE} × ${MIN_PHOTO_SIDE} px`;
+
+const tooSmall = (width: number, height: number) =>
+  `Ảnh này chỉ ${width} × ${height} px, nhỏ hơn mức tối thiểu ${REQUIRED}. ` +
+  'Căn chỉnh không khắc phục được: hãy chụp lại hoặc chọn ảnh lớn hơn (tránh ảnh chụp màn hình, ảnh đã thu nhỏ).';
+
+/** Why a photo cannot be sent as it is, or null. */
+export function originalPhotoProblem(width: number, height: number): string | null {
+  if (Math.min(width, height) < MIN_PHOTO_SIDE) return tooSmall(width, height);
+  if (width * height > MAX_PHOTO_PIXELS) {
+    return `Ảnh gốc ${width} × ${height} px quá lớn (tối đa ${MAX_PHOTO_PIXELS / 1_000_000} triệu điểm ảnh).`;
+  }
+  return null;
+}
+
+/** Verdict on the square the user framed, in pixels of the original photo. */
+export function cropCheck(width: number, height: number, side: number): { ok: boolean; message: string } {
+  if (Math.min(width, height) < MIN_PHOTO_SIDE) return { ok: false, message: tooSmall(width, height) };
+  const selected = Math.round(side);
+  if (selected < MIN_PHOTO_SIDE) {
+    return {
+      ok: false,
+      message: `Vùng đã chọn chỉ ${selected} × ${selected} px, cần ít nhất ${REQUIRED}. Kéo thanh trượt sang trái để giảm phóng to.`,
+    };
+  }
+  return { ok: true, message: `Đạt: vùng đã chọn ${selected} × ${selected} px (tối thiểu ${REQUIRED}).` };
+}
+
 /** Client-side check for quick feedback only; the server decides what it accepts. */
 export function imageProblem(file: { type: string; size: number }): string | null {
   if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
