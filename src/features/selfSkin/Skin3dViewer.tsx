@@ -143,8 +143,8 @@ export default function Skin3dViewer({ photos }: { photos: Skin3dPhoto[] }) {
       )}
       {entry?.phase === 'view' && (
         <>
-          <SurfaceViewer key={photo.key} model={entry.model} mask={entry.mask} />
-          <Text type="secondary">Kéo để xoay, cuộn để phóng, chuột phải để dịch.</Text>
+          <SurfaceViewer key={photo.key} model={entry.model} mask={entry.mask} autoSpin tall />
+          <Text type="secondary">Kéo để xoay mọi hướng, cuộn để phóng, chuột phải để dịch.</Text>
           <Text>
             {entry.measurements.physical
               ? `Ước tính: dài ${entry.measurements.physical.lengthMm} mm, rộng ${entry.measurements.physical.widthMm} mm, diện tích ${entry.measurements.physical.areaCm2} cm².`

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Button, Slider, Space, Spin, Switch, Typography } from "antd";
-import { Focus, RotateCcw } from "lucide-react";
+import { Alert, Button, Segmented, Slider, Space, Spin, Switch, Typography } from "antd";
+import { Focus, Maximize, Minimize, RotateCcw } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -11,12 +11,23 @@ import styles from "./Lesion3d.module.scss";
 const { Text } = Typography;
 const FIELD_OF_VIEW = 35;
 
+/** Camera directions around the surface, which faces +Z. */
+const VIEWS = {
+  top: { label: "Mặt trên", direction: [0, 0, 1] },
+  tilt: { label: "Nghiêng", direction: [0.55, -0.55, 0.63] },
+  side: { label: "Cạnh bên", direction: [1, 0, 0.04] },
+  under: { label: "Từ đáy lên", direction: [0, 0, -1] },
+} as const;
+type ViewName = keyof typeof VIEWS;
+
 interface Scene {
   renderer: THREE.WebGLRenderer;
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
   root: THREE.Group;
   surface: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  /** Flat neutral sides and back: they stand for what the photo never saw. */
+  backing: THREE.Object3D | undefined;
   overlay: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null;
   render: () => void;
 }
@@ -61,29 +72,53 @@ async function maskTexture(mask: Blob): Promise<THREE.CanvasTexture> {
   return texture;
 }
 
-function fitCamera(scene: Scene) {
+/** Places the camera exactly, discarding any inertia still in the controls. */
+function settle(scene: Scene, place: () => void) {
+  scene.controls.enableDamping = false;
+  scene.controls.update();
+  place();
+  scene.camera.updateProjectionMatrix();
+  scene.controls.update();
+  scene.controls.enableDamping = true;
+  scene.render();
+}
+
+/** Hides the backing and draws both faces, so the surface can be looked through from below. */
+function setSeeThrough(scene: Scene, on: boolean) {
+  if (scene.backing) scene.backing.visible = !on;
+  for (const mesh of [scene.surface, scene.overlay]) {
+    if (!mesh) continue;
+    mesh.material.side = on ? THREE.DoubleSide : THREE.FrontSide;
+    mesh.material.needsUpdate = true;
+  }
+  scene.render();
+}
+
+function fitCamera(scene: Scene, view: ViewName = "tilt") {
   const box = new THREE.Box3().setFromObject(scene.root);
   const size = box.getSize(new THREE.Vector3());
   const centre = box.getCenter(new THREE.Vector3());
   const half = Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
   const distance = Math.max(size.y / 2 / half, size.x / 2 / half / scene.camera.aspect) * 1.15;
-  scene.camera.up.set(0, 1, 0);
-  scene.camera.zoom = 1;
-  scene.camera.position.set(centre.x, centre.y - distance * 0.35, centre.z + distance * 0.94);
-  scene.controls.target.copy(centre);
-  scene.camera.updateProjectionMatrix();
-  scene.controls.update();
-  scene.render();
+  const direction =
+    view === "tilt"
+      ? new THREE.Vector3(0, -0.35, 0.94)
+      : new THREE.Vector3().fromArray(VIEWS[view].direction);
+  settle(scene, () => {
+    scene.camera.up.set(0, 1, 0);
+    scene.camera.zoom = 1;
+    scene.camera.position.copy(centre).addScaledVector(direction.normalize(), distance);
+    scene.controls.target.copy(centre);
+  });
 }
 
 function applyPose(scene: Scene, pose: CameraPose) {
-  scene.camera.up.fromArray(pose.up);
-  scene.camera.position.fromArray(pose.position);
-  scene.camera.zoom = pose.zoom;
-  scene.controls.target.fromArray(pose.target);
-  scene.camera.updateProjectionMatrix();
-  scene.controls.update();
-  scene.render();
+  settle(scene, () => {
+    scene.camera.up.fromArray(pose.up);
+    scene.camera.position.fromArray(pose.position);
+    scene.camera.zoom = pose.zoom;
+    scene.controls.target.fromArray(pose.target);
+  });
 }
 
 function readPose(scene: Scene): CameraPose {
@@ -104,6 +139,8 @@ export function SurfaceViewer({
   link,
   name = "single",
   modelScale = 1,
+  autoSpin = false,
+  tall = false,
 }: {
   model: Blob;
   mask?: Blob;
@@ -113,8 +150,23 @@ export function SurfaceViewer({
   link?: ViewerLink;
   name?: string;
   modelScale?: number;
+  /** Start turning slowly; any touch of the model stops it. */
+  autoSpin?: boolean;
+  /** Use most of the window height. */
+  tall?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const [spin, setSpin] = useState(
+    () => autoSpin && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  // A view saved from underneath would otherwise reopen onto the grey backing.
+  const [seeThrough, setThrough] = useState(
+    () => Boolean(initialView && initialView.position[2] < initialView.target[2]),
+  );
+  const [view, setView] = useState<ViewName>();
+  const [fullscreen, setFullscreen] = useState(false);
+  const motion = useRef({ spin, seeThrough });
   const sceneRef = useRef<Scene | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [display, setDisplay] = useState<Display>({
@@ -155,12 +207,18 @@ export function SurfaceViewer({
     const sun = new THREE.DirectionalLight(0xffffff, 1.1);
     sun.position.set(-0.6, 0.8, 1);
     world.add(sun);
+    const underLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    underLight.position.set(0.6, -0.4, -1);
+    world.add(underLight);
     const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.001, 100);
     camera.position.set(0, 0, 2);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.minDistance = 0.03;
     controls.maxDistance = 8;
     controls.zoomToCursor = true;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.12;
+    controls.autoRotateSpeed = 2;
     const render = () => renderer.render(world, camera);
 
     const resize = new ResizeObserver(() => {
@@ -176,7 +234,9 @@ export function SurfaceViewer({
     let leave: (() => void) | undefined;
     let applyingRemote = false;
     let userActive = false;
-    let wheelTimer: number | undefined;
+    let animation = 0;
+    let dragging = false;
+    let previous = performance.now();
     const publish = () => {
       render();
       const scene = sceneRef.current;
@@ -186,16 +246,35 @@ export function SurfaceViewer({
     };
     controls.addEventListener("change", publish);
     controls.addEventListener("start", () => {
+      dragging = true;
       userActive = true;
+      motion.current.spin = false;
+      setSpin(false);
+      setView(undefined);
     });
     controls.addEventListener("end", () => {
-      // A wheel step fires its change after "start" and ends at once.
-      window.clearTimeout(wheelTimer);
-      wheelTimer = window.setTimeout(() => {
+      dragging = false;
+      // Saved at release, in case the viewer closes while it is still gliding.
+      report();
+    });
+
+    // Drives inertia and spinning. Nothing is redrawn while the camera is at rest.
+    const tick = (now: number) => {
+      animation = requestAnimationFrame(tick);
+      controls.autoRotate = motion.current.spin;
+      const moved = controls.update(Math.min((now - previous) / 1000, 0.1));
+      previous = now;
+      // The user's movement is over once the inertia has died away.
+      const scene = sceneRef.current;
+      if (userActive && !dragging && !moved && scene) {
+        // Apply the last invisible bit of glide, so saved and linked poses match exactly.
+        settle(scene, () => {});
+        latest.current.link?.publish(latest.current.name, readPose(scene));
         userActive = false;
         report();
-      }, 150);
-    });
+      }
+    };
+    animation = requestAnimationFrame(tick);
 
     const loader = new GLTFLoader();
     // The default ImageBitmapLoader fetches blob: URLs, which the app's CSP
@@ -233,12 +312,14 @@ export function SurfaceViewer({
           surface.parent!.add(overlay);
         }
         world.add(root);
-        const scene: Scene = { renderer, camera, controls, root, surface, overlay, render };
+        const backing = root.getObjectByName("unobserved_backing");
+        const scene: Scene = { renderer, camera, controls, root, surface, backing, overlay, render };
         sceneRef.current = scene;
         const { display: shown, initialView: saved } = latest.current;
         surface.morphTargetInfluences![0] = shown.reliefWeight;
         surface.material.wireframe = shown.wireframe;
         if (overlay) overlay.visible = shown.showMask;
+        setSeeThrough(scene, motion.current.seeThrough);
         if (saved) applyPose(scene, saved);
         else fitCamera(scene);
         leave = latest.current.link?.join(latest.current.name, (pose) => {
@@ -255,7 +336,7 @@ export function SurfaceViewer({
 
     return () => {
       disposed = true;
-      window.clearTimeout(wheelTimer);
+      cancelAnimationFrame(animation);
       leave?.();
       resize.disconnect();
       controls.dispose();
@@ -286,18 +367,60 @@ export function SurfaceViewer({
     report();
   };
 
+  const turn = (on: boolean) => {
+    motion.current.spin = on;
+    setSpin(on);
+    if (on) setView(undefined);
+  };
+
+  const lookThrough = (on: boolean) => {
+    motion.current.seeThrough = on;
+    setThrough(on);
+    if (sceneRef.current) setSeeThrough(sceneRef.current, on);
+  };
+
+  const moveTo = (name: ViewName) => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    turn(false);
+    setView(name);
+    lookThrough(name === "under");
+    fitCamera(scene, name);
+    report();
+    latest.current.link?.publish(latest.current.name, readPose(scene));
+  };
+
   const fit = (resetDisplay: boolean) => {
     const scene = sceneRef.current;
     if (!scene) return;
+    turn(false);
+    setView(undefined);
+    if (resetDisplay) lookThrough(false);
     fitCamera(scene);
     if (resetDisplay) change({ reliefWeight: 1, showMask: false, wireframe: false });
     else report();
     latest.current.link?.publish(latest.current.name, readPose(scene));
   };
 
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement === frame.current);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void frame.current?.requestFullscreen();
+  };
+
   return (
-    <div className={styles.viewer}>
+    <div ref={frame} className={`${styles.viewer}${tall ? ` ${styles.tall}` : ""}`}>
       <div ref={host} className={styles.canvas} data-testid="lesion-viewer" data-state={state}>
+        {seeThrough && (
+          <p className={styles.notice}>
+            Nhìn xuyên từ mặt đáy: đây là mặt sau của bề mặt đã chụp (ảnh lật gương), không phải cấu trúc dưới da.
+          </p>
+        )}
         {state === "loading" && <Spin className={styles.overlayState} />}
         {state === "error" && (
           <Alert
@@ -308,6 +431,21 @@ export function SurfaceViewer({
         )}
       </div>
       <div className={styles.toolbar}>
+        <Segmented<ViewName | "">
+          size="small"
+          aria-label="Góc nhìn"
+          value={view ?? ""}
+          onChange={(name) => name && moveTo(name)}
+          options={Object.entries(VIEWS).map(([value, item]) => ({ value: value as ViewName, label: item.label }))}
+        />
+        <label className={styles.toggle}>
+          <Switch size="small" checked={spin} onChange={turn} />
+          Tự xoay 360°
+        </label>
+        <label className={styles.toggle}>
+          <Switch size="small" checked={seeThrough} onChange={lookThrough} />
+          Nhìn xuyên đáy
+        </label>
         <Space size={6}>
           <Button size="small" icon={<Focus size={14} />} onClick={() => fit(false)}>
             Vừa khung
@@ -315,6 +453,11 @@ export function SurfaceViewer({
           <Button size="small" icon={<RotateCcw size={14} />} onClick={() => fit(true)}>
             Đặt lại
           </Button>
+          {document.fullscreenEnabled && (
+            <Button size="small" icon={fullscreen ? <Minimize size={14} /> : <Maximize size={14} />} onClick={toggleFullscreen}>
+              {fullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"}
+            </Button>
+          )}
         </Space>
         <label className={styles.toggle}>
           <Switch size="small" checked={display.showMask} disabled={!mask} onChange={(showMask) => change({ showMask })} />
@@ -332,7 +475,11 @@ export function SurfaceViewer({
             step={0.1}
             value={display.reliefWeight}
             onChange={(reliefWeight) => change({ reliefWeight })}
-            tooltip={{ formatter: (value) => `${Math.round((value ?? 0) * 100)}%` }}
+            tooltip={{
+              formatter: (value) => `${Math.round((value ?? 0) * 100)}%`,
+              // Inside the viewer, so it stays visible in full screen.
+              getPopupContainer: (node) => node.parentElement ?? document.body,
+            }}
           />
         </div>
       </div>
