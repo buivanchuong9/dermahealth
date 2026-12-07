@@ -48,6 +48,13 @@ export interface VisitTest {
   sampleCode?: string | null;
   result?: string | null;
   rejectedReason?: string | null;
+  /** Do phòng xét nghiệm nhập (docs/xet-nghiem-api.md); máy chủ cũ không gửi. */
+  unit?: string | null;
+  referenceRange?: string | null;
+  flag?: "normal" | "low" | "high" | "critical" | "positive" | "negative" | null;
+  resultNote?: string | null;
+  resultedAt?: string | null;
+  resultedBy?: string | null;
 }
 
 export interface VisitAttachment {

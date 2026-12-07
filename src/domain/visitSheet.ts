@@ -5,7 +5,7 @@ export interface SheetSource {
   status: string;
   lateMinutes: number | null;
   preliminaryNote: string | null;
-  tests: Array<{ name: string; sampleCode?: string | null; result?: string | null; rejectedReason?: string | null }>;
+  tests: Array<{ name: string; sampleCode?: string | null; result?: string | null; unit?: string | null; rejectedReason?: string | null }>;
   diagnosis: string | null;
   advice: string | null;
   medications: Array<{ name: string; dose: string; frequency: string; durationDays: number; instructions?: string }>;
@@ -129,7 +129,7 @@ export function buildVisitSheet(visit: SheetSource): SheetStep[] {
       "Kết quả xét nghiệm",
       optional(
         hasTests && visit.tests.every((test) => test.result),
-        visit.tests.flatMap((test) => (test.result ? [`${test.name}: ${test.result}`] : [])),
+        visit.tests.flatMap((test) => (test.result ? [`${test.name}: ${test.result}${test.unit ? ` ${test.unit}` : ""}`] : [])),
         "Không có xét nghiệm",
       ),
       "results_ready",
