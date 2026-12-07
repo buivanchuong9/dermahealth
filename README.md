@@ -106,13 +106,16 @@
 
 ```bash
 npm install
-npm run dev
+npm run dev:user
+npm run dev:admin
 ```
 
 ## Scripts
 
 ```bash
 npm run dev
+npm run dev:user
+npm run dev:admin
 npm run build
 npm run lint
 npm run preview
