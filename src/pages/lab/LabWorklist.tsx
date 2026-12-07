@@ -1,199 +1,115 @@
-import { useCallback, useMemo, useState } from "react";
-import { Alert, App, Badge, Button, Card, Col, Input, Row, Space, Statistic, Table, Tabs, Tag, Typography } from "antd";
-import { Link } from "react-router-dom";
-import {
-  collectLabSample,
-  findLabTestBySample,
-  getLabSummary,
-  listLabTests,
-  type LabTest,
-  type LabTestStatus,
-} from "../../api/lab";
+import { useCallback, useState } from "react";
+import { Alert, App, Button, Card, Col, Input, Row, Space, Statistic, Table, Tabs, Tag, Typography } from "antd";
+import { listLabOrders, scanLabOrder, type LabOrder, type LabOrderStatus } from "../../api/labWork";
+import QrScanner from "../../components/scan/QrScanner";
 import { errorText, formatDateTime, today, usePolled } from "../visits/shared";
-import LabResultModal, { RejectModal } from "./LabResultModal";
-import { FLAG_META, STATUS_META } from "./labMeta";
+import LabOrderModal from "./LabOrderModal";
+import { STATUS_META } from "./labMeta";
 
-type Tab = LabTestStatus;
+const TABS: LabOrderStatus[] = ["pending", "received", "processing", "completed"];
 
-const TABS: Array<{ key: Tab; label: string }> = [
-  { key: "awaiting_sample", label: "Chờ lấy mẫu" },
-  { key: "awaiting_result", label: "Chờ kết quả" },
-  { key: "resulted", label: "Đã trả kết quả" },
-  { key: "rejected", label: "Mẫu hỏng" },
-];
-
-/** Màn của phòng xét nghiệm: lấy mẫu, nhập kết quả, trả kết quả cho bác sĩ. */
+/** Màn của phòng xét nghiệm: phiếu từ bác sĩ tự về đây; quét QR để mở phiếu, rồi tiếp nhận, xử lý, trả kết quả. */
 export default function LabWorklist() {
   const { message } = App.useApp();
-  const [tab, setTab] = useState<Tab>("awaiting_sample");
+  const [tab, setTab] = useState<LabOrderStatus>("pending");
   const [date, setDate] = useState(today);
   const [search, setSearch] = useState("");
-  const [entering, setEntering] = useState<LabTest>();
-  const [rejecting, setRejecting] = useState<LabTest>();
-  const [busyId, setBusyId] = useState<string>();
+  const [openedId, setOpenedId] = useState<string>();
+  const [scanned, setScanned] = useState<LabOrder>();
+  const [scanning, setScanning] = useState(false);
 
-  const loadList = useCallback(() => listLabTests({ status: tab, date, search: search.trim() }), [tab, date, search]);
-  const list = usePolled(loadList);
-  const loadSummary = useCallback(() => getLabSummary(date), [date]);
-  const summary = usePolled(loadSummary);
+  const load = useCallback(() => listLabOrders(date), [date]);
+  const { data, error, loading, reload } = usePolled(load);
+  const orders = data ?? [];
+  // Phiếu đang mở lấy từ danh sách mới nhất để nút thao tác luôn đúng; phiếu quét về nhưng chưa có trong danh sách thì dùng bản quét.
+  const opened = orders.find((order) => order.id === openedId) ?? (scanned?.id === openedId ? scanned : undefined);
 
-  const refresh = () => {
-    void list.reload();
-    void summary.reload();
-  };
+  const needle = search.trim().toLowerCase();
+  const matches = (order: LabOrder) =>
+    !needle ||
+    [order.patientName, order.patientCode, order.doctorName, ...order.tests.map((test) => test.name)].some((value) =>
+      value.toLowerCase().includes(needle),
+    );
+  const count = (status: LabOrderStatus) => orders.filter((order) => order.status === status).length;
+  const visible = orders.filter((order) => order.status === tab && matches(order));
 
-  const collect = async (test: LabTest) => {
-    setBusyId(test.id);
+  const scan = async (code: string) => {
+    setScanning(true);
     try {
-      const updated = await collectLabSample(test.id, test.version);
-      void message.success(`Đã lấy mẫu${updated.sampleCode ? `, mã ${updated.sampleCode}` : ""}.`);
-      refresh();
-    } catch (error) {
-      void message.error(errorText(error));
-      refresh();
+      const order = await scanLabOrder(code);
+      setScanned(order);
+      setOpenedId(order.id);
+      setTab(order.status);
+    } catch (failure) {
+      void message.error(errorText(failure));
     } finally {
-      setBusyId(undefined);
+      setScanning(false);
     }
-  };
-
-  /** Quét hoặc gõ mã mẫu: chuyển sang tab của mẫu đó và mở nhập kết quả nếu được phép. */
-  const lookup = async (code: string) => {
-    const value = code.trim();
-    if (!value) return;
-    try {
-      const test = await findLabTestBySample(value);
-      setTab(test.status);
-      if (test.allowedActions.includes("record_result")) setEntering(test);
-      else void message.info(`${test.name} · ${test.patientName}: ${STATUS_META[test.status].label}.`);
-    } catch (error) {
-      void message.error(errorText(error));
-    }
-  };
-
-  const columns = useMemo(
-    () => [
-      {
-        title: "Mã mẫu",
-        width: 120,
-        render: (_: unknown, row: LabTest) => (row.sampleCode ? <Typography.Text strong>{row.sampleCode}</Typography.Text> : "—"),
-      },
-      {
-        title: "Xét nghiệm",
-        render: (_: unknown, row: LabTest) => (
-          <Space direction="vertical" size={0}>
-            <span>
-              {row.urgent && <Tag color="red">Khẩn</Tag>}
-              {row.name}
-            </span>
-            {row.orderNote && <Typography.Text type="secondary">{row.orderNote}</Typography.Text>}
-          </Space>
-        ),
-      },
-      {
-        title: "Bệnh nhân",
-        render: (_: unknown, row: LabTest) => (
-          <Link to={`/app/visits/${row.appointmentId}`}>
-            {row.patientName} <Typography.Text type="secondary">({row.patientCode})</Typography.Text>
-          </Link>
-        ),
-      },
-      { title: "Bác sĩ chỉ định", dataIndex: "doctorName" },
-      { title: "Chỉ định lúc", render: (_: unknown, row: LabTest) => formatDateTime(row.orderedAt) },
-      {
-        title: tab === "resulted" ? "Kết quả" : "Trạng thái",
-        render: (_: unknown, row: LabTest) => {
-          if (row.result) {
-            const flag = row.result.flag ? FLAG_META[row.result.flag] : undefined;
-            return (
-              <Space direction="vertical" size={0}>
-                <span>
-                  {row.result.value} {row.result.unit}
-                  {flag && <Tag color={flag.color} style={{ marginLeft: 6 }}>{flag.label}</Tag>}
-                </span>
-                {row.resultedAt && <Typography.Text type="secondary">{formatDateTime(row.resultedAt)} · {row.resultedBy}</Typography.Text>}
-              </Space>
-            );
-          }
-          if (row.rejectedReason) return <Typography.Text type="danger">{row.rejectedReason}</Typography.Text>;
-          return <Tag color={STATUS_META[row.status].color}>{STATUS_META[row.status].label}</Tag>;
-        },
-      },
-      {
-        title: "",
-        width: 260,
-        render: (_: unknown, row: LabTest) => (
-          <Space wrap>
-            {row.allowedActions.includes("collect") && (
-              <Button type="primary" loading={busyId === row.id} onClick={() => void collect(row)}>Lấy mẫu</Button>
-            )}
-            {row.allowedActions.includes("record_result") && (
-              <Button type="primary" onClick={() => setEntering(row)}>Nhập kết quả</Button>
-            )}
-            {row.allowedActions.includes("amend_result") && <Button onClick={() => setEntering(row)}>Sửa kết quả</Button>}
-            {row.allowedActions.includes("reject") && <Button danger onClick={() => setRejecting(row)}>Mẫu hỏng</Button>}
-          </Space>
-        ),
-      },
-    ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- collect only reads stable setters
-    [tab, busyId],
-  );
-
-  const counts: Record<Tab, number | undefined> = {
-    awaiting_sample: summary.data?.awaitingSample,
-    awaiting_result: summary.data?.awaitingResult,
-    resulted: summary.data?.resultedToday,
-    rejected: summary.data?.rejectedToday,
   };
 
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
       <Typography.Title level={3} style={{ margin: 0 }}>Phòng xét nghiệm</Typography.Title>
 
+      <Card size="small" title="Quét QR phiếu khám để mở phiếu xét nghiệm">
+        <QrScanner busy={scanning} onCode={(code) => void scan(code)} />
+      </Card>
+
       <Row gutter={[12, 12]}>
-        {TABS.map((item) => (
-          <Col key={item.key} xs={12} md={6}>
-            <Card size="small" hoverable onClick={() => setTab(item.key)} style={item.key === tab ? { borderColor: "#1e5e9e" } : undefined}>
-              <Statistic title={item.label} value={counts[item.key] ?? "—"} />
+        {TABS.map((status) => (
+          <Col key={status} xs={12} md={6}>
+            <Card size="small" hoverable onClick={() => setTab(status)} style={status === tab ? { borderColor: "#1e5e9e" } : undefined}>
+              <Statistic title={STATUS_META[status].label} value={data ? count(status) : "—"} />
             </Card>
           </Col>
         ))}
       </Row>
 
       <Space wrap>
-        <Input type="date" aria-label="Ngày chỉ định" value={date} onChange={(event) => setDate(event.target.value || today())} />
-        <Input.Search
-          allowClear
-          style={{ width: 320 }}
-          placeholder="Quét hoặc nhập mã mẫu, tên bệnh nhân"
-          enterButton="Tìm"
-          onSearch={(value) => (/^XN-/i.test(value.trim()) ? void lookup(value) : setSearch(value))}
-        />
-        {summary.data && summary.data.urgent > 0 && <Badge count={`${summary.data.urgent} chỉ định khẩn`} color="red" />}
+        <Input type="date" aria-label="Ngày trả kết quả" value={date} onChange={(event) => setDate(event.target.value || today())} />
+        <Input.Search allowClear style={{ width: 320 }} placeholder="Tên, mã bệnh nhân, xét nghiệm" enterButton="Tìm" onSearch={setSearch} />
       </Space>
 
-      {list.error && <Alert type="warning" showIcon message={list.error} />}
+      {error && <Alert type="error" showIcon message="Không tải được phiếu xét nghiệm" description={error} />}
 
       <Tabs
         activeKey={tab}
-        onChange={(key) => setTab(key as Tab)}
-        items={TABS.map((item) => ({
-          key: item.key,
-          label: counts[item.key] === undefined ? item.label : `${item.label} (${counts[item.key]})`,
-        }))}
+        onChange={(key) => setTab(key as LabOrderStatus)}
+        items={TABS.map((status) => ({ key: status, label: data ? `${STATUS_META[status].label} (${count(status)})` : STATUS_META[status].label }))}
       />
-      <Table<LabTest>
+      <Table<LabOrder>
         rowKey="id"
-        loading={list.loading}
-        dataSource={list.data ?? []}
-        columns={columns}
-        scroll={{ x: 980 }}
-        locale={{ emptyText: "Không có xét nghiệm." }}
+        loading={loading}
+        dataSource={visible}
+        scroll={{ x: 860 }}
+        locale={{ emptyText: "Chưa có phiếu nào." }}
         pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        onRow={(row) => ({ onClick: () => setOpenedId(row.id), style: { cursor: "pointer" } })}
+        columns={[
+          {
+            title: "Bệnh nhân",
+            render: (_, row) => (
+              <span>
+                {row.patientName} <Typography.Text type="secondary">({row.patientCode})</Typography.Text>
+              </span>
+            ),
+          },
+          { title: "Xét nghiệm", render: (_, row) => row.tests.map((test) => <Tag key={test.id}>{test.name}</Tag>) },
+          { title: "Bác sĩ chỉ định", dataIndex: "doctorName" },
+          { title: "Chỉ định lúc", render: (_, row) => formatDateTime(row.orderedAt) },
+          { title: "Trạng thái", render: (_, row) => <Tag color={STATUS_META[row.status].color}>{STATUS_META[row.status].label}</Tag> },
+          { title: "", width: 120, render: () => <Button>Mở phiếu</Button> },
+        ]}
       />
 
-      <LabResultModal test={entering} onClose={() => setEntering(undefined)} onDone={refresh} />
-      <RejectModal test={rejecting} onClose={() => setRejecting(undefined)} onDone={refresh} />
+      <LabOrderModal
+        order={opened}
+        onClose={() => setOpenedId(undefined)}
+        onChanged={(order) => {
+          setScanned(order);
+          void reload();
+        }}
+      />
     </Space>
   );
 }
