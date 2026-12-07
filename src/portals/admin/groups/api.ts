@@ -26,6 +26,8 @@ export interface GroupMessage {
   id: string;
   seq: number;
   mine: boolean;
+  /** Thông báo của hệ thống, ví dụ đổi tên nhóm: hiện giữa khung, không có thao tác. */
+  system?: boolean;
   senderId?: string;
   senderName: string;
   body: string;

@@ -132,7 +132,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
           if (!active) return;
           const items = page.items;
           cursor = items.at(-1)?.seq ?? cursor;
-          if (heard && !hasPref('muted', groupId) && items.some((item) => !item.mine)) playNewMessageSound();
+          if (heard && !hasPref('muted', groupId) && items.some((item) => !item.mine && !item.system)) playNewMessageSound();
           setMessages((current) => mergeBySeq(current, items));
           forget(page.deletedIds);
           setLoaded(true);
@@ -328,7 +328,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   };
   /** Messages of one person sent close together read as one block. */
   const sameBlock = (a?: GroupMessage, b?: GroupMessage) =>
-    !!a && !!b && a.mine === b.mine && a.senderName === b.senderName &&
+    !!a && !!b && !a.system && !b.system && a.mine === b.mine && a.senderName === b.senderName &&
     Math.abs(Date.parse(b.createdAt) - Date.parse(a.createdAt)) < 5 * 60_000;
   const isPinned = (id: string) => pinned?.some((item) => item.id === id);
   const pin = (id: string, value: boolean) =>
@@ -406,7 +406,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
         >
           <GroupLibrary
             groupId={groupId}
-            messages={messages}
+            messages={messages.filter((item) => !item.system)}
             hasOlder={firstSeq !== undefined && firstSeq > 1}
             onLoadOlder={() => loadOlder()}
             onJump={(seq) => {
@@ -446,6 +446,14 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
           </Button>
         )}
         {messages.map((message, index) => {
+          if (message.system) {
+            return (
+              <p key={message.seq} data-seq={message.seq} className="groups__notice">
+                <b>{message.mine ? 'Bạn' : message.senderName}</b> {message.body}{' '}
+                <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>
+              </p>
+            );
+          }
           const first = !sameBlock(messages[index - 1], message);
           const last = !sameBlock(message, messages[index + 1]);
           return (

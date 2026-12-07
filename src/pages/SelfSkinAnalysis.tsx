@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, Checkbox, Col, Image, Input, List, Progress, Row, Select, Space, Spin, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Col, Image, Input, List, Modal, Progress, Row, Select, Skeleton, Space, Spin, Tag, Typography } from 'antd';
+import { Box } from 'lucide-react';
 import {
   analyzeOwnSkin,
   getOwnAnalysis,
@@ -14,6 +15,10 @@ import { PhotoSlot } from '../features/selfSkin/PhotoSlot';
 import { createSubmissionKeys, errorView, imageProblem, type ErrorView } from '../features/selfSkin/logic';
 import { useCan } from '../security/useCan';
 import { useAppState } from '../state/useAppState';
+import type { Skin3dPhoto } from '../features/selfSkin/Skin3dViewer';
+
+// three.js is only downloaded when someone asks for the 3D view.
+const Skin3dViewer = lazy(() => import('../features/selfSkin/Skin3dViewer'));
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -52,6 +57,12 @@ const SLOTS: Array<{ slot: Slot; title: string; hint: string; required?: boolean
   { slot: 'alternate', title: 'Góc chụp khác', hint: 'Chụp nghiêng để thấy độ nổi, vảy hoặc mủ.' },
 ];
 
+const photosOf = (files: Partial<Record<Slot, File>>): Skin3dPhoto[] =>
+  SLOTS.flatMap(({ slot, title }) => {
+    const file = files[slot];
+    return file ? [{ key: slot, title, file }] : [];
+  });
+
 /** Informational AI analysis for the signed-in account. Nothing is written to the clinical
  * record, and images and results stay in component memory only. */
 export default function SelfSkinAnalysis() {
@@ -72,6 +83,9 @@ export default function SelfSkinAnalysis() {
   const [result, setResult] = useState<SelfSkinResult | null>(null);
   const [history, setHistory] = useState<SelfSkinSummary[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  // Only the photos still in memory can be shown in 3D: the server keeps small previews.
+  const [analysed, setAnalysed] = useState<{ caseId: string; photos: Skin3dPhoto[] }>();
+  const [viewing3d, setViewing3d] = useState<Skin3dPhoto[]>();
 
   const keyFor = useRef(createSubmissionKeys()).current;
   const fileIds = useRef(new WeakMap<File, number>()).current;
@@ -166,6 +180,7 @@ export default function SelfSkinAnalysis() {
         keyFor(signature, isRetry),
       );
       setResult(next);
+      setAnalysed({ caseId: next.caseId, photos: photosOf(files) });
       void loadHistory();
     } catch (error) {
       handleError(error);
@@ -215,7 +230,12 @@ export default function SelfSkinAnalysis() {
           />
           <Input.TextArea aria-label="Mô tả thêm" placeholder="Mô tả thêm (tùy chọn)" maxLength={500} showCount value={note} onChange={(event) => setNote(event.target.value)} disabled={busy} />
           {problem && <Alert type="error" showIcon message={problem} />}
-          <Button type="primary" onClick={() => submit(false)} loading={busy} disabled={busy}>Phân tích</Button>
+          <Space wrap>
+            <Button type="primary" onClick={() => submit(false)} loading={busy} disabled={busy}>Phân tích</Button>
+            <Button icon={<Box size={16} />} disabled={busy || !photosOf(files).length} onClick={() => setViewing3d(photosOf(files))}>
+              Xem bệnh 3D
+            </Button>
+          </Space>
           {busy && (
             <div role="status">
               <Spin size="small" /> <Text>Đang phân tích… {seconds} giây. Có thể mất tới nửa phút hoặc lâu hơn, vui lòng không đóng trang.</Text>
@@ -259,10 +279,25 @@ export default function SelfSkinAnalysis() {
                 picture ? <Image key={`${image.role}-${index}`} width={160} src={picture.dataUrl} alt={index ? 'Vùng ảnh ảnh hưởng đến kết quả' : 'Ảnh đã gửi'} /> : null,
               ))}
             </Space>
-            {canBook && <Button onClick={() => navigate('/app/appointments')}>Đặt lịch khám</Button>}
+            <Space wrap>
+              {analysed?.caseId === result.caseId ? (
+                <Button type="primary" icon={<Box size={16} />} onClick={() => setViewing3d(analysed.photos)}>Xem bệnh 3D</Button>
+              ) : (
+                <Text type="secondary">Ảnh gốc của lần trước không được lưu. Muốn xem 3D, hãy chọn lại ảnh ở trên.</Text>
+              )}
+              {canBook && <Button onClick={() => navigate('/app/appointments')}>Đặt lịch khám</Button>}
+            </Space>
           </Space>
         </Card>
       )}
+
+      <Modal title="Xem bệnh 3D" open={Boolean(viewing3d)} onCancel={() => setViewing3d(undefined)} footer={null} width={900} destroyOnHidden>
+        {viewing3d && (
+          <Suspense fallback={<Skeleton active />}>
+            <Skin3dViewer photos={viewing3d} />
+          </Suspense>
+        )}
+      </Modal>
 
       <Card title="Lần phân tích trước">
         <List
