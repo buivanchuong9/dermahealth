@@ -109,7 +109,7 @@ export default function VisitDetail() {
             dataSource={visit.attachments}
             renderItem={(item) => (
               <List.Item actions={[<Button key="get" type="link" onClick={() => void download(item)}>Tải về</Button>]}>
-                {item.kind === "photo" ? "Ảnh bệnh" : "Bản đã ký"} · {item.fileName} · {formatDateTime(item.uploadedAt)}
+                {item.kind === "photo" ? "Ảnh bệnh" : item.kind === "lab_result" ? "Phiếu xét nghiệm" : "Bản đã ký"} · {item.fileName} · {formatDateTime(item.uploadedAt)}
               </List.Item>
             )}
           />

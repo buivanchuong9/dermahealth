@@ -145,7 +145,8 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     'appointment.book',
     'encounter.create',
   ],
-  lab_technician: [...EVERYONE, 'screen.lab', 'screen.visits', 'screen.workflow', 'screen.work-queue'],
+  // Phòng xét nghiệm chỉ làm việc ở màn xét nghiệm; không có màn khám, bệnh án hay quy trình.
+  lab_technician: ['screen.lab', 'screen.profile', 'screen.settings', 'screen.support'],
   imaging_technician: [...EVERYONE, 'screen.workflow', 'screen.work-queue'],
   pharmacist: [...EVERYONE, 'screen.visits', 'screen.workflow', 'screen.work-queue'],
   care_coordinator: [...EVERYONE, 'screen.care', 'screen.workflow', 'screen.work-queue'],

@@ -31,10 +31,19 @@ test('the user portal exposes patient screens only; the admin portal staff scree
   assert.equal(can('doctor', 'screen.doctor-review', 'admin'), true);
 });
 
-test('every role may use the self-service skin analysis on its own portal', () => {
+test('every role but the lab technician may use the self-service skin analysis on its own portal', () => {
   for (const role of Object.keys(CAPABILITIES_BY_ROLE) as Array<keyof typeof CAPABILITIES_BY_ROLE>) {
+    // The lab technician is limited to the laboratory screen on purpose.
+    if (role === 'lab_technician') continue;
     const portal = roleBelongsToPortal(role, 'user') ? 'user' : 'admin';
     assert.equal(can(role, 'screen.ai-analysis', portal), true, role);
+  }
+});
+
+test('the lab technician reaches the laboratory and nothing clinical', () => {
+  assert.equal(can('lab_technician', 'screen.lab', 'admin'), true);
+  for (const screen of ['screen.dashboard', 'screen.visits', 'screen.records', 'screen.patients', 'screen.work-queue'] as Capability[]) {
+    assert.equal(can('lab_technician', screen, 'admin'), false, screen);
   }
 });
 

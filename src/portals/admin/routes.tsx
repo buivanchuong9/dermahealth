@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { RoleProtectedRoute } from '../../components/feedback/AccessDenied';
 import Layout from './Layout';
+import { useAppState } from '../../state/useAppState';
 
 // Routes of the admin portal only. A screen listed here is shipped in the admin build.
 const Login = lazy(() => import('../../pages/Login'));
@@ -40,6 +41,17 @@ const InboxPage = lazy(() => import('./inbox/InboxPage'));
 const GroupsPage = lazy(() => import('./groups/GroupsPage'));
 const SystemLoadPage = lazy(() => import('./load/SystemLoadPage'));
 
+/** Kỹ thuật viên xét nghiệm không có trang tổng quan: về thẳng phòng xét nghiệm. */
+function DashboardEntry() {
+  const { role } = useAppState();
+  if (role === 'lab_technician') return <Navigate to="/app/lab" replace />;
+  return (
+    <RoleProtectedRoute capability="screen.dashboard" permissions={['module.dashboard.view']} featureName="Tổng quan">
+      <AdminDashboard />
+    </RoleProtectedRoute>
+  );
+}
+
 export default function PortalRoutes() {
   return (
     <Routes>
@@ -53,7 +65,7 @@ export default function PortalRoutes() {
       <Route path="*" element={<Navigate to="/login" replace />} />
       <Route path="/app" element={<Layout />}>
         <Route index element={<Navigate to="/app/dashboard" replace />} />
-        <Route path="dashboard" element={<RoleProtectedRoute capability="screen.dashboard" permissions={['module.dashboard.view']} featureName="Tổng quan"><AdminDashboard /></RoleProtectedRoute>} />
+        <Route path="dashboard" element={<DashboardEntry />} />
         <Route path="patients" element={<RoleProtectedRoute capability="screen.patients" featureName="Danh sách bệnh nhân"><DoctorPatients /></RoleProtectedRoute>} />
         <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />

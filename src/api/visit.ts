@@ -59,7 +59,7 @@ export interface VisitTest {
 
 export interface VisitAttachment {
   id: string;
-  kind: "photo" | "signed_scan";
+  kind: "photo" | "signed_scan" | "lab_result";
   fileName: string;
   /** Đường dẫn cùng origin, tải kèm token. */
   url: string;
