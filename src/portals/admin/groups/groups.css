@@ -63,3 +63,6 @@
 .groups__result { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border: 0; border-bottom: 1px solid #eef0f2; background: transparent; font: inherit; text-align: left; overflow-wrap: anywhere; }
 button.groups__result { cursor: pointer; }
 .groups__result > small { color: #6b7280; }
+
+.groups__notice { align-self: center; max-width: 80%; margin: 8px auto; font-size: 12px; color: #64748b; text-align: center; overflow-wrap: anywhere; }
+.groups__notice time { margin-left: 4px; opacity: .75; white-space: nowrap; }

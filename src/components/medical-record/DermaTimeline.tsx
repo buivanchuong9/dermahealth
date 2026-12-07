@@ -67,6 +67,7 @@ import {
 import { DermaBaselineUploader } from "./DermaBaselineUploader";
 import { ResultSummaryCard } from "./PatientRecoveryOverview";
 import { PatientClinicalGPS } from "./PatientClinicalGPS";
+import { Lesion3dCard } from "./lesion3d/Lesion3dCard";
 import styles from "./DermaTimeline.module.scss";
 
 const { Text, Title } = Typography;
@@ -647,6 +648,14 @@ export function DermaTimeline({
           </Card>
         </Col>
       </Row>
+
+      <Lesion3dCard
+        key={bundle.lesion.id}
+        lesionId={bundle.lesion.id}
+        observations={bundle.observations}
+        canWrite={canCreateClinicalData}
+        onVisitCreated={retry}
+      />
 
       {validObservationCount < 2 ? (
         canCreateClinicalData ? (

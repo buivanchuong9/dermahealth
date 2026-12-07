@@ -1,0 +1,188 @@
+.full {
+  width: 100%;
+}
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.canvas {
+  position: relative;
+  height: clamp(300px, 55vh, 620px);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0f172a;
+  touch-action: none;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.overlayState {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.relief {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
+
+  > :last-child {
+    flex: 1;
+  }
+}
+
+.editor,
+.compare,
+.side,
+.visitForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sliders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  label {
+    width: 220px;
+  }
+}
+
+.stageScroll {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.stage {
+  position: relative;
+
+  img {
+    display: block;
+    width: 100%;
+    user-select: none;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.45;
+    cursor: crosshair;
+    touch-action: none;
+  }
+}
+
+.pointIn,
+.pointOut {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pointIn {
+  background: #16a34a;
+}
+
+.pointOut {
+  background: #dc2626;
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.compareControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+
+  > label:not(.toggle) {
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+  }
+}
+
+.photoStrip {
+  display: flex;
+  gap: 8px;
+
+  button {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      border-color: #2563eb;
+    }
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.photoPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.photoPair figure,
+.reference {
+  margin: 0;
+
+  img {
+    display: block;
+    width: 100%;
+    border-radius: 8px;
+  }
+}

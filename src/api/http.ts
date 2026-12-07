@@ -6,6 +6,7 @@ import {
 } from "./authToken";
 import type { AuthSession } from "./types";
 import { ApiError, apiErrorFromBody } from "./apiErrors";
+import { endsSession, singleRenewal } from "./singleRenewal";
 
 export { ApiError };
 
@@ -22,7 +23,6 @@ interface RequestOptions {
 }
 
 const SESSION_REFRESH_ENDPOINT = "/api/v1/auth/session-refreshes";
-let refreshPromise: Promise<string> | null = null;
 let redirectingToLogin = false;
 
 function redirectToLoginAfterSessionExpiry(): void {
@@ -32,40 +32,29 @@ function redirectToLoginAfterSessionExpiry(): void {
   window.location.replace("/login?reason=session-expired");
 }
 
-async function refreshAccessToken(): Promise<string> {
-  if (!refreshPromise) {
-    refreshPromise = request<AuthSession>(SESSION_REFRESH_ENDPOINT, {
-      method: "POST",
-      auth: false,
-    })
-      .then((session) => {
-        setAccessToken(session.accessToken, session.accessTokenExpiresAt);
-        return session.accessToken;
-      })
-      .catch((error) => {
-        clearAccessToken();
-        // Any failure to refresh — an expired refresh cookie (401), an
-        // origin the backend won't trust for a cookie-authenticated request
-        // (403 from CsrfOriginGuard), etc. — means this client can no longer
-        // authenticate. Left unhandled here, that error re-throws with
-        // whatever status the refresh endpoint happened to return, and the
-        // *original* request's caller (e.g. useDermaTimeline's 403 handling)
-        // then misreads it as if it were their own endpoint's 403 — turning
-        // "your session can't be renewed" into a misleading "you don't have
-        // permission for this patient's data". Routing to login here, for
-        // every ApiError from the refresh call and not just 401, keeps that
-        // distinction from leaking into unrelated feature error messages.
-        if (error instanceof ApiError) {
-          redirectToLoginAfterSessionExpiry();
-        }
-        throw error;
-      })
-      .finally(() => {
-        refreshPromise = null;
-      });
-  }
+/** The only place that spends the refresh cookie. */
+export const renewSession = singleRenewal(async () => {
+  const session = await request<AuthSession>(SESSION_REFRESH_ENDPOINT, {
+    method: "POST",
+    auth: false,
+  });
+  setAccessToken(session.accessToken, session.accessTokenExpiresAt);
+  return session;
+});
 
-  return refreshPromise;
+async function refreshAccessToken(): Promise<string> {
+  try {
+    return (await renewSession()).accessToken;
+  } catch (error) {
+    // A refused refresh (401, or 403 from the origin check) means signing in again; it
+    // must not surface as the original request's own 403. Anything else is temporary
+    // and leaves the user where they are.
+    if (error instanceof ApiError && endsSession(error.status)) {
+      clearAccessToken();
+      redirectToLoginAfterSessionExpiry();
+    }
+    throw error;
+  }
 }
 
 async function request<T>(

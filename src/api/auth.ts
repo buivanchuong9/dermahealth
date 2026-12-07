@@ -1,4 +1,4 @@
-import { http } from './http';
+import { http, renewSession } from './http';
 import { clearAccessToken, setAccessToken } from './authToken';
 import { clearChatCache } from './chatCache';
 import type {
@@ -36,14 +36,8 @@ export async function logoutCurrentSession(): Promise<void> {
   }
 }
 
-export async function refreshSession(): Promise<AuthSession> {
-  const session = await http.post<AuthSession>(
-    '/api/v1/auth/session-refreshes',
-    undefined,
-    { auth: false },
-  );
-  setAccessToken(session.accessToken, session.accessTokenExpiresAt);
-  return session;
+export function refreshSession(): Promise<AuthSession> {
+  return renewSession();
 }
 
 /** Sets the first password of an invited staff account. */

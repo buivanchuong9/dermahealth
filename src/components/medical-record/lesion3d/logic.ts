@@ -1,0 +1,147 @@
+// Pure rules of the 3D lesion feature (no React, no DOM), shared with tests.
+
+export interface CameraView {
+  position: number[];
+  target: number[];
+  up: number[];
+  zoom: number;
+  reliefWeight: number;
+  showMask: boolean;
+  wireframe: boolean;
+}
+
+export interface Reconstruction {
+  id: string;
+  lesionId: string;
+  observationId: string;
+  capturedAt: string;
+  sourceAssetId: string;
+  status: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED";
+  segmentationMethod: string;
+  maskEdited: boolean;
+  requestedBy: string;
+  metadata: {
+    geometrySource?: string;
+    mmPerModelUnit?: number | null;
+    textureWidth?: number;
+    textureHeight?: number;
+    triangleCount?: number;
+    modelBytes?: number;
+    durationMs?: number;
+    fallbackReason?: string;
+  } | null;
+  quality: { warnings?: string[] } | null;
+  calibration: { method?: string; pxPerMm?: number } | null;
+  measurements: {
+    pixel?: { length: number; width: number; area: number };
+    physical?: { lengthMm: number; widthMm: number; areaCm2: number } | null;
+    reliability?: "ESTIMATE" | "LOW" | "PIXEL_ONLY";
+    warnings?: string[];
+  } | null;
+  failureReason: string | null;
+  canRetry: boolean;
+  viewState: CameraView | null;
+  viewStateUpdatedAt: string | null;
+  createdAt: string;
+}
+
+export interface ReconstructionComparison {
+  previous: Reconstruction;
+  current: Reconstruction;
+  measurements: {
+    comparable: boolean;
+    lowConfidence: boolean;
+    changes: Array<{
+      key: "areaCm2" | "lengthMm" | "widthMm";
+      unit: string;
+      previous: number | null;
+      current: number | null;
+      reductionPercent: number | null;
+      missingReason: string | null;
+    }>;
+    notes: string[];
+  };
+}
+
+export interface SegmentationPoint {
+  x: number;
+  y: number;
+  label: 0 | 1;
+}
+
+export const MAX_PHOTOS = 3;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+/** Returns what is wrong with a visit's photos, or null when they can be sent. */
+export function photoSelectionError(files: ReadonlyArray<{ type: string; size: number }>): string | null {
+  if (files.length === 0) return "Hãy chọn ít nhất một ảnh.";
+  if (files.length > MAX_PHOTOS) return `Tối đa ${MAX_PHOTOS} ảnh cho một lần khám.`;
+  if (files.some((file) => !PHOTO_TYPES.has(file.type))) return "Ảnh phải là JPEG, PNG hoặc WebP.";
+  if (files.some((file) => file.size === 0 || file.size > MAX_PHOTO_BYTES)) {
+    return "Mỗi ảnh phải nhỏ hơn 10 MB.";
+  }
+  return null;
+}
+
+/** A pointer position as 0..1 of the displayed photo. */
+export function normalisedPoint(
+  client: { x: number; y: number },
+  box: { left: number; top: number; width: number; height: number },
+): { x: number; y: number } {
+  const unit = (value: number) => Math.min(1, Math.max(0, value));
+  return {
+    x: unit((client.x - box.left) / box.width),
+    y: unit((client.y - box.top) / box.height),
+  };
+}
+
+export const isPending = (item: Reconstruction) =>
+  item.status === "QUEUED" || item.status === "PROCESSING";
+
+const recency = (item: Reconstruction) => item.viewStateUpdatedAt ?? item.createdAt;
+
+/** What to show for a visit: the model last looked at, else the newest. */
+export function preferredReconstruction(
+  items: Reconstruction[],
+  observationId: string,
+  sourceAssetId?: string,
+): Reconstruction | undefined {
+  return items
+    .filter(
+      (item) =>
+        item.observationId === observationId &&
+        (!sourceAssetId || item.sourceAssetId === sourceAssetId),
+    )
+    .sort((a, b) => recency(b).localeCompare(recency(a)))[0];
+}
+
+/** One finished model per visit, oldest visit first. */
+export function comparableVisits(items: Reconstruction[]): Reconstruction[] {
+  const done = items.filter((item) => item.status === "COMPLETED");
+  return [...new Set(done.map((item) => item.observationId))]
+    .map((observationId) => preferredReconstruction(done, observationId)!)
+    .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+}
+
+export function changeText(reductionPercent: number | null): string {
+  if (reductionPercent === null) return "Không tính được";
+  if (reductionPercent === 0) return "Không đổi";
+  return reductionPercent > 0 ? `Giảm ${reductionPercent}%` : `Tăng ${-reductionPercent}%`;
+}
+
+/** Scale that puts two calibrated models in the same physical units. */
+export function physicalScales(previous: Reconstruction, current: Reconstruction): [number, number] {
+  const a = previous.metadata?.mmPerModelUnit;
+  const b = current.metadata?.mmPerModelUnit;
+  if (!a || !b) return [1, 1];
+  const reference = Math.max(a, b);
+  return [a / reference, b / reference];
+}
+
+export const SEGMENTATION_LABEL: Record<string, string> = {
+  "redness-seed+sam2": "Tự động (vùng đỏ + SAM 2)",
+  "sam2-prompted": "SAM 2 theo điểm bấm",
+  "grabcut-fallback": "GrabCut (dự phòng)",
+  manual: "Vẽ tay",
+};

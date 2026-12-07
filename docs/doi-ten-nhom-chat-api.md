@@ -65,10 +65,10 @@ data: {"type":"changed"}
 
 **Không** gửi `"only":"messages"`: frontend chỉ tải lại thông tin nhóm khi sự kiện không có trường này.
 
-## Cần chốt
+## Đã chốt
 
-1. Phó nhóm có được đổi tên không? (Tài liệu này đề xuất có, giống quyền đổi ảnh nhóm.)
-2. Có cần ghi nhật ký ai đổi tên và lúc nào không?
+1. Phó nhóm đổi được tên, giống quyền đổi ảnh nhóm.
+2. Mỗi lần đổi tên, máy chủ thêm một tin hệ thống vào nhóm: `system: true`, `senderId` và `senderName` là người đổi, `body` là `đã đổi tên nhóm thành “…”`. Frontend hiện giữa khung chat. Tin này không xoá, ghim, trả lời được và không tính vào `unreadCount`. Máy chủ cũng ghi nhật ký `chat.group.rename`.
 
 ## Kiểm tra sau khi làm xong
 
