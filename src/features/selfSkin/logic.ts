@@ -51,6 +51,8 @@ export interface ErrorView {
   retryable: boolean;
   /** The session cannot use this portal: stop and go to the sign-in page. */
   signOut: boolean;
+  /** Out of credits: offer the way to buy more. */
+  buyMore?: boolean;
 }
 
 const view = (message: string, retryable = false, signOut = false): ErrorView => ({
@@ -60,7 +62,7 @@ const view = (message: string, retryable = false, signOut = false): ErrorView =>
 });
 
 const BY_CODE: Record<string, ErrorView> = {
-  AI_QUOTA_EXHAUSTED: view('Bạn đã dùng hết lượt phân tích AI trong kỳ này.'),
+  AI_QUOTA_EXHAUSTED: { ...view('Bạn đã dùng hết lượt phân tích AI trong kỳ này.'), buyMore: true },
   AI_IMAGE_REJECTED: view(
     'Ảnh chưa dùng được. Hãy chụp rõ nét, đủ sáng, thấy rõ vùng da rồi gửi lại.',
   ),

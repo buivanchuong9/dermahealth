@@ -31,6 +31,8 @@ export interface AiCommercialRequest {
 }
 
 export interface AiEntitlement {
+  /** No patient profile yet: one must be created before buying. */
+  needsProfile?: boolean;
   plan: AiPlan;
   availablePlans: AiPlan[];
   periodStart: string;
@@ -109,3 +111,25 @@ export const getAiAccountQuota = (email: string) =>
 
 export const grantAiCredits = (email: string, credits: number) =>
   http.post<AiAccountQuota>("/api/v1/ai-credit-grants", { email, credits });
+
+export interface AiPendingRequest {
+  id: string;
+  type: "credit_purchase" | "plan_change";
+  credits?: number;
+  planCode?: string;
+  totalPriceVnd: number;
+  createdAt: string;
+  patient: { name: string; code: string; email: string | null };
+}
+
+export const listAiPendingRequests = () =>
+  http.get<AiPendingRequest[]>("/api/v1/ai-commercial-requests");
+
+export const decideAiRequest = (
+  request: Pick<AiPendingRequest, "id" | "type">,
+  decision: "approved" | "rejected",
+) =>
+  http.post<AiDecisionResult>(
+    `/api/v1/ai-commercial-requests/${request.type === "plan_change" ? "plan-changes" : "credit-purchases"}/${request.id}/decision`,
+    { decision },
+  );

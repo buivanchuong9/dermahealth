@@ -66,6 +66,7 @@ import {
 import { ROLE_LABEL, type UserRole } from "../domain/core/role";
 import StaffRoleBoard from "./StaffRoleBoard";
 import AiCreditGrantPanel from "./AiCreditGrantPanel";
+import AiPendingRequestsPanel from "./AiPendingRequestsPanel";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -1372,7 +1373,12 @@ export default function OwnerOperations() {
                 <Sparkles size={15} /> Lượt phân tích AI
               </Space>
             ),
-            children: <AiCreditGrantPanel />,
+            children: (
+              <Space direction="vertical" size={16} style={{ width: "100%" }}>
+                <AiPendingRequestsPanel />
+                <AiCreditGrantPanel />
+              </Space>
+            ),
           },
         ]}
       />
