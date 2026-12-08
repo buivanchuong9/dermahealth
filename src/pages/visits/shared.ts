@@ -23,7 +23,11 @@ export const formatDateTime = (iso: string) =>
 export const today = () => new Intl.DateTimeFormat("en-CA").format(new Date());
 
 export const errorText = (error: unknown) => {
-  if (error instanceof ApiError && (error.status === 404 || error.status === 501)) {
+  // A 404 for missing data carries its own reason (e.g. "Mã QR không đúng."); keep it.
+  if (
+    error instanceof ApiError &&
+    (error.status === 501 || (error.status === 404 && (!error.code || error.code === "ROUTE_NOT_FOUND")))
+  ) {
     return "Máy chủ chưa có API này hoặc không tìm thấy dữ liệu.";
   }
   return error instanceof Error ? error.message : "Không tải được dữ liệu.";
