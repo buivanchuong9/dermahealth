@@ -1,3 +1,4 @@
+import IncomingCalls from '../../pages/call/IncomingCalls';
 import { useEffect } from 'react';
 import { AppStateProvider } from '../../state/AppStateContext';
 import { useAppState } from '../../state/useAppState';
@@ -19,6 +20,7 @@ export default function Layout() {
       <AppStateProvider>
         <GroupPrefOwner />
         <AppShell />
+        <IncomingCalls />
       </AppStateProvider>
     </NavigationContext.Provider>
   );

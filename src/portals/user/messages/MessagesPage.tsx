@@ -11,6 +11,8 @@ import { appointmentRepository } from '../../../domain/repositories';
 import { useStore } from '../../../state/useStore';
 import { useAppState } from '../../../state/useAppState';
 import { isExpired, useNow } from '../../../components/appointments/expiry';
+import ChatCallButton from '../../../pages/call/ChatCallButton';
+import MeetingEntryButton from '../../../pages/meeting/MeetingEntryButton';
 import './messages.css';
 
 const { Title } = Typography;
@@ -230,7 +232,22 @@ export default function MessagesPage() {
                 refreshDetail();
                 refreshList();
               }}
-              header={(online) => current && <StaffHeader detail={current} online={online} />}
+              header={(online) =>
+                current && (
+                  <div className="messages-header">
+                    <StaffHeader detail={current} online={online} />
+                    {view.appointmentId && !view.unsupported ? (
+                      <MeetingEntryButton
+                        appointmentId={view.appointmentId}
+                        compact
+                        fallback={<ChatCallButton key={view.id} kind="conversation" id={view.id} />}
+                      />
+                    ) : (
+                      <ChatCallButton key={view.id} kind="conversation" id={view.id} />
+                    )}
+                  </div>
+                )
+              }
               empty={<Empty description="Hãy mô tả tình trạng da và gửi kèm ảnh để bác sĩ nắm rõ hơn." />}
             />
           </div>

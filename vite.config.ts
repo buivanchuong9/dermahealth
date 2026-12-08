@@ -32,8 +32,23 @@ function gitSha(): string {
   }
 }
 
+/**
+ * Lets the browser reach the video server. The build adds exactly one host to
+ * connect-src, and none when the variable is unset. The web server's own CSP
+ * header must allow the same host.
+ */
+function allowVideoServer(html: string, liveKitUrl: string | undefined): string {
+  if (!liveKitUrl) return html
+  const match = /^(wss?):\/\/([a-z0-9.-]+(?::\d+)?)\/?$/i.exec(liveKitUrl)
+  if (!match) throw new Error('VITE_LIVEKIT_URL must be a plain ws:// or wss:// address.')
+  const [, scheme, host] = match
+  const sources = `${scheme}://${host} ${scheme === 'wss' ? 'https' : 'http'}://${host}`
+  if (!html.includes("connect-src 'self';")) throw new Error('index.html connect-src has changed.')
+  return html.replace("connect-src 'self';", `connect-src 'self' ${sources};`)
+}
+
 /** Picks the portal entry and stamps the build so it can be told apart from the other one. */
-function portalIdentity(portal: Portal): Plugin {
+function portalIdentity(portal: Portal, liveKitUrl: string | undefined): Plugin {
   return {
     name: 'portal-identity',
     transformIndexHtml: {
@@ -43,7 +58,7 @@ function portalIdentity(portal: Portal): Plugin {
           throw new Error('index.html no longer holds the portal entry placeholder.')
         }
         return {
-          html: html.replace('__PORTAL__', portal),
+          html: allowVideoServer(html, liveKitUrl).replace('__PORTAL__', portal),
           tags: [{ tag: 'meta', attrs: { name: 'app-portal', content: portal }, injectTo: 'head' }],
         }
       },
@@ -59,17 +74,25 @@ function portalIdentity(portal: Portal): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const portal = portalFromMode(mode)
   const env = loadEnv(mode, process.cwd(), '')
-  const apiProxyTarget =
-    env.VITE_DEV_API_PROXY_TARGET || 'https://dermahealth.fitdnu.id.vn'
+  // Development talks to a backend on this machine. Another server is only ever reached
+  // because VITE_DEV_API_PROXY_TARGET names it.
+  const apiProxyTarget = env.VITE_DEV_API_PROXY_TARGET || 'http://localhost:3000'
+  const target = new URL(apiProxyTarget)
+  const targetIsLocal = ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname)
+  if (command === 'serve' && !targetIsLocal) {
+    console.warn(`\n[dev] /api is proxied to a REMOTE server: ${target.origin}\n`)
+  }
   // The API picks the portal from the request Origin. In dev the proxy must present the
-  // origin of the portal being served, so run the admin build with the admin portal origin.
-  const portalOrigin = env.VITE_DEV_PORTAL_ORIGIN || new URL(apiProxyTarget).origin
+  // origin of the portal being served; locally that is the dev server of that portal.
+  const portalOrigin =
+    env.VITE_DEV_PORTAL_ORIGIN ||
+    (targetIsLocal ? `http://localhost:${portal === 'admin' ? 5174 : 5173}` : target.origin)
 
   return {
-    plugins: [react(), portalIdentity(portal)],
+    plugins: [react(), portalIdentity(portal, env.VITE_LIVEKIT_URL)],
     define: { __APP_PORTAL__: JSON.stringify(portal) },
     build: { outDir: `dist-${portal}` },
     server: {
@@ -78,8 +101,7 @@ export default defineConfig(({ mode }) => {
         : undefined,
       proxy: {
         '/api': {
-          // Keep browser requests same-origin in development; override this
-          // target with a local backend when needed.
+          // Keep browser requests same-origin in development.
           target: apiProxyTarget,
           changeOrigin: true,
           secure: false,

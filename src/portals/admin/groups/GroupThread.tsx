@@ -1,3 +1,4 @@
+import ChatCallButton from '../../../pages/call/ChatCallButton';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { Alert, App, Avatar, Button, Mentions, Spin } from 'antd';
 import { Camera, Menu, Paperclip, Send } from 'lucide-react';
@@ -380,6 +381,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
             }}
           />
           <strong>{group.name}</strong>
+          <ChatCallButton key={groupId} kind="group" id={groupId} />
           <Button type="text" icon={<Menu size={20} />} aria-label="Thông tin nhóm" title="Thông tin nhóm" onClick={() => setShowInfo(true)} />
         </header>
       )}
