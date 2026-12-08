@@ -49,6 +49,8 @@ jobs:
         run: npm run build
         env:
           NODE_ENV: production
+          # Public address of the video server; the build adds it to the page CSP.
+          VITE_LIVEKIT_URL: wss://dermahealth-590mbinc.livekit.cloud
 
       - name: Verify portal builds
         run: |
