@@ -132,3 +132,13 @@ test('staff groups include the director, who still has no patient inbox', () => 
   assert.equal(can('super_administrator', 'screen.inbox', 'admin'), false);
   assert.equal(can('patient', 'screen.groups', 'user'), false);
 });
+
+test('the call room is open to the people a call can seat', () => {
+  assert.equal(can('patient', 'screen.meeting', 'user'), true);
+  for (const role of ['doctor', 'nurse'] as const) assert.equal(can(role, 'screen.meeting', 'admin'), true, role);
+  for (const role of ['receptionist', 'pharmacist', 'lab_technician', 'super_administrator'] as const) {
+    assert.equal(can(role, 'screen.meeting', 'admin'), false, role);
+  }
+  // Joining a call does not give a nurse the consultation screen.
+  assert.equal(can('nurse', 'screen.consultation', 'admin'), false);
+});

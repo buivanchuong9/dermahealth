@@ -33,6 +33,7 @@ import { getVisit } from "../api/visit";
 import type { Appointment } from "../domain/core/entities";
 import { usePolled } from "./visits/shared";
 import VisitQrCard from "./visits/VisitQrCard";
+import MeetingEntryButton from "./meeting/MeetingEntryButton";
 import "./AppointmentDetail.css";
 
 const { Title, Text } = Typography;
@@ -180,6 +181,7 @@ export default function AppointmentDetail({
             ]}
           />
           <Space wrap className="appointment-actions">
+            <MeetingEntryButton appointmentId={appointment.id} />
             <Button
               type="primary"
               icon={<MapPinned size={15} />}

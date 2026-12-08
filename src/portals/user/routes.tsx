@@ -13,6 +13,7 @@ const Register = lazy(() => import('../../pages/Register'));
 const WalkInQueue = lazy(() => import('../../pages/WalkInQueue'));
 const Appointments = lazy(() => import('../../pages/Appointments'));
 const AppointmentDetail = lazy(() => import('../../pages/AppointmentDetail'));
+const MeetingPage = lazy(() => import('../../pages/meeting/MeetingPage'));
 const SelfSkinAnalysis = lazy(() => import('../../pages/SelfSkinAnalysis'));
 const Journey = lazy(() => import('../../pages/Journey'));
 const Records = lazy(() => import('../../pages/Records'));
@@ -45,6 +46,7 @@ export default function PortalRoutes() {
         <Route path="appointments/history" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch sử lịch hẹn"><Appointments view="history" /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute capability="screen.consultation" featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
+        <Route path="appointments/:appointmentId/meeting" element={<RoleProtectedRoute capability="screen.meeting" featureName="Khám trực tuyến"><MeetingPage /></RoleProtectedRoute>} />
         <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><SelfSkinAnalysis /></RoleProtectedRoute>} />
         <Route path="journey" element={<RoleProtectedRoute capability="screen.journey" permissions={['module.journey.access']} featureName="Tiến trình khám bệnh"><Journey /></RoleProtectedRoute>} />
         <Route path="records" element={<RoleProtectedRoute capability="screen.records" permissions={['module.records.access']} featureName="Bệnh án trọn đời"><Records /></RoleProtectedRoute>} />

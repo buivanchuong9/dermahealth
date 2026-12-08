@@ -11,6 +11,7 @@ import { appointmentRepository } from '../../../domain/repositories';
 import { useStore } from '../../../state/useStore';
 import { useAppState } from '../../../state/useAppState';
 import { isExpired, useNow } from '../../../components/appointments/expiry';
+import MeetingEntryButton from '../../../pages/meeting/MeetingEntryButton';
 import './messages.css';
 
 const { Title } = Typography;
@@ -216,6 +217,7 @@ export default function MessagesPage() {
                 message="Chưa tách được tin nhắn theo lịch khám. Bạn đang xem cuộc trao đổi chung với phòng khám."
               />
             )}
+            {view.appointmentId && !view.unsupported && <MeetingEntryButton appointmentId={view.appointmentId} />}
             <ChatThread
               key={view.id}
               conversationId={view.id}
