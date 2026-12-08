@@ -1,0 +1,96 @@
+/* Chữ giống cổng bệnh nhân. Phần khung, thẻ, tab lấy nguyên từ LifetimeMedicalRecord.css. */
+.dpr {
+  --font-system: 'Source Sans 3', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --text-primary: #111111;
+  --text-secondary: #3f3f46;
+  --text-muted: #5f6368;
+  font-family: var(--font-system);
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+/* Thanh tab đứng yên dưới thanh trên cùng khi cuộn. Số âm bù lề trên của .app-content. */
+.dpr .emr-pill-tabs > .ant-tabs-nav { position: sticky; top: -30px; z-index: 10; padding: 6px 0; margin-bottom: 8px; background: var(--surface-page); }
+@media (max-width: 767px) {
+  .dpr .emr-pill-tabs > .ant-tabs-nav { top: -20px; }
+}
+
+.dpr-header { margin-bottom: 16px; }
+.dpr-header .emr-card { margin-bottom: 0; }
+.dpr-extra { margin-top: 16px; }
+.dpr-link.ant-btn { padding: 0; height: auto; }
+.dpr .dpr-reminders .ant-card { margin-top: 8px; border: 0; box-shadow: none; }
+.dpr .dpr-reminders .ant-card .ant-card-head { min-height: 32px; padding: 0; font-size: 13px; }
+.dpr .dpr-reminders .ant-card .ant-card-body { padding: 0; }
+.dpr .dpr-reminders .ant-list-item { padding: 8px 0; }
+.dpr-print-only { display: none; }
+
+.dpr-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.dpr-event-more { font-size: 14px; line-height: 1.7; }
+.dpr-doc { margin-right: 12px; }
+
+.dpr-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.dpr-images figure { margin: 0; }
+.dpr-images img { display: block; width: 100%; height: 130px; object-fit: cover; border-radius: 8px; border: 2px solid transparent; }
+.dpr-images figure.is-selected img { border-color: #0284c7; }
+.dpr-images figcaption { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; font-size: 13.5px; }
+
+/* Bản in: chỉ in hồ sơ, giữ bố cục như trên màn hình. */
+@page dpr-record {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+@media print {
+  /* Bỏ hẳn menu, thanh trên cùng và mọi thứ ngoài hồ sơ để chúng không chiếm chỗ trên giấy. */
+  body:has(.dpr) *:not(:has(.dpr), .dpr, .dpr *) { display: none !important; }
+  /* Khung app cao đúng một màn hình và cuộn bên trong: mở ra để in được hết các trang. */
+  html:has(.dpr),
+  body:has(.dpr),
+  body *:has(.dpr) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .dpr { page: dpr-record; zoom: .68; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* Trong khối bị zoom, Chrome không ngắt trang được hai cột đặt cạnh nhau.
+     Thẻ thông tin lâm sàng dài hơn một trang nên khi in xếp cột trên, cột dưới. */
+  .dpr .emr-intro-card > .ant-card-body > .ant-row { display: block !important; }
+  .dpr .emr-intro-card > .ant-card-body > .ant-row > .ant-col { width: 100%; max-width: 100% !important; margin-bottom: 16px; }
+
+  /* Giấy hẹp hơn màn hình nên phải giữ lại các cột, không để dồn thành một cột. */
+  .dpr .ant-col-lg-10,
+  .dpr .ant-col-md-10 { flex: 0 0 41.6667% !important; max-width: 41.6667% !important; }
+  .dpr .ant-col-lg-14,
+  .dpr .ant-col-md-14 { flex: 0 0 58.3333% !important; max-width: 58.3333% !important; }
+  .dpr .ant-col-lg-12 { flex: 0 0 50% !important; max-width: 50% !important; }
+
+  .dpr .ant-table-content,
+  .dpr .ant-table-body { max-height: none !important; overflow: visible !important; }
+  .dpr .ant-table table { width: 100% !important; min-width: 0 !important; }
+  /* Thẻ dài được cắt qua trang, nếu không cả thẻ bị đẩy xuống và để trống nửa trang trước. */
+  .dpr .ant-card { break-inside: auto !important; page-break-inside: auto !important; }
+  .dpr tr,
+  .dpr figure,
+  .dpr .ant-list-item { break-inside: avoid; }
+  .dpr .ant-table-row-expand-icon { visibility: hidden; }
+
+  /* Nút bấm và bộ lọc không có tác dụng trên giấy. */
+  .dpr .ant-btn,
+  .dpr .emr-header-toolbar,
+  .dpr .dpr-filters,
+  .dpr .emr-pill-tabs > .ant-tabs-nav { display: none !important; }
+
+  .dpr .emr-pill-tabs [role="tabpanel"] { display: block !important; visibility: visible !important; height: auto !important; margin-bottom: 12px; }
+  /* Công cụ so sánh tổn thương là phần tương tác, không đưa vào bản in. */
+  .dpr .emr-pill-tabs [role="tabpanel"][id$="-derma-timeline"] { display: none !important; }
+  .dpr .dpr-print-only { display: block; }
+}
