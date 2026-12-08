@@ -14,6 +14,7 @@ const DoctorPatients = lazy(() => import('../../pages/DoctorPatients'));
 const Appointments = lazy(() => import('../../pages/Appointments'));
 const AppointmentDetail = lazy(() => import('../../pages/AppointmentDetail'));
 const MeetingPage = lazy(() => import('../../pages/meeting/MeetingPage'));
+const CallPage = lazy(() => import('../../pages/call/CallPage'));
 const SelfSkinAnalysis = lazy(() => import('../../pages/SelfSkinAnalysis'));
 const DoctorReview = lazy(() => import('../../pages/DoctorReview'));
 const Journey = lazy(() => import('../../pages/Journey'));
@@ -75,6 +76,7 @@ export default function PortalRoutes() {
         <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute capability="screen.consultation" featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
+        <Route path="calls/:callId" element={<RoleProtectedRoute capability="screen.groups" featureName="Cuộc gọi"><CallPage /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId/meeting" element={<RoleProtectedRoute capability="screen.meeting" featureName="Khám trực tuyến"><MeetingPage /></RoleProtectedRoute>} />
         <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><SelfSkinAnalysis /></RoleProtectedRoute>} />
         <Route path="doctor-review" element={<RoleProtectedRoute capability="screen.doctor-review" permissions={['module.doctor_review.access']} featureName="Xem xét và chẩn đoán"><DoctorReview /></RoleProtectedRoute>} />

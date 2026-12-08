@@ -7,6 +7,7 @@ import { inboxArrivals } from '../../../components/chat/logic';
 import { playNewMessageSound } from '../../../components/chat/sound';
 import PatientPanel from './PatientPanel';
 import MeetingEntryButton from '../../../pages/meeting/MeetingEntryButton';
+import ChatCallButton from '../../../pages/call/ChatCallButton';
 import { ArrowLeft, ChevronDown, Info, Trash2 } from 'lucide-react';
 import { deleteConversation, getConversation, type ConversationStatus } from '../../../api/chat';
 import {
@@ -238,7 +239,21 @@ export default function InboxPage() {
                         </span>
                       </button>
                       <div className="inbox__actions">
-                        {current.appointment && <MeetingEntryButton appointmentId={current.appointment.id} compact />}
+                        {(() => {
+                          // Re-asked when who is in charge or the status changes.
+                          const chatCall = (
+                            <ChatCallButton
+                              key={`${current.id}:${current.assignedStaff?.id}:${current.status}`}
+                              kind="conversation"
+                              id={current.id}
+                            />
+                          );
+                          return current.appointment ? (
+                            <MeetingEntryButton appointmentId={current.appointment.id} compact fallback={chatCall} />
+                          ) : (
+                            chatCall
+                          );
+                        })()}
                         {!current.assignedStaff && (
                           <Button type="primary" loading={busy} onClick={() => void run(() => claimConversation(current.id))}>
                             Nhận hội thoại

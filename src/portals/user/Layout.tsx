@@ -1,3 +1,4 @@
+import IncomingCalls from '../../pages/call/IncomingCalls';
 import { AppStateProvider } from '../../state/AppStateContext';
 import PatientShell from './PatientShell';
 
@@ -6,6 +7,7 @@ export default function Layout() {
   return (
     <AppStateProvider>
       <PatientShell />
+      <IncomingCalls />
     </AppStateProvider>
   );
 }

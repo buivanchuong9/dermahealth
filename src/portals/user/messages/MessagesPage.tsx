@@ -11,6 +11,7 @@ import { appointmentRepository } from '../../../domain/repositories';
 import { useStore } from '../../../state/useStore';
 import { useAppState } from '../../../state/useAppState';
 import { isExpired, useNow } from '../../../components/appointments/expiry';
+import ChatCallButton from '../../../pages/call/ChatCallButton';
 import MeetingEntryButton from '../../../pages/meeting/MeetingEntryButton';
 import './messages.css';
 
@@ -235,8 +236,14 @@ export default function MessagesPage() {
                 current && (
                   <div className="messages-header">
                     <StaffHeader detail={current} online={online} />
-                    {view.appointmentId && !view.unsupported && (
-                      <MeetingEntryButton appointmentId={view.appointmentId} compact />
+                    {view.appointmentId && !view.unsupported ? (
+                      <MeetingEntryButton
+                        appointmentId={view.appointmentId}
+                        compact
+                        fallback={<ChatCallButton key={view.id} kind="conversation" id={view.id} />}
+                      />
+                    ) : (
+                      <ChatCallButton key={view.id} kind="conversation" id={view.id} />
                     )}
                   </div>
                 )
