@@ -12,6 +12,7 @@ export default function CallView({
   roster,
   fallbackRoster,
   role,
+  waitingFor,
   busy,
   onLeave,
   onEnd,
@@ -22,6 +23,8 @@ export default function CallView({
   roster: Participant[];
   fallbackRoster: Participant[];
   role: ParticipantRole;
+  /** Who is awaited, when it is not simply the other side of an appointment. */
+  waitingFor?: string;
   busy: boolean;
   onLeave: () => void;
   onEnd: () => void;
@@ -30,6 +33,7 @@ export default function CallView({
   const names = (identity: string) => nameOf(identity, roster, fallbackRoster);
   const expectedRole = role === "patient" ? "host" : "patient";
   const expected =
+    waitingFor ??
     [...roster, ...fallbackRoster].find((p) => p.role === expectedRole)?.displayName ??
     (expectedRole === "host" ? "Bác sĩ" : "Người bệnh");
   const group = call.remotes.length > 1;

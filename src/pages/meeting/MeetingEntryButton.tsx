@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Tooltip } from "antd";
 import { Video } from "lucide-react";
 import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 import { getMeetingContext } from "../../api/meetings";
 import { appointmentRepository } from "../../domain/repositories";
 import type { MeetingContext } from "../../features/meeting/logic";
@@ -17,10 +18,13 @@ import { useStore } from "../../state/useStore";
 export default function MeetingEntryButton({
   appointmentId,
   compact,
+  fallback = null,
 }: {
   appointmentId: string;
   /** For a chat header: a camera icon, with words only while a call is waiting. */
   compact?: boolean;
+  /** Shown instead when this appointment has no call this person can enter now. */
+  fallback?: ReactNode;
 }) {
   const [context, setContext] = useState<MeetingContext>();
   const { currentUser } = useAppState();
@@ -47,9 +51,9 @@ export default function MeetingEntryButton({
     };
   }, [appointmentId, mayCall]);
 
-  if (!mayCall || context?.appointmentId !== appointmentId || context.unavailableReason === "disabled") {
-    return null;
-  }
+  if (!mayCall) return fallback;
+  if (context?.appointmentId !== appointmentId || context.unavailableReason === "disabled") return fallback;
+  if (compact && context.unavailableReason && context.meeting?.status !== "in_progress") return fallback;
   const running = context.meeting?.status === "in_progress";
   const label = running ? "Cuộc gọi đang mở — Vào" : "Gọi video";
   const button = (
