@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import { Video } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getMeetingContext } from "../../api/meetings";
@@ -14,7 +14,14 @@ import { useStore } from "../../state/useStore";
  * only while the server has video calls switched on. This only decides whether
  * to ask; the server decides who may join.
  */
-export default function MeetingEntryButton({ appointmentId }: { appointmentId: string }) {
+export default function MeetingEntryButton({
+  appointmentId,
+  compact,
+}: {
+  appointmentId: string;
+  /** For a chat header: a camera icon, with words only while a call is waiting. */
+  compact?: boolean;
+}) {
   const [context, setContext] = useState<MeetingContext>();
   const { currentUser } = useAppState();
   const appointment = useStore(appointmentRepository).find((item) => item.id === appointmentId);
@@ -44,11 +51,15 @@ export default function MeetingEntryButton({ appointmentId }: { appointmentId: s
     return null;
   }
   const running = context.meeting?.status === "in_progress";
+  const label = running ? "Cuộc gọi đang mở — Vào" : "Gọi video";
+  const button = (
+    <Button type={running ? "primary" : "default"} icon={<Video size={compact ? 18 : 15} />} aria-label={label}>
+      {compact ? running && "Vào cuộc gọi" : label}
+    </Button>
+  );
   return (
-    <Link to={`/app/appointments/${appointmentId}/meeting`}>
-      <Button type={running ? "primary" : "default"} icon={<Video size={15} />}>
-        {running ? "Cuộc gọi đang mở — Vào" : "Gọi video"}
-      </Button>
+    <Link to={`/app/appointments/${appointmentId}/meeting`} className="meeting-entry">
+      {compact ? <Tooltip title={label}>{button}</Tooltip> : button}
     </Link>
   );
 }

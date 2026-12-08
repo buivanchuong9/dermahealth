@@ -217,7 +217,6 @@ export default function MessagesPage() {
                 message="Chưa tách được tin nhắn theo lịch khám. Bạn đang xem cuộc trao đổi chung với phòng khám."
               />
             )}
-            {view.appointmentId && !view.unsupported && <MeetingEntryButton appointmentId={view.appointmentId} />}
             <ChatThread
               key={view.id}
               conversationId={view.id}
@@ -232,7 +231,16 @@ export default function MessagesPage() {
                 refreshDetail();
                 refreshList();
               }}
-              header={(online) => current && <StaffHeader detail={current} online={online} />}
+              header={(online) =>
+                current && (
+                  <div className="messages-header">
+                    <StaffHeader detail={current} online={online} />
+                    {view.appointmentId && !view.unsupported && (
+                      <MeetingEntryButton appointmentId={view.appointmentId} compact />
+                    )}
+                  </div>
+                )
+              }
               empty={<Empty description="Hãy mô tả tình trạng da và gửi kèm ảnh để bác sĩ nắm rõ hơn." />}
             />
           </div>
