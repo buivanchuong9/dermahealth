@@ -26,6 +26,7 @@ import {
   Plus,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   UserCog,
   X,
   UserPlus,
@@ -64,6 +65,7 @@ import {
 } from "../state/rolePermissionStore";
 import { ROLE_LABEL, type UserRole } from "../domain/core/role";
 import StaffRoleBoard from "./StaffRoleBoard";
+import AiCreditGrantPanel from "./AiCreditGrantPanel";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -1362,6 +1364,15 @@ export default function OwnerOperations() {
               </Space>
             ),
             children: dangerousTab,
+          },
+          {
+            key: "ai-credits",
+            label: (
+              <Space>
+                <Sparkles size={15} /> Lượt phân tích AI
+              </Space>
+            ),
+            children: <AiCreditGrantPanel />,
           },
         ]}
       />

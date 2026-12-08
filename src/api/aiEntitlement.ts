@@ -91,3 +91,21 @@ export function decideAiPlanChange(
     idempotencyKey ? { idempotencyKey } : undefined,
   );
 }
+
+export interface AiAccountQuota {
+  email: string;
+  displayName: string;
+  /** null = gói không giới hạn. */
+  monthlyQuota: number | null;
+  granted: number;
+  used: number;
+  remaining: number | null;
+  periodEnd: string;
+}
+
+/** Chỉ super_administrator. */
+export const getAiAccountQuota = (email: string) =>
+  http.get<AiAccountQuota>(`/api/v1/ai-credit-grants?${new URLSearchParams({ email })}`);
+
+export const grantAiCredits = (email: string, credits: number) =>
+  http.post<AiAccountQuota>("/api/v1/ai-credit-grants", { email, credits });
