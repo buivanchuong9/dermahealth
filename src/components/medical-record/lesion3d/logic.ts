@@ -164,3 +164,58 @@ export function boxFromDrag(
   ];
   return box[2] - box[0] >= 0.02 && box[3] - box[1] >= 0.02 ? box : undefined;
 }
+
+/** Visits that have a usable photo but no model yet, oldest first as given. */
+export function visitsNeedingModel<
+  T extends { id: string; imageQualityStatus?: string; imageAssets: ReadonlyArray<{ type: string }> },
+>(observations: T[], items: Reconstruction[]): T[] {
+  return observations.filter(
+    (visit) =>
+      visit.imageQualityStatus !== "UNUSABLE" &&
+      visit.imageAssets.some((asset) => asset.type === "ORIGINAL") &&
+      !items.some((item) => item.observationId === visit.id),
+  );
+}
+
+/** Area changes smaller than this are within what outlining and camera angle can cause. */
+export const AREA_CHANGE_THRESHOLD = 10;
+
+export interface Verdict {
+  type: "success" | "warning" | "info";
+  title: string;
+  description: string;
+}
+
+/** Better or worse, judged only from the area in physical units. */
+export function progressVerdict(measurements: ReconstructionComparison["measurements"]): Verdict {
+  const area = measurements.changes.find((change) => change.key === "areaCm2");
+  const reduction = area?.reductionPercent ?? null;
+  if (!area || reduction === null) {
+    return {
+      type: "info",
+      title: "Chưa đủ cơ sở để kết luận tốt lên hay xấu đi",
+      description: `${area?.missingReason ?? "Không có số đo diện tích."} Khi không có thẻ đo, tổn thương to hay nhỏ trong ảnh còn tùy khoảng cách chụp.`,
+    };
+  }
+  const values = `Diện tích ${area.previous} ${area.unit} → ${area.current} ${area.unit}.`;
+  const caution = measurements.lowConfidence ? " Độ tin cậy thấp, nên chụp lại để kiểm tra." : "";
+  if (reduction >= AREA_CHANGE_THRESHOLD) {
+    return {
+      type: "success",
+      title: `Có xu hướng tốt lên: diện tích giảm ${reduction}%`,
+      description: `${values} Thu nhỏ chưa có nghĩa là đã khỏi, hãy tiếp tục theo chỉ định của bác sĩ.${caution}`,
+    };
+  }
+  if (reduction <= -AREA_CHANGE_THRESHOLD) {
+    return {
+      type: "warning",
+      title: `Có xu hướng xấu đi: diện tích tăng ${-reduction}%`,
+      description: `${values} Bạn nên liên hệ bác sĩ để được đánh giá.${caution}`,
+    };
+  }
+  return {
+    type: "info",
+    title: "Kích thước chưa thay đổi rõ",
+    description: `${values} Chênh lệch dưới ${AREA_CHANGE_THRESHOLD}% có thể do cách chụp.${caution}`,
+  };
+}

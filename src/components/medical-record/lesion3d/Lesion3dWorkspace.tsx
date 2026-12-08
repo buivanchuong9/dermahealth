@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Alert, App, Button, Col, Empty, Row, Select, Space, Spin, Tabs, Typography } from "antd";
-import { Download, ImagePlus, ScanLine } from "lucide-react";
+import { Download, ScanLine } from "lucide-react";
 import {
   createReconstruction,
   listReconstructions,
@@ -12,12 +12,12 @@ import type { LesionObservation } from "../../../domain/skinProgress";
 import {
   isPending,
   preferredReconstruction,
+  visitsNeedingModel,
   type CameraView,
   type Reconstruction,
   type SegmentationBox, type SegmentationPoint,
 } from "./logic";
 import { MaskEditor } from "./MaskEditor";
-import { NewVisitModal } from "./NewVisitModal";
 import { ReconstructionCompare } from "./ReconstructionCompare";
 import { ReconstructionDetails } from "./ReconstructionDetails";
 import { SurfaceViewer } from "./SurfaceViewer";
@@ -28,6 +28,20 @@ const { Text } = Typography;
 const POLL_MS = 3000;
 const visitLabel = (observation: LesionObservation) =>
   new Date(observation.capturedAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+
+/** Outlines the photo automatically and queues its model; throws why it could not. */
+async function buildAutomatically(observationId: string, sourceAssetId: string) {
+  const proposal = await segmentLesionPhoto(observationId, sourceAssetId, []);
+  if (!proposal.quality.usable) throw new Error(proposal.quality.blocking.join(" "));
+  if (proposal.method === "none") throw new Error(proposal.warnings[0] ?? "Không tự khoanh được tổn thương.");
+  const bytes = Uint8Array.from(atob(proposal.maskPngBase64), (char) => char.charCodeAt(0));
+  await createReconstruction(observationId, {
+    sourceAssetId,
+    segmentationMethod: proposal.method,
+    maskEdited: false,
+    mask: new Blob([bytes], { type: "image/png" }),
+  });
+}
 
 function ModelView({
   item,
@@ -119,12 +133,10 @@ export function Lesion3dWorkspace({
   lesionId,
   observations,
   canWrite,
-  onVisitCreated,
 }: {
   lesionId: string;
   observations: LesionObservation[];
   canWrite: boolean;
-  onVisitCreated: () => void;
 }) {
   const { message } = App.useApp();
   const [items, setItems] = useState<Reconstruction[]>();
@@ -133,7 +145,9 @@ export function Lesion3dWorkspace({
   const [assetId, setAssetId] = useState<string>();
   const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [addingVisit, setAddingVisit] = useState(false);
+  // Visits already tried in this session; a text means it needs a manual outline.
+  const [tried, setTried] = useState<Record<string, string | null>>({});
+  const building = useRef(false);
 
   const reload = useCallback(
     (signal?: AbortSignal) =>
@@ -167,6 +181,26 @@ export function Lesion3dWorkspace({
     () => observations.filter((o) => o.imageAssets.some((a) => a.type === "ORIGINAL")),
     [observations],
   );
+  const next =
+    canWrite && items ? visitsNeedingModel(visits, items).find((visit) => !(visit.id in tried)) : undefined;
+
+  // One visit at a time; finishing one moves `next` to the following one.
+  useEffect(() => {
+    const asset = next?.imageAssets.find((a) => a.type === "ORIGINAL");
+    if (!next || !asset || building.current) return;
+    building.current = true;
+    const done = (failure: string | null) => {
+      building.current = false;
+      setTried((current) => ({ ...current, [next.id]: failure }));
+    };
+    buildAutomatically(next.id, asset.id)
+      .then(() => reload())
+      .then(() => done(null))
+      .catch((cause: unknown) => done(cause instanceof Error ? cause.message : "Không tự dựng được mô hình."));
+  }, [next, reload]);
+
+  const failures = visits.filter((visit) => tried[visit.id] && !items?.some((i) => i.observationId === visit.id));
+
   const observation = visits.find((o) => o.id === observationId) ?? visits[visits.length - 1];
   const photos = observation?.imageAssets.filter((a) => a.type === "ORIGINAL") ?? [];
   const remembered = observation && preferredReconstruction(items ?? [], observation.id);
@@ -200,7 +234,7 @@ export function Lesion3dWorkspace({
   };
 
   const perVisit = !observation ? (
-    <Empty description="Chưa có lần khám nào có ảnh gốc." />
+    <Empty description="Chưa có ảnh nào. Tải ảnh ở mục thiết lập so sánh tiến triển bên dưới." />
   ) : (
     <div className={styles.compare}>
       <div className={styles.compareControls}>
@@ -290,31 +324,32 @@ export function Lesion3dWorkspace({
           showIcon
           message="Bản demo nghiên cứu: bề mặt 2.5D ước tính từ ảnh, không phải bản quét y khoa và không dùng để chẩn đoán."
         />
-        {canWrite && (
-          <Button icon={<ImagePlus size={14} />} onClick={() => setAddingVisit(true)}>
-            Thêm lần khám (1–3 ảnh)
-          </Button>
+        {next && (
+          <Alert
+            type="info"
+            showIcon
+            icon={<Spin size="small" />}
+            message={`Đang tự khoanh vùng và dựng mô hình cho ảnh ngày ${visitLabel(next)}…`}
+          />
         )}
+        {failures.map((visit) => (
+          <Alert
+            key={visit.id}
+            type="warning"
+            showIcon
+            message={`Ảnh ngày ${visitLabel(visit)}: ${tried[visit.id]}`}
+            description="Vào tab “Theo lần khám”, chọn lần này và bấm “Phân đoạn ảnh này” để khoanh tay."
+          />
+        ))}
         <Tabs
           destroyOnHidden
+          defaultActiveKey={visits.length > 1 ? "compare" : "visit"}
           items={[
             { key: "visit", label: "Theo lần khám", children: perVisit },
             { key: "compare", label: "So sánh hai lần khám", children: <ReconstructionCompare items={items} /> },
           ]}
         />
       </Space>
-      {addingVisit && (
-        <NewVisitModal
-          lesionId={lesionId}
-          onClose={() => setAddingVisit(false)}
-          onCreated={(id) => {
-            setAddingVisit(false);
-            setObservationId(id);
-            setAssetId(undefined);
-            onVisitCreated();
-          }}
-        />
-      )}
     </>
   );
 }

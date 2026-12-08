@@ -668,7 +668,6 @@ export function DermaTimeline({
         lesionId={bundle.lesion.id}
         observations={bundle.observations}
         canWrite={canCreateClinicalData}
-        onVisitCreated={retry}
       />
 
       {validObservationCount < 2 ? (

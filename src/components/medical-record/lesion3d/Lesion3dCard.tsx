@@ -12,14 +12,15 @@ export function Lesion3dCard(props: {
   lesionId: string;
   observations: LesionObservation[];
   canWrite: boolean;
-  onVisitCreated: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  // Open by itself once there are photos, so models are built without extra clicks.
+  const [chosen, setOpen] = useState<boolean>();
+  const open = chosen ?? props.observations.some((o) => o.imageAssets.some((a) => a.type === "ORIGINAL"));
   return (
     <Card
       title="Mô hình bề mặt 3D (nghiên cứu)"
       extra={
-        <Button type={open ? "default" : "primary"} icon={<Box size={14} />} onClick={() => setOpen((value) => !value)}>
+        <Button type={open ? "default" : "primary"} icon={<Box size={14} />} onClick={() => setOpen(!open)}>
           {open ? "Thu gọn" : "Mở trình xem 3D"}
         </Button>
       }
