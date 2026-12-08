@@ -260,6 +260,20 @@ function latestVital(vitals: VitalObservation[], type: string): VitalObservation
     .sort((a, b) => b.observedAt.localeCompare(a.observedAt))[0];
 }
 
+/**
+ * Máy chủ từ chối chuỗi rỗng: ô chưa từng điền thì không gửi, ô vừa xoá nội dung thì gửi null.
+ * `previous` là bản ghi đang sửa; thêm mới thì không có.
+ */
+function withoutBlanks(values: Record<string, unknown>, previous?: object | null): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    const text = typeof value === 'string' ? value.trim() : value;
+    if (text !== undefined && text !== null && text !== '') body[key] = text;
+    else if (previous && (previous as Record<string, unknown>)[key]) body[key] = null;
+  }
+  return body;
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -291,6 +305,16 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
   const allergies = record?.allergies ?? [];
   const vitals = record?.vitals ?? [];
   const narrative = record?.narrative;
+  const hasNarrative = [
+    narrative?.occupation,
+    narrative?.chiefComplaint,
+    narrative?.medicalHistory,
+    narrative?.familyHistory,
+    narrative?.currentSymptoms,
+    narrative?.lifestyle,
+    narrative?.surgicalHistory,
+    narrative?.vaccinationNotes,
+  ].some((value) => value?.trim());
   const problemList = record?.problemList ?? [];
   const currentMedications = record?.currentMedications ?? [];
   const knowledgeState = record?.summary.allergyKnowledgeState ?? { state: 'unknown' as const };
@@ -339,12 +363,14 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
     try {
       const values = await narrativeForm.validateFields();
       setNarrativeSaving(true);
-      await updateNarrative(patientId, values as Parameters<typeof updateNarrative>[1]);
+      const body = withoutBlanks(values as Record<string, unknown>, narrative);
+      await updateNarrative(patientId, body as Parameters<typeof updateNarrative>[1]);
       void message.success('Đã lưu thông tin');
       setNarrativeOpen(false);
       onRecordUpdated?.();
-    } catch {
-      // form validation errors shown inline
+    } catch (err) {
+      // Lỗi nhập liệu của form đã hiện dưới từng ô (không phải Error); còn lại là lỗi gọi máy chủ.
+      if (err instanceof Error) void message.error(err.message || 'Không thể lưu. Vui lòng thử lại.');
     } finally {
       setNarrativeSaving(false);
     }
@@ -365,18 +391,19 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
       const values = await problemForm.validateFields();
       setProblemSaving(true);
       if (editProblemId) {
-        await updateProblemEntry(patientId, editProblemId, values as Parameters<typeof updateProblemEntry>[2]);
+        const previous = problemList.find((entry) => entry.id === editProblemId);
+        await updateProblemEntry(patientId, editProblemId, withoutBlanks(values as Record<string, unknown>, previous) as Parameters<typeof updateProblemEntry>[2]);
         void message.success('Đã cập nhật danh sách vấn đề');
       } else {
-        await addProblemEntry(patientId, values as Parameters<typeof addProblemEntry>[1]);
+        await addProblemEntry(patientId, withoutBlanks(values as Record<string, unknown>) as unknown as Parameters<typeof addProblemEntry>[1]);
         void message.success('Đã thêm vào danh sách vấn đề');
       }
       setAddProblemOpen(false);
       setEditProblemId(null);
       problemForm.resetFields();
       onRecordUpdated?.();
-    } catch {
-      // validation error shown inline
+    } catch (err) {
+      if (err instanceof Error) void message.error(err.message || 'Không thể lưu. Vui lòng thử lại.');
     } finally {
       setProblemSaving(false);
     }
@@ -397,18 +424,19 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
       const values = await medForm.validateFields();
       setMedSaving(true);
       if (editMedId) {
-        await updateCurrentMedication(patientId, editMedId, values as Parameters<typeof updateCurrentMedication>[2]);
+        const previous = currentMedications.find((med) => med.id === editMedId);
+        await updateCurrentMedication(patientId, editMedId, withoutBlanks(values as Record<string, unknown>, previous) as Parameters<typeof updateCurrentMedication>[2]);
         void message.success('Đã cập nhật thuốc đang dùng');
       } else {
-        await addCurrentMedication(patientId, values as Parameters<typeof addCurrentMedication>[1]);
+        await addCurrentMedication(patientId, withoutBlanks(values as Record<string, unknown>) as unknown as Parameters<typeof addCurrentMedication>[1]);
         void message.success('Đã thêm thuốc đang dùng');
       }
       setAddMedOpen(false);
       setEditMedId(null);
       medForm.resetFields();
       onRecordUpdated?.();
-    } catch {
-      // validation error shown inline
+    } catch (err) {
+      if (err instanceof Error) void message.error(err.message || 'Không thể lưu. Vui lòng thử lại.');
     } finally {
       setMedSaving(false);
     }
@@ -851,12 +879,12 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
 
             <Divider style={{ margin: '10px 0' }} />
 
-            {/* Patient narrative — always marked as patient-provided */}
+            {/* Patient narrative — marked as patient-provided once something is filled in */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <Space>
                   <Text strong style={{ fontSize: 13 }}>Thông tin bệnh nhân tự khai</Text>
-                  <Tag color="blue" style={{ fontSize: 10, padding: '0 4px' }}>Bạn đã cung cấp</Tag>
+                  {hasNarrative && <Tag color="blue" style={{ fontSize: 10, padding: '0 4px' }}>Bạn đã cung cấp</Tag>}
                 </Space>
                 <Button
                   size="small"

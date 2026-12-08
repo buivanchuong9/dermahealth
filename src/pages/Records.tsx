@@ -9,7 +9,7 @@ import { DragHandle } from '../components/common/DragHandle';
 import { IconActionButton } from '../components/common/IconActionButton';
 import { DragConfirmDialog, type PendingDrop } from '../components/common/DragConfirmDialog';
 import {
-  Card, Row, Col, Tag, Button, Modal, Input, Select, Alert, Typography, List, Space, App as AntApp,
+  Card, Row, Col, Tag, Button, Modal, Input, Select, Alert, Typography, List, Space, App as AntApp, Upload as AntUpload,
 } from 'antd';
 import { TabPanel } from '../components/common/TabPanel';
 import {
@@ -22,9 +22,9 @@ import { encounterRepository, medicalRecordRepository, clinicalOrderRepository, 
 import {
   getEncounterMedicalRecord,
   getEncounterDocuments,
+  createEncounterDocument,
   getEncounterPrescriptions,
   getMedicalRecordCompletionCheck,
-  createEncounterDocument,
   signMedicalRecord,
   addMedicalRecordAddendum,
   reopenMedicalRecord,
@@ -33,6 +33,7 @@ import {
   type MedicalRecordCompletionCheck,
   type MedicalRecordBreakGlassGrant,
 } from '../api/medicalRecord';
+import { uploadFile } from '../api/uploads';
 import {
   getEncounterClinicalPlan,
   getEncounterClinicalPlanRevisions,
@@ -280,6 +281,8 @@ function EMRWorkspace() {
   const [reopenReason, setReopenReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [breakGlassGrant, setBreakGlassGrant] = useState<MedicalRecordBreakGlassGrant | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const { message: toast } = AntApp.useApp();
   const [breakGlassReason, setBreakGlassReason] = useState('');
   const [breakGlassMfaCode, setBreakGlassMfaCode] = useState('');
   const [breakGlassLoading, setBreakGlassLoading] = useState(false);
@@ -408,11 +411,22 @@ function EMRWorkspace() {
   const isDoctor = hasRoleAccess(role, ['doctor']);
   const isAdmin = hasRoleAccess(role, ['medical_administrator']);
 
-  const uploadDocument = () => {
+  // Tải tệp lên trước để lấy fileId, rồi gắn vào tài liệu của lượt khám.
+  const uploadDocument = async (file: File) => {
     setError(null);
-    createEncounterDocument(encounter.id, { type: 'other', fileName: `tai-lieu-${Date.now()}.pdf` })
-      .then((row) => medicalRecordRepository.documents().upsert(row))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+    setUploading(true);
+    try {
+      const { fileId } = await uploadFile(file, 'clinical-document');
+      medicalRecordRepository.documents().upsert(
+        await createEncounterDocument(encounter.id, { type: 'other', fileId }),
+      );
+      toast.success(`Đã tải lên ${file.name}`);
+    } catch (err) {
+      // Thông báo nổi: khung lỗi ở đầu trang nằm ngoài tầm nhìn khi đang ở thẻ tài liệu.
+      toast.error(`Không tải lên được: ${err instanceof Error ? err.message : String(err)}`, 8);
+    } finally {
+      setUploading(false);
+    }
   };
   const refreshRecord = () =>
     getEncounterMedicalRecord(encounter.id)
@@ -705,7 +719,22 @@ function EMRWorkspace() {
               />
             </Card>
 
-            <Card title={<span className="records-card-title"><FileText size={16} /> Tài liệu lâm sàng</span>} extra={<Button size="small" icon={<Upload size={13} />} onClick={uploadDocument}>Tải lên</Button>}>
+            <Card
+              title={<span className="records-card-title"><FileText size={16} /> Tài liệu lâm sàng</span>}
+              extra={(
+                <AntUpload
+                  accept="image/*,application/pdf"
+                  showUploadList={false}
+                  disabled={uploading}
+                  beforeUpload={(file) => {
+                    void uploadDocument(file);
+                    return false;
+                  }}
+                >
+                  <Button size="small" loading={uploading} icon={<Upload size={13} />}>Tải lên</Button>
+                </AntUpload>
+              )}
+            >
               <List
                 size="small"
                 dataSource={encounterDocs}

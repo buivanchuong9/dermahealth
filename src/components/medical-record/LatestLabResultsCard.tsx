@@ -1,10 +1,10 @@
 import React from 'react';
-import { Card, Typography, Empty, Tag } from 'antd';
+import { Card, Typography, Empty, Table, Tag } from 'antd';
 import { Activity } from 'lucide-react';
 import type { LifetimeMedicalRecord, LifetimeRecordClinicalItem } from '../../api/lifetimeMedicalRecord';
 import { recordStatusLabel } from '../../domain/medicalLabels';
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
 
 interface LatestLabResultsCardProps {
   record?: LifetimeMedicalRecord;
@@ -33,40 +33,25 @@ export const LatestLabResultsCard: React.FC<LatestLabResultsCardProps> = ({ reco
       }
     >
       {labItems.length > 0 ? (
-        <div className="emr-lab-table-wrapper">
-          <table className="emr-lab-table">
-            <thead>
-              <tr>
-                <th>Xét nghiệm / Chỉ định</th>
-                <th>Giá trị kết quả</th>
-                <th>Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody>
-              {labItems.map((item, idx) => (
-                <tr key={item.id || idx}>
-                  <td className="emr-lab-cell-name">
-                    <strong>{item.display}</strong>
-                    {item.code && <small style={{ display: 'block', color: '#64748b' }}>Mã: {item.code}</small>}
-                  </td>
-                  <td className="emr-lab-cell-val">
-                    <span className="emr-lab-value val-normal">
-                      {item.value || 'Đã thực hiện'}
-                    </span>
-                  </td>
-                  <td>
-                    <Tag color="blue" bordered={false}>{item.status ? recordStatusLabel(item.status) : 'Hoàn tất'}</Tag>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="Chưa có chỉ định cận lâm sàng trong hồ sơ"
+        <Table<LifetimeRecordClinicalItem>
+          className="emr-table"
+          pagination={false}
+          rowKey={(item) => item.id || item.display}
+          dataSource={labItems}
+          scroll={{ x: 560, y: 320 }}
+          columns={[
+            { title: 'Xét nghiệm / Chỉ định', dataIndex: 'display' },
+            { title: 'Mã', width: 120, render: (_, item) => item.code || '—' },
+            { title: 'Kết quả', render: (_, item) => item.value || <Text type="secondary">Chưa có kết quả</Text> },
+            {
+              title: 'Trạng thái',
+              width: 180,
+              render: (_, item) => (item.status ? <Tag color="blue">{recordStatusLabel(item.status)}</Tag> : '—'),
+            },
+          ]}
         />
+      ) : (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có chỉ định cận lâm sàng trong hồ sơ" />
       )}
     </Card>
   );

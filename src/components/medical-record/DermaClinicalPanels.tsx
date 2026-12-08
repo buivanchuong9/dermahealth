@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Collapse, Descriptions, Drawer, Form, Input, Select, Space, Tag, Typography, App as AntApp } from 'antd';
 import { Camera, Eye, FileCheck2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { doctorName } from '../../domain/medicalLabels';
 import { humanizeClinicalText } from '../../domain/skinLabels';
 import { createAdverseEvent } from '../../api/lifetimeMedicalRecord';
 import {
@@ -347,7 +348,7 @@ export function ExplainabilityPanel({
           </div>
           {latestReview && (
             <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 4 }}>
-              Bác sĩ {latestReview.reviewerName} · {new Date(latestReview.reviewedAt).toLocaleDateString('vi-VN')}
+              {doctorName(latestReview.reviewerName)} · {new Date(latestReview.reviewedAt).toLocaleDateString('vi-VN')}
             </Text>
           )}
         </div>

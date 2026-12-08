@@ -102,7 +102,8 @@ export interface CreatePrescriptionRequest {
 // medicalRecordService.uploadDocument, not confirmed against the spec.
 export interface CreateClinicalDocumentRequest {
   type: string;
-  fileName: string;
+  /** fileId trả về từ POST /api/v1/uploads. Server tự lấy tên tệp từ đây và từ chối fileName. */
+  fileId: string;
   workflowTaskId?: string;
   clinicalOrderId?: string;
 }
