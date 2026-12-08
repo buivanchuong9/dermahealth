@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { App, Button, Form, Input, InputNumber, Modal, Select, Space } from "antd";
+import { App, Button, Form, Input, InputNumber, Modal, Select, Space, Typography } from "antd";
 import {
   runVisitAction,
   type VisitAction,
@@ -7,6 +7,8 @@ import {
   type VisitDetail,
 } from "../../api/visit";
 import { errorText } from "./shared";
+import { listProducts, type Product } from "../../api/pharmacy";
+import SuggestionFields from "../pharmacy/SuggestionFields";
 
 type FormKind = "reason" | "note" | "tests" | "results" | "rejectSample" | "conclusion";
 
@@ -24,8 +26,6 @@ const ACTIONS: Record<VisitAction, { label: string; form?: FormKind; primary?: b
   return_to_exam: { label: "Quay lại sửa phiếu" },
   sign_electronic: { label: "Ký điện tử", primary: true },
   confirm_paper_signature: { label: "Xác nhận đã ký bản giấy" },
-  dispense: { label: "Đã bán và giao thuốc", primary: true },
-  close_without_purchase: { label: "Đóng, không mua tại quầy" },
   add_addendum: { label: "Bổ sung phiếu", form: "note" },
 };
 
@@ -40,6 +40,7 @@ interface FormValues {
   diagnosis?: string;
   advice?: string;
   medications?: VisitActionPayload["medications"];
+  suggestedProducts?: VisitActionPayload["suggestedProducts"];
 }
 
 export default function VisitActions({ visit, onDone, onFailed }: {
@@ -52,6 +53,8 @@ export default function VisitActions({ visit, onDone, onFailed }: {
   // Giữ version lúc mở hộp thoại: người khác sửa trong lúc đang nhập thì máy chủ trả 409.
   const [open, setOpen] = useState<{ action: VisitAction; version: number }>();
   const [busy, setBusy] = useState(false);
+  // undefined: chưa tải được danh mục, khi đó không gửi gợi ý sản phẩm.
+  const [products, setProducts] = useState<Product[]>();
   const kind = open && ACTIONS[open.action].form;
 
   const send = async (action: VisitAction, version: number, payload?: VisitActionPayload) => {
@@ -76,7 +79,13 @@ export default function VisitActions({ visit, onDone, onFailed }: {
           diagnosis: visit.diagnosis ?? "",
           advice: visit.advice ?? "",
           medications: visit.medications,
+          suggestedProducts: (visit.productSuggestions ?? []).map(({ productId, quantity, note }) => ({
+            productId,
+            quantity,
+            note: note ?? undefined,
+          })),
         });
+        listProducts().then(setProducts, () => setProducts(undefined));
       }
       setOpen({ action, version: visit.version });
       return;
@@ -96,7 +105,12 @@ export default function VisitActions({ visit, onDone, onFailed }: {
           .filter(([, result]) => result?.trim())
           .map(([testId, result]) => ({ testId, result }))
       : undefined;
-    void send(open.action, open.version, { ...values, results });
+    const { suggestedProducts, ...rest } = values;
+    void send(open.action, open.version, {
+      ...rest,
+      results,
+      ...(open.action === "submit_conclusion" && products ? { suggestedProducts: suggestedProducts ?? [] } : {}),
+    });
   };
 
   return (
@@ -170,6 +184,12 @@ export default function VisitActions({ visit, onDone, onFailed }: {
                   </Space>
                 )}
               </Form.List>
+              {products && (
+                <>
+                  <Typography.Title level={5}>Gợi ý sản phẩm của phòng khám (không bắt buộc)</Typography.Title>
+                  <SuggestionFields name="suggestedProducts" products={products} />
+                </>
+              )}
             </>
           )}
         </Form>

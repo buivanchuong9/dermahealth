@@ -1,7 +1,7 @@
 // Phòng xét nghiệm. Hợp đồng đầy đủ: docs/xet-nghiem-api.md
 // Bác sĩ chỉ định xét nghiệm thì máy chủ lưu một phiếu xét nghiệm (kèm trạng thái) vào cơ sở dữ liệu;
 // phòng xét nghiệm đọc danh sách phiếu đó. Máy chủ quyết định trạng thái và thao tác được phép.
-import { http } from "./http";
+import { fetchBlob, http } from "./http";
 
 export type LabOrderStatus = "pending" | "received" | "processing" | "completed";
 export type LabOrderAction = "receive" | "start_processing" | "return_results";
@@ -68,3 +68,6 @@ export const returnLabResults = (order: LabOrder, results: Array<{ testId: strin
     version: order.version,
     results,
   });
+
+/** Tải một tệp đính kèm của phiếu (`url` trong `attachments`, cùng origin, kèm token). */
+export const downloadLabAttachment = (url: string) => fetchBlob(url);

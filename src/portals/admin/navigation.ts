@@ -1,4 +1,4 @@
-import { Activity, Calendar, Clock, Cpu, Heart, Home, Inbox, KeyRound, FlaskConical, ListChecks, MapPinned, MessageCircle, MonitorPlay, ScanLine, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
+import { Activity, Calendar, Clock, Cpu, Heart, Home, Inbox, KeyRound, FlaskConical, ListChecks, MapPinned, MessageCircle, MonitorPlay, Package, Pill, ScanLine, ShoppingBag, Settings, Stethoscope, User, UserPlus, Workflow } from 'lucide-react';
 import { getUnreadCount } from '../../api/chat';
 import { getGroupsUnread } from './groups/api';
 import type { PortalNavigation } from '../../shared/navigation';
@@ -21,6 +21,9 @@ export const navigation: PortalNavigation = {
     ],
   },
   { key: '/app/lab', label: 'Phòng xét nghiệm', icon: FlaskConical, capability: 'screen.lab' },
+  { key: '/app/pharmacy', label: 'Phiếu khám & gợi ý', icon: Pill, capability: 'screen.pharmacy' },
+  { key: '/app/pharmacy/orders', label: 'Đơn đặt online', icon: ShoppingBag, capability: 'screen.pharmacy' },
+  { key: '/app/pharmacy/products', label: 'Sản phẩm & quầy thuốc', icon: Package, capability: 'screen.pharmacy' },
   {
     key: 'group:treatment', label: 'Điều trị', icon: Activity,
     children: [

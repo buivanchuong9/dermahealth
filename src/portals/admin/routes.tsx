@@ -35,16 +35,20 @@ const VisitList = lazy(() => import('../../pages/visits/VisitList'));
 const ScanVisit = lazy(() => import('../../pages/visits/ScanVisit'));
 const ClinicRooms = lazy(() => import('../../pages/visits/ClinicRooms'));
 const LabWorklist = lazy(() => import('../../pages/lab/LabWorklist'));
+const PharmacyVisits = lazy(() => import('../../pages/pharmacy/PharmacyVisits'));
+const ProductOrders = lazy(() => import('../../pages/pharmacy/ProductOrders'));
+const Products = lazy(() => import('../../pages/pharmacy/Products'));
 const Support = lazy(() => import('../../pages/Support'));
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
 const InboxPage = lazy(() => import('./inbox/InboxPage'));
 const GroupsPage = lazy(() => import('./groups/GroupsPage'));
 const SystemLoadPage = lazy(() => import('./load/SystemLoadPage'));
 
-/** Kỹ thuật viên xét nghiệm không có trang tổng quan: về thẳng phòng xét nghiệm. */
+/** Kỹ thuật viên xét nghiệm và dược sĩ không có trang tổng quan: về thẳng nơi làm việc. */
 function DashboardEntry() {
   const { role } = useAppState();
   if (role === 'lab_technician') return <Navigate to="/app/lab" replace />;
+  if (role === 'pharmacist') return <Navigate to="/app/pharmacy" replace />;
   return (
     <RoleProtectedRoute capability="screen.dashboard" permissions={['module.dashboard.view']} featureName="Tổng quan">
       <AdminDashboard />
@@ -98,6 +102,9 @@ export default function PortalRoutes() {
         <Route path="visits" element={<RoleProtectedRoute capability="screen.visits" featureName="Lượt khám trong ngày"><VisitList /></RoleProtectedRoute>} />
         <Route path="clinic-rooms" element={<RoleProtectedRoute capability="screen.clinic-rooms" featureName="Phòng khám và ca trực"><ClinicRooms /></RoleProtectedRoute>} />
         <Route path="lab" element={<RoleProtectedRoute capability="screen.lab" featureName="Phòng xét nghiệm"><LabWorklist /></RoleProtectedRoute>} />
+        <Route path="pharmacy" element={<RoleProtectedRoute capability="screen.pharmacy" featureName="Phiếu khám và gợi ý"><PharmacyVisits /></RoleProtectedRoute>} />
+        <Route path="pharmacy/orders" element={<RoleProtectedRoute capability="screen.pharmacy" featureName="Đơn đặt online"><ProductOrders /></RoleProtectedRoute>} />
+        <Route path="pharmacy/products" element={<RoleProtectedRoute capability="screen.pharmacy" featureName="Sản phẩm và quầy thuốc"><Products /></RoleProtectedRoute>} />
         <Route path="system-load" element={<RoleProtectedRoute capability="screen.system-load" featureName="Tải hệ thống"><SystemLoadPage /></RoleProtectedRoute>} />
         <Route path="settings" element={<RoleProtectedRoute capability="screen.settings" permissions={['module.settings.access']} featureName="Cài đặt"><SettingsPage /></RoleProtectedRoute>} />
         <Route path="support" element={<RoleProtectedRoute capability="screen.support" permissions={['module.support.access']} featureName="Hỗ trợ"><Support /></RoleProtectedRoute>} />

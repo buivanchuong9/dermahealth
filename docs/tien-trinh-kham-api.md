@@ -19,8 +19,7 @@ File frontend: `src/api/visit.ts`, `src/pages/visits/`, `src/domain/visitSheet.t
 | `awaiting_results` | Đã lấy mẫu, chờ kết quả |
 | `results_ready` | Đủ kết quả, bệnh nhân chờ được gọi lại |
 | `awaiting_signature` | Đã có chẩn đoán, chờ bác sĩ ký |
-| `awaiting_pharmacy` | Đã ký, có đơn thuốc, chờ mua thuốc |
-| `closed` | Hoàn tất |
+| `closed` | Đã xong (bác sĩ đã ký) |
 
 ## 2. Chuyển trạng thái
 
@@ -39,11 +38,9 @@ Máy chủ kiểm tra quyền và trạng thái cho **mọi** thao tác. Fronten
 | `record_results` | `awaiting_results` | `results_ready` khi đủ mọi kết quả, chưa đủ thì giữ nguyên | Kỹ thuật viên | `results`: `[{testId, result}]` |
 | `submit_conclusion` | `in_exam` | `awaiting_signature` | Bác sĩ | `diagnosis`, `advice?`, `medications` (có thể rỗng) |
 | `return_to_exam` | `awaiting_signature` | `in_exam` | Bác sĩ | |
-| `sign_electronic` | `awaiting_signature` | `awaiting_pharmacy` nếu có thuốc, không thì `closed` | Bác sĩ | |
+| `sign_electronic` | `awaiting_signature` | `closed` | Bác sĩ | |
 | `confirm_paper_signature` | `awaiting_signature` | như trên | Bác sĩ | |
-| `dispense` | `awaiting_pharmacy` | `closed` | Dược sĩ (đã thu tiền thuốc) | |
-| `close_without_purchase` | `awaiting_pharmacy` | `closed` | Dược sĩ, lễ tân | |
-| `add_addendum` | `awaiting_pharmacy`, `closed` | giữ nguyên | Bác sĩ | `note` |
+| `add_addendum` | `closed` | giữ nguyên | Bác sĩ | `note` |
 
 `medications`: `[{ name, dose, frequency, durationDays, instructions? }]`.
 
@@ -68,7 +65,7 @@ Phiếu đã ký thì không sửa trực tiếp, chỉ bổ sung bằng `add_ad
 
 **Xét nghiệm:** mỗi mẫu có `sampleCode` duy nhất, gắn với đúng lượt khám.
 
-**Ký xong:** gửi phiếu và đơn thuốc cho bệnh nhân, đơn thuốc cho hiệu thuốc.
+**Ký xong:** gửi phiếu và đơn thuốc cho bệnh nhân; phiếu vào danh sách "Chờ gợi ý" của dược sĩ (`docs/nha-thuoc-api.md`).
 
 **Thông báo:** đặt lịch xong báo cho bác sĩ và bệnh nhân; `record_results` (đủ) báo cho bác sĩ.
 
@@ -85,7 +82,7 @@ Quầy tiếp đón vẫn gọi `POST /check-ins`, `/queue-tickets` như trướ
 
 ### Quyền và dữ liệu cần chuẩn bị
 
-- Các API mới kiểm tra theo vai trò (cột "Ai làm" ở mục 2), chưa có mã quyền riêng. "Điều dưỡng, kỹ thuật viên, dược sĩ" là `nurse`, `lab_technician`, `pharmacist`; lễ tân là `receptionist`; quản trị y tế và quản trị cấp cao là `medical_administrator`, `super_administrator`.
+- Các API mới kiểm tra theo vai trò (cột "Ai làm" ở mục 2), chưa có mã quyền riêng. "Điều dưỡng, kỹ thuật viên" là `nurse`, `lab_technician`; dược sĩ (`pharmacist`) không dùng các API ở đây; lễ tân là `receptionist`; quản trị y tế và quản trị cấp cao là `medical_administrator`, `super_administrator`.
 - Mã quyền của các màn hình cũ (lịch hẹn, tiếp đón, check-in, hàng đợi) theo `docs/api-phan-quyen.md`.
 - Cần có sẵn: tài khoản cho từng vai trò, phòng khám, ca trực của bác sĩ.
 ### Mã QR của phiếu
@@ -200,13 +197,12 @@ Chỉ quản trị y tế và quản trị cấp cao được thêm, sửa, xóa
 
 - `POST /appointments` nhận thêm `reason` (chuỗi, không bắt buộc, tối đa 500 ký tự), tạo lịch `upcoming` kèm phiếu và `qrCode`.
 - Bỏ hai trạng thái `pending`, `rejected`. Lịch cũ đang `pending` thì chuyển thành `upcoming` và tạo phiếu bù.
-- Các trạng thái từ `confirmed` đến `awaiting_pharmacy` ứng với `upcoming`; `closed` ứng với `done`; `no_show` ứng với `missed`.
+- Các trạng thái từ `confirmed` đến `awaiting_signature` ứng với `upcoming`; `closed` ứng với `done`; `no_show` ứng với `missed`.
 
 ## 5. Chưa quyết, chưa làm
 
 Frontend chưa có (làm API cũng chưa dùng được):
 
-- Màn hình riêng cho hiệu thuốc: dược sĩ đang dùng trang "Lượt khám trong ngày".
 - Xem ảnh bệnh ngay trên phiếu: mới chỉ tải về.
 - Quét bằng webcam cần trang mở qua https (hoặc localhost).
 
