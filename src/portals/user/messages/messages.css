@@ -47,3 +47,6 @@
   .messages-list { flex: 0 0 auto; flex-direction: row; overflow-x: auto; }
   .messages-list button { width: 220px; }
 }
+
+/* Name on the left, the video call button on the right. */
+.messages-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
