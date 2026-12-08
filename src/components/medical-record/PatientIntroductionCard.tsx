@@ -282,9 +282,17 @@ interface Props {
   record?: LifetimeMedicalRecord;
   patientId: string;
   onRecordUpdated?: () => void;
+  /** Bác sĩ xem hồ sơ: ẩn mọi nút thêm/sửa và cách xưng "Bạn". */
+  readOnly?: boolean;
+  title?: string;
+  /** Nội dung thêm ở cuối cột trái, cột phải. */
+  leftExtra?: React.ReactNode;
+  rightExtra?: React.ReactNode;
 }
 
-export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, onRecordUpdated }) => {
+export const PatientIntroductionCard: React.FC<Props> = ({
+  record, patientId, onRecordUpdated, readOnly = false, title = 'Giới thiệu về tôi', leftExtra, rightExtra,
+}) => {
   const { message } = AntApp.useApp();
   const { role, currentUser } = useAppState();
   const [addAllergyOpen, setAddAllergyOpen] = useState(false);
@@ -457,7 +465,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
       <Card bordered={false} className="emr-card emr-intro-card" style={{ marginBottom: 16 }}>
         <Title level={5} style={{ margin: '0 0 16px', color: '#0f172a', fontWeight: 700, fontSize: 15 }}>
           <User size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-          Giới thiệu về tôi
+          {title}
         </Title>
 
         <Row gutter={[24, 16]}>
@@ -575,14 +583,14 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                   <Tag color="red">{problemList.filter((p) => p.status === 'active').length} đang mắc</Tag>
                 )}
               </Space>
-              <Button
+              {!readOnly && <Button
                 size="small"
                 type="dashed"
                 icon={<Plus size={12} />}
                 onClick={() => { problemForm.resetFields(); setEditProblemId(null); setAddProblemOpen(true); }}
               >
                 Thêm
-              </Button>
+              </Button>}
             </div>
             {problemList.length === 0 && (
               <Text type="secondary" style={{ fontSize: 12, fontStyle: 'italic' }}>Chưa có chẩn đoán bền vững nào được ghi nhận</Text>
@@ -626,9 +634,9 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                     </div>
                     <Space size={4} direction="vertical" style={{ alignItems: 'flex-end', flexShrink: 0 }}>
                       <Tooltip title={`Thêm bởi: ${entry.addedByName ?? entry.addedByUserId} · ${formatDate(entry.addedAt)}`}>
-                        <Text type="secondary" style={{ fontSize: 10, cursor: 'help' }}>{entry.addedByUserId === currentUser?.id ? 'Bạn đã thêm' : 'BS ghi nhận'}</Text>
+                        <Text type="secondary" style={{ fontSize: 10, cursor: 'help' }}>{readOnly ? '' : entry.addedByUserId === currentUser?.id ? 'Bạn đã thêm' : 'BS ghi nhận'}</Text>
                       </Tooltip>
-                      {entry.status === 'active' && (
+                      {!readOnly && entry.status === 'active' && (
                         <Space size={4}>
                           <Tooltip title="Chỉnh sửa">
                             <Button
@@ -678,14 +686,14 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                   <Tag color="blue">{currentMedications.filter((m) => m.active).length}</Tag>
                 )}
               </Space>
-              <Button
+              {!readOnly && <Button
                 size="small"
                 type="dashed"
                 icon={<Plus size={12} />}
                 onClick={() => { medForm.resetFields(); setEditMedId(null); setAddMedOpen(true); }}
               >
                 Thêm
-              </Button>
+              </Button>}
             </div>
             {currentMedications.length === 0 && (
               <Text type="secondary" style={{ fontSize: 12, fontStyle: 'italic' }}>Chưa có thuốc dùng thường xuyên nào được ghi nhận</Text>
@@ -727,9 +735,9 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                     </div>
                     <Space size={4} direction="vertical" style={{ alignItems: 'flex-end', flexShrink: 0 }}>
                       <Tooltip title={`Ghi nhận bởi: ${med.addedByName ?? med.addedByUserId} · ${formatDate(med.addedAt)}`}>
-                        <Text type="secondary" style={{ fontSize: 10, cursor: 'help' }}>{med.addedByUserId === currentUser?.id ? 'Bạn đã thêm' : 'BS ghi nhận'}</Text>
+                        <Text type="secondary" style={{ fontSize: 10, cursor: 'help' }}>{readOnly ? '' : med.addedByUserId === currentUser?.id ? 'Bạn đã thêm' : 'BS ghi nhận'}</Text>
                       </Tooltip>
-                      {med.active && (
+                      {!readOnly && med.active && (
                         <Space size={4}>
                           <Tooltip title="Chỉnh sửa">
                             <Button
@@ -768,6 +776,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
               ))}
             </div>
           </div>
+          {leftExtra}
           </Col>
 
           {/* Allergies + Narrative */}
@@ -786,14 +795,14 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                   </Text>
                   {activeAllergies.length > 0 && <Tag color="error">{activeAllergies.length}</Tag>}
                 </Space>
-                <Button
+                {!readOnly && <Button
                   size="small"
                   type="dashed"
                   icon={<Plus size={12} />}
                   onClick={() => setAddAllergyOpen(true)}
                 >
                   Thêm
-                </Button>
+                </Button>}
               </div>
 
               {/* Knowledge state banner — shown when no active allergy rows */}
@@ -809,7 +818,9 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
               {sortedAllergies.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: activeAllergies.length === 0 ? 0 : 0 }}>
                   {sortedAllergies.map((a) => {
-                    const authority = allergyAuthorityLabel(a);
+                    const authority = readOnly && a.verificationStatus === 'patient_reported'
+                      ? { label: 'Bệnh nhân tự khai', color: 'blue', tooltip: 'Thông tin do bệnh nhân tự khai' }
+                      : allergyAuthorityLabel(a);
                     return (
                       <div
                         key={a.id}
@@ -858,7 +869,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                               </Tooltip>
                             )}
                             {/* Xác nhận lâm sàng là việc của nhân viên y tế, bệnh nhân không thấy */}
-                            {role !== 'patient' && a.verificationStatus === 'patient_reported' && (
+                            {!readOnly && role !== 'patient' && a.verificationStatus === 'patient_reported' && (
                               <Button
                                 type="link"
                                 size="small"
@@ -884,9 +895,9 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <Space>
                   <Text strong style={{ fontSize: 13 }}>Thông tin bệnh nhân tự khai</Text>
-                  {hasNarrative && <Tag color="blue" style={{ fontSize: 10, padding: '0 4px' }}>Bạn đã cung cấp</Tag>}
+                  {hasNarrative && <Tag color="blue" style={{ fontSize: 10, padding: '0 4px' }}>{readOnly ? 'Bệnh nhân cung cấp' : 'Bạn đã cung cấp'}</Tag>}
                 </Space>
-                <Button
+                {!readOnly && <Button
                   size="small"
                   type="dashed"
                   onClick={() => {
@@ -904,7 +915,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                   }}
                 >
                   Chỉnh sửa
-                </Button>
+                </Button>}
               </div>
               {narrative && (
                 <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 8 }}>
@@ -932,6 +943,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({ record, patientId, on
                 </div>
               ))}
             </div>
+            {rightExtra}
           </Col>
         </Row>
       </Card>
