@@ -13,6 +13,7 @@ import {
   type LifetimeRecordEvent,
   type LifetimeRecordEventType,
 } from '../api/lifetimeMedicalRecord';
+import { doctorName } from '../domain/medicalLabels';
 import { useAppState } from '../state/useAppState';
 import { ProfessionalEmpty } from '../components/feedback/ProfessionalEmpty';
 import { ClinicalSummaryBar } from '../components/medical-record/ClinicalSummaryBar';
@@ -65,7 +66,7 @@ function ClinicalTimelineItem({ event }: { event: LifetimeRecordEvent }) {
       </Space>
       <Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 3 }}>
         {formatDate(event.occurredAt)}
-        {event.practitionerName ? ` · BS. ${event.practitionerName}` : ''}
+        {event.practitionerName ? ` · ${doctorName(event.practitionerName)}` : ''}
         {sourceLabel ? ` · ${sourceLabel}` : ''}
       </Text>
       {event.summary && (

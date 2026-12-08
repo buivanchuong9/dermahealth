@@ -69,6 +69,7 @@ import { ResultSummaryCard } from "./PatientRecoveryOverview";
 import { PatientClinicalGPS } from "./PatientClinicalGPS";
 import { Lesion3dCard } from "./lesion3d/Lesion3dCard";
 import { LesionMeasurementCard } from "./measurement/LesionMeasurementCard";
+import { genderLabel } from "../../domain/medicalLabels";
 import styles from "./DermaTimeline.module.scss";
 
 const { Text, Title } = Typography;
@@ -492,7 +493,7 @@ export function DermaTimeline({
             <div>
               <Title level={5}>{patient.name}</Title>
               <Space size={8} wrap>
-                <Text type="secondary">{patient.profile.gender || "Chưa cập nhật"}</Text>
+                <Text type="secondary">{genderLabel(patient.profile.gender)}</Text>
                 {patientAge !== undefined && <Text type="secondary">{patientAge} tuổi</Text>}
                 <Tag>{patient.code || "Chưa có mã BN"}</Tag>
               </Space>

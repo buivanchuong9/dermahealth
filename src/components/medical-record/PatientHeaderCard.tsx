@@ -3,7 +3,7 @@ import { Card, Avatar, Tag, Space, Typography, Row, Col, Divider } from 'antd';
 import { FileText, UserRound } from 'lucide-react';
 import type { Patient, PatientProfile } from '../../domain/core/entities';
 import type { LifetimeMedicalRecord } from '../../api/lifetimeMedicalRecord';
-import { bloodTypeLabel, severityLabel } from '../../domain/medicalLabels';
+import { bloodTypeLabel, genderLabel, severityLabel } from '../../domain/medicalLabels';
 
 const { Title, Text } = Typography;
 
@@ -51,11 +51,7 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
   };
 
   const gender = profile.gender || record?.patient.gender;
-  const genderDisplay = gender === 'male'
-    ? 'Nam'
-    : gender === 'female'
-    ? 'Nữ'
-    : 'Khác';
+  const genderDisplay = genderLabel(gender);
 
   const bloodType = bloodTypeLabel(profile.bloodType || record?.patient.bloodType);
   const phone = profile.phone || record?.patient.phone || 'Chưa cập nhật';

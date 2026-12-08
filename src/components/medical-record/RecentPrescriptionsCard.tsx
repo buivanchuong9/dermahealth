@@ -1,10 +1,10 @@
 import React from 'react';
-import { Card, Typography, Tag, Empty } from 'antd';
+import { Card, Typography, Table, Tag, Empty } from 'antd';
 import { FileText } from 'lucide-react';
-import type { LifetimeMedicalRecord } from '../../api/lifetimeMedicalRecord';
+import type { LifetimeMedicalRecord, LifetimeRecordEvent } from '../../api/lifetimeMedicalRecord';
 import { recordStatusLabel } from '../../domain/medicalLabels';
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 
 interface RecentPrescriptionsCardProps {
   record?: LifetimeMedicalRecord;
@@ -28,36 +28,39 @@ export const RecentPrescriptionsCard: React.FC<RecentPrescriptionsCardProps> = (
         </div>
       }
     >
-      <div className="emr-prescriptions-grid">
-        {rxEvents.length > 0 ? (
-          rxEvents.map((ev) => (
-            <div key={ev.id} className="emr-rx-card">
-              <div className="emr-rx-card__header">
-                <div>
-                  <strong className="emr-rx-code">{ev.title}</strong>
-                  <Text type="secondary" style={{ fontSize: 11.5, display: 'block' }}>
-                    {ev.occurredAt ? new Date(ev.occurredAt).toLocaleDateString('vi-VN') : 'Mới nhất'}
-                  </Text>
-                </div>
-                <Tag color="green" bordered={false}>{ev.status ? recordStatusLabel(ev.status) : 'Đã ghi nhận'}</Tag>
-              </div>
-              <div className="emr-rx-card__body">
-                {ev.medications.map((item, itemIdx) => (
-                  <div key={item.id || itemIdx} className="emr-rx-item">
-                    <span className="emr-rx-item-name">• {item.display}</span>
-                    {item.value && <span className="emr-rx-item-qty">{item.value}</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))
-        ) : (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="Chưa có lịch sử kê đơn thuốc"
-          />
-        )}
-      </div>
+      {rxEvents.length > 0 ? (
+        <Table<LifetimeRecordEvent>
+          className="emr-table"
+          pagination={false}
+          rowKey={"id"}
+          dataSource={rxEvents}
+          scroll={{ x: 560, y: 320 }}
+          columns={[
+            {
+              title: 'Ngày kê',
+              width: 130,
+              render: (_, ev) => (ev.occurredAt ? new Date(ev.occurredAt).toLocaleDateString('vi-VN') : 'Mới nhất'),
+            },
+            { title: 'Lượt khám', dataIndex: 'title' },
+            {
+              title: 'Thuốc',
+              render: (_, ev) =>
+                ev.medications.length
+                  ? ev.medications.map((item, index) => (
+                      <div key={item.id || index}>{[item.display, item.value].filter(Boolean).join(' · ')}</div>
+                    ))
+                  : '—',
+            },
+            {
+              title: 'Trạng thái',
+              width: 140,
+              render: (_, ev) => <Tag color="green">{ev.status ? recordStatusLabel(ev.status) : 'Đã ghi nhận'}</Tag>,
+            },
+          ]}
+        />
+      ) : (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có lịch sử kê đơn thuốc" />
+      )}
     </Card>
   );
 };

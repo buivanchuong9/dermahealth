@@ -1,10 +1,10 @@
 import React from 'react';
-import { Card, Typography, Empty, Tag } from 'antd';
+import { Card, Typography, Empty, Table, Tag } from 'antd';
 import { Pill } from 'lucide-react';
 import type { LifetimeMedicalRecord, LifetimeRecordClinicalItem } from '../../api/lifetimeMedicalRecord';
 import { medicationStatusLabel } from '../../domain/medicalLabels';
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 
 interface TreatmentRegimenCardProps {
   record?: LifetimeMedicalRecord;
@@ -31,29 +31,32 @@ export const TreatmentRegimenCard: React.FC<TreatmentRegimenCardProps> = ({ reco
         </div>
       }
     >
-      <div className="emr-regimen-list">
-        {allMeds.length > 0 ? (
-          allMeds.map((med, idx) => (
-            <div key={med.id || idx} className="emr-regimen-item">
-              <div className="emr-regimen-main">
-                <strong className="emr-med-name">{med.display}</strong>
-                {med.note && <Text type="secondary" className="emr-med-instruction">{med.note}</Text>}
-              </div>
-              {med.value && <div className="emr-regimen-dose">{med.value}</div>}
-              {med.status && (
-                <Tag color={med.status === 'active' ? 'green' : 'default'} style={{ marginLeft: 8 }}>
-                  {medicationStatusLabel(med.status)}
-                </Tag>
-              )}
-            </div>
-          ))
-        ) : (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="Chưa có thông tin thuốc trong hồ sơ"
-          />
-        )}
-      </div>
+      {allMeds.length > 0 ? (
+        <Table<LifetimeRecordClinicalItem>
+          className="emr-table"
+          pagination={false}
+          rowKey={(med) => med.id || med.display}
+          dataSource={allMeds}
+          scroll={{ x: 560, y: 320 }}
+          columns={[
+            { title: 'Thuốc', dataIndex: 'display' },
+            { title: 'Liều / số lượng', render: (_, med) => med.value || '—' },
+            { title: 'Hướng dẫn', render: (_, med) => med.note || '—' },
+            {
+              title: 'Trạng thái',
+              width: 140,
+              render: (_, med) =>
+                med.status ? (
+                  <Tag color={med.status === 'active' ? 'green' : 'default'}>{medicationStatusLabel(med.status)}</Tag>
+                ) : (
+                  '—'
+                ),
+            },
+          ]}
+        />
+      ) : (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có thông tin thuốc trong hồ sơ" />
+      )}
     </Card>
   );
 };
