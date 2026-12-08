@@ -17,7 +17,7 @@ const SelfSkinAnalysis = lazy(() => import('../../pages/SelfSkinAnalysis'));
 const DoctorReview = lazy(() => import('../../pages/DoctorReview'));
 const Journey = lazy(() => import('../../pages/Journey'));
 const Records = lazy(() => import('../../pages/Records'));
-const PatientClinicalWorkspace = lazy(() => import('../../pages/PatientClinicalWorkspace'));
+const PatientClinicalWorkspace = lazy(() => import('./patient-record/DoctorPatientRecord'));
 const Profile = lazy(() => import('../../pages/Profile'));
 const Care = lazy(() => import('../../pages/Care'));
 const WorkflowInstancePage = lazy(() => import('../../pages/workflows/WorkflowInstancePage'));

@@ -11,12 +11,15 @@ interface PatientHeaderCardProps {
   patient?: Patient | null;
   record?: LifetimeMedicalRecord;
   avatarUrl?: string;
+  /** Dòng thêm trong hộp tóm tắt. */
+  extraRows?: { label: string; value: React.ReactNode }[];
 }
 
 export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
   patient,
   record,
   avatarUrl,
+  extraRows = [],
 }) => {
   // Never merge identity fields from two different patients. When the live
   // patient repository and the clinical record refer to the same patient,
@@ -174,6 +177,12 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
                   {record?.summary.facilityCount ? `${record.summary.facilityCount} cơ sở` : 'Chưa có thông tin'}
                 </span>
               </div>
+              {extraRows.map((row) => (
+                <div className="emr-summary-row" key={row.label}>
+                  <span className="emr-summary-label">{row.label}:</span>
+                  <span className="emr-summary-value">{row.value}</span>
+                </div>
+              ))}
             </div>
 
             <div className="emr-summary-footer">

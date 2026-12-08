@@ -93,11 +93,18 @@ function MedicationList({ value }: { value: unknown }) {
  * trọn đời để bác sĩ biết bệnh nhân đã dùng thuốc gì trước khi kê đơn.
  * `readOnly` (bác sĩ xem hồ sơ) ẩn các thao tác của bệnh nhân.
  */
-export function MedicationHistory({ patientId, readOnly = false }: { patientId: string; readOnly?: boolean }) {
+export function MedicationHistory({ patientId, readOnly = false, sample, section }: {
+  patientId: string;
+  readOnly?: boolean;
+  /** Dữ liệu mẫu để xem giao diện; có thì không gọi server. */
+  sample?: { reminders: MedicationReminder[]; prescriptions: Prescription[] };
+  /** Chỉ hiện một phần; bỏ trống thì hiện cả hai. */
+  section?: "prescriptions" | "reminders";
+}) {
   const { message } = App.useApp();
-  const [reminders, setReminders] = useState<MedicationReminder[]>([]);
-  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [reminders, setReminders] = useState<MedicationReminder[]>(sample?.reminders ?? []);
+  const [prescriptions, setPrescriptions] = useState<Prescription[]>(sample?.prescriptions ?? []);
+  const [loading, setLoading] = useState(!sample);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [medicationName, setMedicationName] = useState("");
@@ -109,8 +116,8 @@ export function MedicationHistory({ patientId, readOnly = false }: { patientId: 
   const reload = useCallback(
     () =>
       Promise.allSettled([
-        getMedicationReminders(patientId),
-        getReport<Prescription[]>(patientId, "medicine-history"),
+        section === "prescriptions" ? Promise.resolve([]) : getMedicationReminders(patientId),
+        section === "reminders" ? Promise.resolve([]) : getReport<Prescription[]>(patientId, "medicine-history"),
       ]).then(([remindersResult, historyResult]) => {
         if (remindersResult.status === "fulfilled") setReminders(remindersResult.value);
         if (historyResult.status === "fulfilled") setPrescriptions(historyResult.value);
@@ -123,12 +130,13 @@ export function MedicationHistory({ patientId, readOnly = false }: { patientId: 
             : null,
         );
       }),
-    [patientId],
+    [patientId, section],
   );
 
   useEffect(() => {
+    if (sample) return;
     void reload().finally(() => setLoading(false));
-  }, [reload]);
+  }, [reload, sample]);
 
   const taken = async (id: string) => {
     try {
@@ -170,7 +178,7 @@ export function MedicationHistory({ patientId, readOnly = false }: { patientId: 
   return (
     <Space direction="vertical" size={18} style={{ width: "100%" }}>
       {error && <Alert type="error" showIcon message="Không tải được đầy đủ dữ liệu thuốc" description={error} />}
-      <Card title="Lịch sử đơn thuốc">
+      {section !== "reminders" && <Card title="Lịch sử đơn thuốc">
         <List
           dataSource={prescriptions}
           locale={{ emptyText: <Empty description="Chưa có đơn thuốc" /> }}
@@ -189,8 +197,8 @@ export function MedicationHistory({ patientId, readOnly = false }: { patientId: 
             </List.Item>
           )}
         />
-      </Card>
-      <Card
+      </Card>}
+      {section !== "prescriptions" && <Card
         title="Nhắc thuốc"
         extra={!readOnly && <Button type="primary" onClick={() => setCreateOpen(true)}>Tạo nhắc thuốc</Button>}
       >
@@ -223,7 +231,7 @@ export function MedicationHistory({ patientId, readOnly = false }: { patientId: 
             </List.Item>
           )}
         />
-      </Card>
+      </Card>}
       {!readOnly && (
         <Modal
           title="Tạo nhắc thuốc"
