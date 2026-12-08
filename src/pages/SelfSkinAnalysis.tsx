@@ -11,6 +11,8 @@ import {
   type TriageLevel,
 } from '../api/selfSkinAnalysis';
 import { aiAssessmentService, SYMPTOM_OPTIONS, type SymptomKey } from '../domain/services/aiAssessmentService';
+import { AiPlanCards, AiPlanCatalog } from '../components/ai-plan/AiPlan';
+import { useAiPlan } from '../components/ai-plan/useAiPlan';
 import { PhotoSlot } from '../features/selfSkin/PhotoSlot';
 import { createSubmissionKeys, errorView, imageProblem, type ErrorView } from '../features/selfSkin/logic';
 import { useCan } from '../security/useCan';
@@ -69,6 +71,8 @@ export default function SelfSkinAnalysis() {
   const navigate = useNavigate();
   const { resetSession } = useAppState();
   const canBook = useCan('appointment.book');
+  const ai = useAiPlan();
+  const reloadPlan = ai.reload;
 
   const [files, setFiles] = useState<Partial<Record<Slot, File>>>({});
   const [bodyRegion, setBodyRegion] = useState<string>();
@@ -182,6 +186,7 @@ export default function SelfSkinAnalysis() {
       setResult(next);
       setAnalysed({ caseId: next.caseId, photos: photosOf(files) });
       void loadHistory();
+      reloadPlan().catch(() => undefined);
     } catch (error) {
       handleError(error);
     } finally {
@@ -252,7 +257,11 @@ export default function SelfSkinAnalysis() {
           type="error"
           showIcon
           message={failure.message}
-          action={failure.retryable && files.closeup ? <Button size="small" disabled={busy} onClick={() => submit(true)}>Thử lại</Button> : undefined}
+          action={
+            failure.buyMore ? <Button size="small" type="primary" onClick={() => document.getElementById('service-plans')?.scrollIntoView({ behavior: 'smooth' })}>Mua thêm lượt / Nâng gói</Button>
+              : failure.retryable && files.closeup ? <Button size="small" disabled={busy} onClick={() => submit(true)}>Thử lại</Button>
+                : undefined
+          }
         />
       )}
 
@@ -325,6 +334,11 @@ export default function SelfSkinAnalysis() {
           )}
         />
       </Card>
+
+      <Row gutter={[24, 24]}>
+        <Col xs={24} md={12} xl={8}><AiPlanCards ai={ai} /></Col>
+      </Row>
+      <AiPlanCatalog ai={ai} />
     </Space>
   );
 }
