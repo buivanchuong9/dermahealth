@@ -3,6 +3,7 @@ import { App, Button, Descriptions, Form, Input, Modal, Space, Tag, Typography, 
 import {
   receiveLabOrder,
   returnLabResults,
+  downloadLabAttachment,
   startLabProcessing,
   uploadLabOrderFile,
   type LabOrder,
@@ -45,6 +46,19 @@ export default function LabOrderModal({ order, onClose, onChanged }: Props) {
       for (const file of files) current = await uploadLabOrderFile(current, file);
       return returnLabResults(current, results);
     }, "Đã trả kết quả cho bác sĩ.");
+  };
+
+  const download = async (file: LabOrder["attachments"][number]) => {
+    try {
+      const href = URL.createObjectURL(await downloadLabAttachment(file.url));
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = file.fileName;
+      link.click();
+      URL.revokeObjectURL(href);
+    } catch (error) {
+      void message.error(errorText(error));
+    }
   };
 
   const actions = order?.allowedActions ?? [];
@@ -129,7 +143,7 @@ export default function LabOrderModal({ order, onClose, onChanged }: Props) {
                 </span>
               ))}
               {order.attachments.map((file) => (
-                <Typography.Text key={file.id} type="secondary">Phiếu đính kèm: {file.fileName}</Typography.Text>
+                <Button key={file.id} type="link" size="small" style={{ padding: 0, height: "auto" }} onClick={() => void download(file)}>Phiếu đính kèm: {file.fileName}</Button>
               ))}
             </Space>
           )}

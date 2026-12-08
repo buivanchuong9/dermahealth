@@ -9,6 +9,7 @@ import {
 } from "../../api/visit";
 import VisitActions from "./VisitActions";
 import VisitPatientCard from "./VisitPatientCard";
+import VisitProductsCard from "./VisitProductsCard";
 import VisitProgressCard from "./VisitProgressCard";
 import VisitQrCard from "./VisitQrCard";
 import { errorText, formatDateTime, usePolled, VISIT_STATUS } from "./shared";
@@ -72,6 +73,8 @@ export default function VisitDetail() {
       {error && <Alert type="warning" showIcon message={error} />}
       {visit.reason && <Alert type="info" showIcon message={`Lý do: ${visit.reason}`} />}
       <VisitActions visit={visit} onDone={setData} onFailed={() => void reload()} />
+
+      <VisitProductsCard visit={visit} onChanged={() => void reload()} />
 
       {visit.qrCode && <VisitQrCard code={visit.qrCode} appointmentId={visit.appointmentId} />}
 

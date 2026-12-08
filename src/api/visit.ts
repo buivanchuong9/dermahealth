@@ -2,6 +2,7 @@
 // Máy chủ quyết định trạng thái và các thao tác được phép; giao diện không tự suy luận.
 import { getClinicId } from "./clinicSite";
 import { fetchBlob, http } from "./http";
+import type { PharmacyCounter, ProductOrder, ProductSuggestion, SuggestionInput } from "./pharmacy";
 
 export type VisitStatus =
   | "confirmed"
@@ -13,7 +14,6 @@ export type VisitStatus =
   | "awaiting_results"
   | "results_ready"
   | "awaiting_signature"
-  | "awaiting_pharmacy"
   | "closed";
 
 export type VisitAction =
@@ -30,8 +30,6 @@ export type VisitAction =
   | "return_to_exam"
   | "sign_electronic"
   | "confirm_paper_signature"
-  | "dispense"
-  | "close_without_purchase"
   | "add_addendum";
 
 export interface VisitMedication {
@@ -117,6 +115,11 @@ export interface VisitDetail extends VisitSummary {
   } | null;
   addenda: Array<{ text: string; by: string; at: string }>;
   history: Array<{ status: VisitStatus; by: string; at: string; note?: string | null }>;
+  /** Nhà thuốc (docs/nha-thuoc-api.md); máy chủ cũ không gửi. */
+  productSuggestions?: ProductSuggestion[];
+  productOrders?: ProductOrder[];
+  pharmacyCounter?: PharmacyCounter | null;
+  canOrderProducts?: boolean;
 }
 
 export interface VisitActionPayload {
@@ -128,6 +131,7 @@ export interface VisitActionPayload {
   diagnosis?: string;
   advice?: string;
   medications?: VisitMedication[];
+  suggestedProducts?: SuggestionInput[];
 }
 
 export interface ClinicRoom {
@@ -150,15 +154,25 @@ export interface RoomShift {
 const visitPath = (appointmentId: string) =>
   `/api/v1/visits/${encodeURIComponent(appointmentId)}`;
 
-export const listVisits = (params: { date: string; status?: VisitStatus }) =>
-  http.get<VisitSummary[]>(`/api/v1/visits?${new URLSearchParams(params)}`);
+// Máy chủ cũ còn trạng thái "chờ mua thuốc" sau khi ký; nay ký xong là xong.
+// Bỏ phần này khi máy chủ đã chuyển hết dữ liệu sang `closed`.
+const finished = <T extends { status: string }>(item: T): T =>
+  item.status === "awaiting_pharmacy" ? { ...item, status: "closed" } : item;
+
+const detail = async (request: Promise<VisitDetail>) => {
+  const visit = finished(await request);
+  return { ...visit, history: visit.history.map(finished) };
+};
+
+export const listVisits = async (params: { date: string; status?: VisitStatus }) =>
+  (await http.get<VisitSummary[]>(`/api/v1/visits?${new URLSearchParams(params)}`)).map(finished);
 
 export const getVisit = (appointmentId: string) =>
-  http.get<VisitDetail>(visitPath(appointmentId));
+  detail(http.get<VisitDetail>(visitPath(appointmentId)));
 
 /** Đổi nội dung mã QR vừa quét thành phiếu khám. Không tự thay đổi trạng thái. */
 export const resolveVisitCode = (code: string) =>
-  http.post<VisitDetail>("/api/v1/visit-scans", { code });
+  detail(http.post<VisitDetail>("/api/v1/visit-scans", { code }));
 
 export const runVisitAction = (
   appointmentId: string,
@@ -166,11 +180,13 @@ export const runVisitAction = (
   version: number,
   payload: VisitActionPayload = {},
 ) =>
-  http.post<VisitDetail>(`${visitPath(appointmentId)}/actions`, {
-    ...payload,
-    action,
-    version,
-  });
+  detail(
+    http.post<VisitDetail>(`${visitPath(appointmentId)}/actions`, {
+      ...payload,
+      action,
+      version,
+    }),
+  );
 
 export const uploadVisitAttachment = (
   appointmentId: string,
@@ -180,7 +196,7 @@ export const uploadVisitAttachment = (
   const form = new FormData();
   form.set("kind", kind);
   form.set("file", file);
-  return http.post<VisitDetail>(`${visitPath(appointmentId)}/attachments`, form);
+  return detail(http.post<VisitDetail>(`${visitPath(appointmentId)}/attachments`, form));
 };
 
 export const downloadVisitAttachment = (url: string) => fetchBlob(url);

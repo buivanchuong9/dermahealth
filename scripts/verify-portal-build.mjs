@@ -11,7 +11,8 @@ const ONLY_IN = {
   admin: [
     'OwnerOperations', 'StaffManagement', 'Reception', 'WorkQueue', 'DoctorReview', 'DoctorPatients',
     'DoctorDashboard', 'AdminDashboard', 'QueueStations', 'PractitionerSchedule', 'EncounterWorkflow',
-    'WorkflowInstancePage', 'ReceptionCheckIn', 'ClinicQueue', 'ScanVisit',
+    'WorkflowInstancePage', 'ReceptionCheckIn', 'ClinicQueue', 'ScanVisit', 'PharmacyVisits',
+    'ProductOrders', 'Products',
   ],
   user: ['Register', 'WalkInQueue', 'Progress'],
 };

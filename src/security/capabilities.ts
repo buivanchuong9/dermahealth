@@ -40,6 +40,8 @@ export type Capability =
   | 'screen.clinic-rooms'
   // laboratory: samples and results
   | 'screen.lab'
+  // pharmacy: products, suggestions on signed visits, orders
+  | 'screen.pharmacy'
   // actions
   | 'appointment.book'
   | 'encounter.create'
@@ -148,12 +150,13 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   // Phòng xét nghiệm chỉ làm việc ở màn xét nghiệm; không có màn khám, bệnh án hay quy trình.
   lab_technician: ['screen.lab', 'screen.profile', 'screen.settings', 'screen.support'],
   imaging_technician: [...EVERYONE, 'screen.workflow', 'screen.work-queue'],
-  pharmacist: [...EVERYONE, 'screen.visits', 'screen.workflow', 'screen.work-queue'],
+  // Dược sĩ chỉ làm việc với thuốc và sản phẩm; phiếu khám xem qua API nhà thuốc (bản rút gọn).
+  pharmacist: ['screen.pharmacy', 'screen.profile', 'screen.settings', 'screen.support'],
   care_coordinator: [...EVERYONE, 'screen.care', 'screen.workflow', 'screen.work-queue'],
   customer_care_employee: [...EVERYONE, 'screen.care'],
   medical_administrator: [
     ...EVERYONE,
-    'screen.visits', 'screen.clinic-rooms', 'screen.lab',
+    'screen.visits', 'screen.clinic-rooms', 'screen.lab', 'screen.pharmacy',
     'screen.inbox',
     'screen.groups',
     'screen.care',
@@ -169,7 +172,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   clinical_process_designer: [...EVERYONE, 'screen.workflow'],
   super_administrator: [
     ...EVERYONE,
-    'screen.visits', 'screen.clinic-rooms', 'screen.lab',
+    'screen.visits', 'screen.clinic-rooms', 'screen.lab', 'screen.pharmacy',
     'screen.appointments',
     'screen.care',
     'screen.workflow',

@@ -31,10 +31,10 @@ test('the user portal exposes patient screens only; the admin portal staff scree
   assert.equal(can('doctor', 'screen.doctor-review', 'admin'), true);
 });
 
-test('every role but the lab technician may use the self-service skin analysis on its own portal', () => {
+test('every role but the lab technician and pharmacist may use the self-service skin analysis on its own portal', () => {
   for (const role of Object.keys(CAPABILITIES_BY_ROLE) as Array<keyof typeof CAPABILITIES_BY_ROLE>) {
-    // The lab technician is limited to the laboratory screen on purpose.
-    if (role === 'lab_technician') continue;
+    // These two are limited to their own workplace on purpose.
+    if (role === 'lab_technician' || role === 'pharmacist') continue;
     const portal = roleBelongsToPortal(role, 'user') ? 'user' : 'admin';
     assert.equal(can(role, 'screen.ai-analysis', portal), true, role);
   }
@@ -45,6 +45,14 @@ test('the lab technician reaches the laboratory and nothing clinical', () => {
   for (const screen of ['screen.dashboard', 'screen.visits', 'screen.records', 'screen.patients', 'screen.work-queue'] as Capability[]) {
     assert.equal(can('lab_technician', screen, 'admin'), false, screen);
   }
+});
+
+test('the pharmacist reaches the pharmacy and nothing clinical', () => {
+  assert.equal(can('pharmacist', 'screen.pharmacy', 'admin'), true);
+  for (const screen of ['screen.dashboard', 'screen.visits', 'screen.records', 'screen.patients', 'screen.work-queue'] as Capability[]) {
+    assert.equal(can('pharmacist', screen, 'admin'), false, screen);
+  }
+  assert.equal(can('doctor', 'screen.pharmacy', 'admin'), false);
 });
 
 test('a role granted nothing in the map is denied', () => {
