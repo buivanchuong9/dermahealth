@@ -5,6 +5,7 @@ import {
   changeText,
   comparableVisits,
   physicalScales,
+  progressVerdict,
   type Reconstruction,
   type ReconstructionComparison,
 } from "./logic";
@@ -103,6 +104,8 @@ export function ReconstructionCompare({ items }: { items: Reconstruction[] }) {
   const comparison = result?.key === key ? result : undefined;
   const options = visits.map((v) => ({ value: v.id, label: `Ngày ${day(v.capturedAt)}` }));
   const [previousScale, currentScale] = physicalScales(previous, current);
+  const verdict = comparison?.data && progressVerdict(comparison.data.measurements);
+  const automatic = [previous, current].some((v) => !v.maskEdited && v.segmentationMethod !== "manual");
 
   return (
     <div className={styles.compare}>
@@ -124,6 +127,18 @@ export function ReconstructionCompare({ items }: { items: Reconstruction[] }) {
         <Alert type="warning" showIcon message="Lần khám trước phải sớm hơn lần khám sau." />
       ) : (
         <>
+          {verdict && (
+            <Alert
+              type={verdict.type}
+              showIcon
+              message={<Text strong>{verdict.title}</Text>}
+              description={
+                automatic
+                  ? `${verdict.description} Vùng tổn thương được khoanh tự động, hãy xem “Mask đã chấp nhận” bên dưới có đúng không.`
+                  : verdict.description
+              }
+            />
+          )}
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={12}>
               <Side key={previous.id} item={previous} heading="Lần trước" name="previous" scale={previousScale} link={synced ? link : undefined} />

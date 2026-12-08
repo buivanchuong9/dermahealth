@@ -9,6 +9,8 @@ import {
   photoSelectionError,
   physicalScales,
   preferredReconstruction,
+  progressVerdict,
+  visitsNeedingModel,
   type Reconstruction,
 } from "./logic.ts";
 
@@ -73,4 +75,28 @@ test("models are only rescaled when both are calibrated", () => {
 test("a dragged box is ordered, and a tap is not a box", () => {
   assert.deepEqual(boxFromDrag({ x: 0.6, y: 0.7 }, { x: 0.2, y: 0.3 }), [0.2, 0.3, 0.6, 0.7]);
   assert.equal(boxFromDrag({ x: 0.5, y: 0.5 }, { x: 0.505, y: 0.9 }), undefined);
+});
+
+test("only usable photos without a model are built automatically", () => {
+  const visit = (id: string, imageQualityStatus = "GOOD", type = "ORIGINAL") => ({
+    id,
+    imageQualityStatus,
+    imageAssets: [{ type }],
+  });
+  const visits = [visit("o1"), visit("o2"), visit("o3", "UNUSABLE"), visit("o4", "GOOD", "THUMBNAIL")];
+  assert.deepEqual(visitsNeedingModel(visits, [item({ observationId: "o1" })]).map((v) => v.id), ["o2"]);
+});
+
+test("better or worse is only claimed from a physical area change", () => {
+  const verdict = (reductionPercent: number | null) =>
+    progressVerdict({
+      comparable: reductionPercent !== null,
+      lowConfidence: false,
+      notes: [],
+      changes: [{ key: "areaCm2", unit: "cm²", previous: 4, current: 2, reductionPercent, missingReason: null }],
+    });
+  assert.equal(verdict(50).type, "success");
+  assert.equal(verdict(-10).type, "warning");
+  assert.match(verdict(9.9).title, /chưa thay đổi rõ/);
+  assert.match(verdict(null).title, /Chưa đủ cơ sở/);
 });
