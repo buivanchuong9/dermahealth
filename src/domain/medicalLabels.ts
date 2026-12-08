@@ -46,3 +46,14 @@ export const recordStatusLabel = (code: string) => lookup(RECORD_STATUS_LABELS, 
 
 /** Server trả 'unknown' khi người bệnh chưa khai nhóm máu. */
 export const bloodTypeLabel = (code?: string | null) => (code && code !== 'unknown' ? code : 'Chưa cập nhật');
+
+const GENDER_LABELS: Record<string, string> = { male: 'Nam', female: 'Nữ', other: 'Khác' };
+
+/** Chưa khai (trống hoặc 'unknown') thì không được đoán giới tính. */
+export const genderLabel = (code?: string | null) => GENDER_LABELS[code?.toLowerCase() ?? ''] ?? 'Chưa cập nhật';
+
+/** Tên từ API có thể đã kèm học vị ("BS …", "ThS.BS …"): kết quả chỉ có đúng một chữ BS. */
+export const doctorName = (name: string) => {
+  const bare = name.trim().replace(/^(?:(?:BS|Bác sĩ)(?:\.\s*|\s+))+/i, '');
+  return /(?:^|[.\s])BS(?:CK|NT|[.\s])/i.test(bare) ? bare : `BS. ${bare}`;
+};

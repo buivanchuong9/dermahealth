@@ -362,3 +362,28 @@
 .emr-flat .emr-intro-card [style*="font-size: 12px"] { font-size: 13.5px !important; }
 .emr-flat .emr-intro-card [style*="font-size: 11px"] { font-size: 12.5px !important; }
 .emr-flat .emr-intro-card [style*="padding: 5px 0"] { padding: 7px 0 !important; }
+
+/* Bảng trong các tab chi tiết. Hàng tiêu đề cột: chữ thường, không vạch ngăn.
+   Cần !important vì style chung của bảng cũng đặt !important. */
+.emr-table .ant-table-thead > tr > th { font-size: 13px !important; font-weight: 600; letter-spacing: 0; text-transform: none; color: #1f2933 !important; }
+.emr-table .ant-table-thead > tr > th::before { display: none; }
+/* Các bảng này cuộn trong khung; khi in thì trải hết, không được mất dòng. */
+@media print { .emr-table .ant-table-body { max-height: none !important; overflow: visible !important; } }
+
+/* Các tab chi tiết: tiêu đề thẻ và chữ nhấn nhẹ như thẻ Ant Design ở tab Đơn thuốc.
+   Cần !important vì tiêu đề đang đặt độ đậm ngay trên phần tử. */
+.emr-pill-tabs .emr-card-header h5.ant-typography { font-size: 15px; font-weight: 600 !important; color: rgba(0, 0, 0, 0.88) !important; }
+.emr-pill-tabs .emr-card strong { font-weight: 500; }
+
+/* Chẩn đoán, bác sĩ điều trị, BHYT: nhãn thẳng cột, biểu tượng cùng hàng với chữ. */
+.emr-diagnosis-row, .emr-insurance-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 4px 0; }
+.emr-diagnosis-label, .emr-insurance-label { color: #64748b; }
+.emr-diagnosis-row .ant-tag, .emr-insurance-row .ant-tag { justify-self: start; margin: 0; }
+.emr-careteam-header { margin-bottom: 12px; }
+.emr-careteam-list { display: flex; }
+.emr-careteam-member, .emr-integration-item { display: flex; align-items: center; gap: 12px; }
+.emr-integration-actions { display: flex; flex-direction: column; gap: 12px; }
+.emr-integration-item svg { flex: none; color: #3d6b8e; }
+/* Hai cột thẻ cách nhau theo chiều dọc. */
+.emr-pill-tabs .ant-col > .emr-card + .emr-card { margin-top: 16px; }
+

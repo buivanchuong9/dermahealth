@@ -207,7 +207,7 @@ export default function Profile() {
       form.setFieldsValue({
         name: safeString(patientResult.name || userResult.displayName, ""),
         dob: safeString(patientResult.dob, ""),
-        gender: safeString(patientResult.gender, "male"),
+        gender: safeString(patientResult.gender, "unknown"),
         phone: safeString(patientResult.phone || userResult.phone, ""),
         email: safeString(patientResult.email || userResult.email, ""),
         address: safeString(patientResult.address, ""),

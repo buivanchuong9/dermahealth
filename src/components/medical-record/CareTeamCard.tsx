@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, Typography, Avatar, Empty } from 'antd';
 import { Users, UserRound } from 'lucide-react';
+import { doctorName } from '../../domain/medicalLabels';
 import type { LifetimeMedicalRecord } from '../../api/lifetimeMedicalRecord';
 
 const { Title, Text } = Typography;
@@ -32,7 +33,7 @@ export const CareTeamCard: React.FC<CareTeamCardProps> = ({ record }) => {
               <Avatar size={36} icon={<UserRound size={18} />} style={{ backgroundColor: '#0284c7' }} />
               <div className="emr-member-info">
                 <strong style={{ fontSize: 13, color: '#0f172a', display: 'block' }}>
-                  BS. {doc}
+                  {doctorName(doc)}
                 </strong>
                 <Text type="secondary" style={{ fontSize: 12 }}>Bác sĩ điều trị</Text>
               </div>
