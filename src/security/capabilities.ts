@@ -13,6 +13,8 @@ export type Capability =
   | 'screen.patients'
   | 'screen.appointments'
   | 'screen.consultation'
+  // the video call room; who is let into a call is the server's decision
+  | 'screen.meeting'
   | 'screen.ai-analysis'
   | 'screen.doctor-review'
   | 'screen.journey'
@@ -99,6 +101,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     'screen.visits',
     'screen.appointments',
     'screen.consultation',
+    'screen.meeting',
     'screen.progress',
     'screen.care',
     'screen.messages',
@@ -112,6 +115,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     'screen.groups',
     'screen.patients',
     'screen.consultation',
+    'screen.meeting',
     'screen.doctor-review',
     'screen.workflow',
     'screen.work-queue',
@@ -126,6 +130,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
   ],
   nurse: [
     ...EVERYONE,
+    'screen.meeting',
     'screen.visits',
     'screen.inbox',
     'screen.groups',

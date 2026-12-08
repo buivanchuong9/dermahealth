@@ -7,6 +7,7 @@ import {
   uploadVisitAttachment,
   type VisitAttachment,
 } from "../../api/visit";
+import MeetingEntryButton from "../meeting/MeetingEntryButton";
 import VisitActions from "./VisitActions";
 import VisitPatientCard from "./VisitPatientCard";
 import VisitProductsCard from "./VisitProductsCard";
@@ -69,6 +70,7 @@ export default function VisitDetail() {
         <Typography.Title level={3} style={{ margin: 0 }}>Tiến trình khám bệnh</Typography.Title>
         <Tag color={meta?.color}>{meta?.label ?? visit.status}</Tag>
         <Link to={`/app/appointments/${visit.appointmentId}`}>Xem lịch hẹn</Link>
+        <MeetingEntryButton appointmentId={visit.appointmentId} />
       </Space>
       {error && <Alert type="warning" showIcon message={error} />}
       {visit.reason && <Alert type="info" showIcon message={`Lý do: ${visit.reason}`} />}
