@@ -12,8 +12,7 @@ export const VISIT_STATUS: Record<VisitStatus, { label: string; color: string }>
   awaiting_results: { label: "Chờ kết quả", color: "purple" },
   results_ready: { label: "Đã có kết quả", color: "geekblue" },
   awaiting_signature: { label: "Chờ ký", color: "magenta" },
-  awaiting_pharmacy: { label: "Chờ mua thuốc", color: "lime" },
-  closed: { label: "Hoàn tất", color: "green" },
+  closed: { label: "Đã xong", color: "green" },
 };
 
 export const formatDateTime = (iso: string) =>
