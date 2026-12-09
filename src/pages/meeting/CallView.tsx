@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Popconfirm, Space, Tag, Tooltip, Typography } from "antd";
-import { Maximize, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { LogOut, Maximize, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { planGrid, planPresentation } from "../../features/meeting/layout";
 import { nameOf, type Participant, type ParticipantRole } from "../../features/meeting/logic";
 import { canShareScreen } from "../../features/meeting/screenShare";
@@ -21,6 +21,7 @@ export default function CallView({
   busy,
   onLeave,
   onEnd,
+  headline,
   children,
 }: {
   call: ReturnType<typeof useCallRoom>;
@@ -30,6 +31,8 @@ export default function CallView({
   role: ParticipantRole;
   /** Who is awaited, when it is not simply the other side of an appointment. */
   waitingFor?: string;
+  /** Back link and title, shown small in the top bar. */
+  headline?: ReactNode;
   busy: boolean;
   onLeave: () => void;
   onEnd: () => void;
@@ -135,8 +138,10 @@ export default function CallView({
 
   return (
     <div className={`meeting-call${immersive ? " meeting-call-immersive" : ""}`} ref={rootRef}>
+      <div className="meeting-topbar">
+        {headline && <div className="meeting-headline">{headline}</div>}
       <div role="status" aria-live="polite" className="meeting-status">
-        <Space wrap>
+        <Space size={6} wrap>
           <Tag color={status.color}>{status.text}</Tag>
           {sharerName && (
             <Tag color="blue" icon={<MonitorUp size={12} aria-hidden="true" />}>
@@ -144,6 +149,7 @@ export default function CallView({
             </Tag>
           )}
         </Space>
+      </div>
       </div>
 
       {errors.map((text) => (
@@ -246,7 +252,7 @@ export default function CallView({
         >
           {immersive ? "Thoát toàn màn hình" : "Toàn màn hình"}
         </Button>
-        <Button size="large" icon={<PhoneOff size={18} />} onClick={onLeave}>
+        <Button size="large" icon={<LogOut size={18} />} onClick={onLeave}>
           Rời cuộc gọi
         </Button>
         {role === "host" && (
@@ -257,7 +263,7 @@ export default function CallView({
             okButtonProps={{ danger: true }}
             onConfirm={onEnd}
           >
-            <Button size="large" danger type="primary" loading={busy}>
+            <Button size="large" danger type="primary" loading={busy} icon={<PhoneOff size={18} />}>
               Kết thúc cuộc gọi
             </Button>
           </Popconfirm>
