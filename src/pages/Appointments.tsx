@@ -168,7 +168,8 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
   const doctors = useStore(userRepository).filter(
     (item) => item.role === "doctor",
   ) as Practitioner[];
-  const [doctorId, setDoctorId] = useState<string>();
+  // undefined: chưa chọn, mặc định bác sĩ đầu tiên. null: bệnh nhân đã bấm bỏ chọn.
+  const [doctorId, setDoctorId] = useState<string | null>();
   const [date, setDate] = useState<Dayjs | null>(null);
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
   const [slotId, setSlotId] = useState<string>();
@@ -187,7 +188,7 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
   const [actionLoading, setActionLoading] = useState(false);
   const [tab, setTab] = useState<Filter>("all");
   const now = useNow();
-  const selectedDoctorId = doctorId ?? doctors[0]?.id;
+  const selectedDoctorId = doctorId === null ? undefined : (doctorId ?? doctors[0]?.id);
   const doctor = useMemo(
     () => doctors.find((item) => item.id === selectedDoctorId),
     [doctors, selectedDoctorId],
@@ -536,7 +537,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
           <div className="appt-hero">
             <div>
               <Title level={3} style={{ margin: 0 }}>Lịch sử lịch hẹn</Title>
-              <Typography.Text type="secondary">Mọi lịch hẹn của bạn, gồm còn hạn và hết hạn.</Typography.Text>
             </div>
             <Link to="/app/appointments">
               <Button type="primary" icon={<Calendar size={15} />}>Về trang đặt lịch</Button>
@@ -549,9 +549,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
           <div className="appt-hero">
             <div>
               <Title level={3} style={{ margin: 0 }}>Lịch hẹn</Title>
-              <Typography.Text type="secondary">
-                Đặt lịch, theo dõi check-in và tiến trình vào phòng khám.
-              </Typography.Text>
               {view === "book" && (
               <div style={{ marginTop: 8 }}>
                 <Link to="/app/appointments/history">
@@ -593,13 +590,12 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                     </span>
                     <div>
                       <h4>Chọn bác sĩ</h4>
-                      <p>Bác sĩ sẽ trực tiếp khám cho bạn</p>
                     </div>
                   </header>
                   <DoctorPicker
                     doctors={doctorChoices}
                     value={selectedDoctorId}
-                    onChange={setDoctorId}
+                    onChange={(id) => setDoctorId(id ?? null)}
                   />
                 </section>
 
@@ -610,7 +606,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                     </span>
                     <div>
                       <h4>Chọn ngày khám</h4>
-                      <p>Chọn nhanh trong 14 ngày tới hoặc một ngày khác</p>
                     </div>
                   </header>
                   <DateStrip value={date} onChange={setDate} />
@@ -623,7 +618,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                     </span>
                     <div>
                       <h4>Chọn giờ khám</h4>
-                      <p>Các khung giờ còn trống của bác sĩ trong ngày</p>
                     </div>
                   </header>
                   {availabilityError && (
@@ -660,11 +654,10 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                 <Card className="booking-card mode-side" styles={{ body: { padding: 0 } }}>
                   <section className="book-step">
                     <header>
-                      <span className="step-no is-done"><Check size={14} strokeWidth={3} /></span>
+                      <span className="step-no">4</span>
                       <div>
                         <h4>Hình thức khám</h4>
-                        <p>Bạn có thể khám tại phòng khám hoặc trực tuyến</p>
-                      </div>
+                        </div>
                     </header>
                     <ModePicker value={mode} onChange={setMode} />
                   </section>
@@ -673,7 +666,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
               <Card className="summary-card" styles={{ body: { padding: 0 } }}>
                 <div className="summary-head">
                   <Typography.Text strong>Tóm tắt lịch hẹn</Typography.Text>
-                  <small>Kiểm tra lại trước khi xác nhận</small>
                 </div>
                 <ul className="summary-list">
                   <li>
@@ -732,11 +724,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                   >
                     Xác nhận đặt lịch
                   </Button>
-                  <small>
-                    {slotId
-                      ? "Đặt xong bạn nhận ngay phiếu theo dõi và mã QR check-in."
-                      : "Hoàn tất các bước bên trái để đặt lịch."}
-                  </small>
                 </div>
               </Card>
             </Col>
@@ -783,7 +770,19 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                   const group = groupOf(item, now);
                   const meta = group === "expired" ? { label: "Hết hạn", color: "red" } : STATUS_META[item.status];
                   return (
-                    <article key={item.id} className={`appt-item is-${group === "expired" ? "missed" : item.status}`}>
+                    <article
+                      key={item.id}
+                      className={`appt-item is-${group === "expired" ? "missed" : item.status}`}
+                      role="link"
+                      tabIndex={0}
+                      onClick={(event) => {
+                        // Bấm vào nút hoặc liên kết bên trong thì để nút tự xử lý.
+                        if (!(event.target as HTMLElement).closest("button, a")) navigate(`/app/visits/${item.id}`);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.target === event.currentTarget && event.key === "Enter") navigate(`/app/visits/${item.id}`);
+                      }}
+                    >
                       <div className="appt-date">
                         <small>{start ? WEEKDAY[start.day()] : ""}</small>
                         <strong>{start ? start.format("DD") : item.date}</strong>
@@ -792,10 +791,6 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                       <div className="appt-main">
                         <div className="appt-title">
                           <strong>{item.time}</strong>
-                          <Tag bordered={false} color={meta.color}>{meta.label}</Tag>
-                          {item.id === nextAppointment?.id && (
-                            <Tag bordered={false} color="gold">Gần nhất</Tag>
-                          )}
                         </div>
                         <div className="appt-meta">
                           <span><Stethoscope size={14} /> {doctorName(item.doctorId)}</span>
@@ -820,11 +815,17 @@ export default function Appointments({ view }: { view?: "book" | "history" }) {
                         </div>
                       )}
                       <div className="appt-actions">
-                        <Link to={`/app/visits/${item.id}`}>
-                          <Button block type="primary" ghost icon={<FileText size={15} />}>
-                            Xem phiếu
-                          </Button>
-                        </Link>
+                        <div className="appt-action-row">
+                          <Tag bordered={false} color={meta.color}>{meta.label}</Tag>
+                          {item.id === nextAppointment?.id && (
+                            <Tag bordered={false} color="gold">Gần nhất</Tag>
+                          )}
+                          <Link to={`/app/visits/${item.id}`}>
+                            <Button type="primary" ghost icon={<FileText size={15} />}>
+                              Xem phiếu
+                            </Button>
+                          </Link>
+                        </div>
                         {group === "valid" && (
                           <>
                             <Link to={`/app/messages?appointmentId=${encodeURIComponent(item.id)}`}>

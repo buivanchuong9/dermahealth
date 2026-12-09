@@ -82,12 +82,13 @@
 }
 
 .pj-section h3 {
-  margin: 0 0 12px;
-  font-size: 16px;
+  margin: 0 0 16px;
+  font-size: 20px;
 }
 
 .pj-section h3 small {
   margin-left: 8px;
+  font-size: 16px;
   font-weight: 400;
   color: var(--text-muted);
 }
@@ -121,14 +122,14 @@
   position: relative;
   display: flex;
   gap: 12px;
-  padding-bottom: 14px;
+  padding-bottom: 20px;
 }
 
 /* Đường nối giữa hai bước. Đoạn đã xong có vạch chạy xuống. */
 .pj-step:not(:last-child)::before {
   content: "";
   position: absolute;
-  top: 22px;
+  top: 28px;
   bottom: 0;
   left: 8px;
   width: 2px;
@@ -156,7 +157,7 @@
   flex: 0 0 18px;
   display: grid;
   place-items: center;
-  height: 22px;
+  height: 28px;
   color: var(--text-muted);
 }
 
@@ -181,12 +182,17 @@
 
 .pj-step-content {
   flex: 1;
+  font-size: 17px;
   min-width: 0;
 }
 
 .pj-step.is-pending strong,
 .pj-step.is-skipped strong {
   color: var(--text-muted);
+}
+
+.pj-step-head strong {
+  font-size: 19px;
 }
 
 .pj-step-head {
@@ -197,18 +203,19 @@
 }
 
 .pj-now {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--medical-blue-700);
 }
 
 .pj-step-at {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 
 .pj-line {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
+  font-size: 17px;
   color: var(--text-secondary);
 }
 
@@ -224,6 +231,7 @@
 }
 
 .pj-item small {
+  font-size: 15px;
   color: var(--text-secondary);
 }
 
@@ -232,8 +240,8 @@
 }
 
 .pj-todo {
-  margin-top: 8px;
-  font-size: 13px;
+  margin-top: 10px;
+  font-size: 16px;
 }
 
 .pj-todo > span {

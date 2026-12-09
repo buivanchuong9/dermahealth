@@ -1,0 +1,283 @@
+.st {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.st-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.st-title {
+  margin: 0 !important;
+}
+
+.st-muted {
+  color: var(--text-secondary);
+}
+
+/* Sản phẩm ít nên mỗi thẻ rất to, ảnh là chính. */
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 28px;
+  padding-top: 8px;
+}
+
+.st-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  background: #fff;
+}
+
+.st-photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--surface-subtle);
+}
+
+.st-photo .ant-image,
+.st-photo .ant-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.st-photo .ant-image img {
+  object-fit: cover;
+}
+
+.st-noimage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.is-soldout .st-photo img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.st-soldout {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 12px;
+  background: #5f6b7a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.st-body {
+  flex: 1;
+  padding: 20px 22px 8px;
+}
+
+.st-body h3 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.st-price {
+  margin: 0 0 12px;
+  color: var(--medical-blue-700);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.st-price small {
+  color: var(--text-secondary);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.st-text {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.st-buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px 22px;
+}
+
+.st-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.st-stepper .ant-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.st-stepper span {
+  min-width: 44px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Giỏ hàng */
+.st-lines {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.st-lines li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.st-lines img,
+.st-thumb {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  background: var(--surface-subtle);
+}
+
+.st-thumb {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.st-line-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 16px;
+}
+
+.st-line-main span {
+  color: var(--text-secondary);
+}
+
+.st-line-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.st-line-side b {
+  font-size: 16px;
+}
+
+.st-choice {
+  display: flex;
+  width: 100%;
+}
+
+.st-choice .ant-radio-button-wrapper {
+  flex: 1;
+  text-align: center;
+}
+
+.st-alert {
+  margin-bottom: 12px;
+}
+
+.st-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 8px 0 4px;
+  font-size: 18px;
+}
+
+.st-total strong {
+  color: var(--medical-blue-700);
+  font-size: 28px;
+}
+
+.st-submit {
+  margin-top: 16px;
+  height: 52px !important;
+  font-size: 18px;
+}
+
+/* Đơn của tôi */
+.st-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.st-order {
+  padding: 20px 22px;
+  border: 1px solid var(--border-default);
+  background: #fff;
+}
+
+.st-order header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.st-order header strong {
+  font-size: 18px;
+}
+
+.st-order header .st-muted {
+  margin-left: auto;
+}
+
+.st-order ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.st-order li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.st-order footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default);
+}
+
+.st-order-total {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.st-order-total b {
+  color: var(--medical-blue-700);
+  font-size: 22px;
+}
