@@ -289,3 +289,33 @@
   background: var(--ant-color-bg-elevated, #fff);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
 }
+
+/* While someone presents, give the screen most of the window even without full screen. */
+.meeting-stage-area[data-mode="presenting"] {
+  height: clamp(420px, calc(100dvh - 190px), 1100px);
+}
+
+/* Full screen: the call covers the viewport; the controls stay at the bottom. */
+.meeting-call-immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 1020;
+  box-sizing: border-box;
+  padding: 10px 12px 12px;
+  gap: 8px;
+  background: #06121d;
+  color: #fff;
+}
+
+.meeting-call-immersive .meeting-stage-area,
+.meeting-call-immersive .meeting-stage-area[data-mode="presenting"] {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  border-radius: 12px;
+}
+
+.meeting-call-immersive .meeting-extra,
+.meeting-call-immersive .meeting-waiting {
+  display: none;
+}
