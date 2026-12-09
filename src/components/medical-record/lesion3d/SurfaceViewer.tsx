@@ -13,10 +13,10 @@ const FIELD_OF_VIEW = 35;
 
 /** Camera directions around the surface, which faces +Z. */
 const VIEWS = {
-  top: { label: "Mặt trên", direction: [0, 0, 1] },
-  tilt: { label: "Nghiêng", direction: [0.55, -0.55, 0.63] },
-  side: { label: "Cạnh bên", direction: [1, 0, 0.04] },
-  under: { label: "Từ đáy lên", direction: [0, 0, -1] },
+  top: { label: "Nhìn từ trên", direction: [0, 0, 1] },
+  tilt: { label: "Nhìn nghiêng", direction: [0.55, -0.55, 0.63] },
+  side: { label: "Nhìn ngang", direction: [1, 0, 0.04] },
+  under: { label: "Nhìn từ dưới", direction: [0, 0, -1] },
 } as const;
 type ViewName = keyof typeof VIEWS;
 
@@ -141,6 +141,8 @@ export function SurfaceViewer({
   modelScale = 1,
   autoSpin = false,
   tall = false,
+  compact = false,
+  defaultShowMask = false,
 }: {
   model: Blob;
   mask?: Blob;
@@ -154,6 +156,10 @@ export function SurfaceViewer({
   autoSpin?: boolean;
   /** Use most of the window height. */
   tall?: boolean;
+  /** Keeps only the everyday controls visible; the rest sit under "more options". */
+  compact?: boolean;
+  /** Whether the lesion boundary starts switched on (a saved view wins). */
+  defaultShowMask?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -171,7 +177,7 @@ export function SurfaceViewer({
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [display, setDisplay] = useState<Display>({
     reliefWeight: initialView?.reliefWeight ?? 1,
-    showMask: initialView?.showMask ?? false,
+    showMask: initialView?.showMask ?? defaultShowMask,
     wireframe: initialView?.wireframe ?? false,
   });
   // Latest values for the three.js callbacks, which outlive a render.
@@ -397,7 +403,7 @@ export function SurfaceViewer({
     setView(undefined);
     if (resetDisplay) lookThrough(false);
     fitCamera(scene);
-    if (resetDisplay) change({ reliefWeight: 1, showMask: false, wireframe: false });
+    if (resetDisplay) change({ reliefWeight: 1, showMask: defaultShowMask, wireframe: false });
     else report();
     latest.current.link?.publish(latest.current.name, readPose(scene));
   };
@@ -418,7 +424,7 @@ export function SurfaceViewer({
       <div ref={host} className={styles.canvas} data-testid="lesion-viewer" data-state={state}>
         {seeThrough && (
           <p className={styles.notice}>
-            Nhìn xuyên từ mặt đáy: đây là mặt sau của bề mặt đã chụp (ảnh lật gương), không phải cấu trúc dưới da.
+            Đang nhìn từ phía dưới: đây là mặt sau của bề mặt đã chụp (ảnh lật gương), không phải cấu trúc dưới da.
           </p>
         )}
         {state === "loading" && <Spin className={styles.overlayState} />}
@@ -430,6 +436,7 @@ export function SurfaceViewer({
           />
         )}
       </div>
+      <p className={styles.caption}>Bề mặt 2.5D ước tính từ ảnh, không phải bản quét y khoa. Kéo để xoay, cuộn để phóng.</p>
       <div className={styles.toolbar}>
         <Segmented<ViewName | "">
           size="small"
@@ -439,12 +446,8 @@ export function SurfaceViewer({
           options={Object.entries(VIEWS).map(([value, item]) => ({ value: value as ViewName, label: item.label }))}
         />
         <label className={styles.toggle}>
-          <Switch size="small" checked={spin} onChange={turn} />
-          Tự xoay 360°
-        </label>
-        <label className={styles.toggle}>
-          <Switch size="small" checked={seeThrough} onChange={lookThrough} />
-          Nhìn xuyên đáy
+          <Switch size="small" checked={display.showMask} disabled={!mask} onChange={(showMask) => change({ showMask })} />
+          Đường viền tổn thương
         </label>
         <Space size={6}>
           <Button size="small" icon={<Focus size={14} />} onClick={() => fit(false)}>
@@ -459,30 +462,39 @@ export function SurfaceViewer({
             </Button>
           )}
         </Space>
-        <label className={styles.toggle}>
-          <Switch size="small" checked={display.showMask} disabled={!mask} onChange={(showMask) => change({ showMask })} />
-          Vùng tổn thương
-        </label>
-        <label className={styles.toggle}>
-          <Switch size="small" checked={display.wireframe} onChange={(wireframe) => change({ wireframe })} />
-          Lưới
-        </label>
-        <div className={styles.relief}>
-          <Text type="secondary">Độ nổi minh hoạ</Text>
-          <Slider
-            min={0}
-            max={2}
-            step={0.1}
-            value={display.reliefWeight}
-            onChange={(reliefWeight) => change({ reliefWeight })}
-            tooltip={{
-              formatter: (value) => `${Math.round((value ?? 0) * 100)}%`,
-              // Inside the viewer, so it stays visible in full screen.
-              getPopupContainer: (node) => node.parentElement ?? document.body,
-            }}
-          />
-        </div>
       </div>
+      <details className={styles.more} open={!compact}>
+        <summary>Tùy chọn hiển thị</summary>
+        <div className={styles.toolbar}>
+          <label className={styles.toggle}>
+            <Switch size="small" checked={spin} onChange={turn} />
+            Tự xoay
+          </label>
+          <label className={styles.toggle}>
+            <Switch size="small" checked={seeThrough} onChange={lookThrough} />
+            Làm trong suốt bề mặt
+          </label>
+          <label className={styles.toggle}>
+            <Switch size="small" checked={display.wireframe} onChange={(wireframe) => change({ wireframe })} />
+            Lưới bề mặt
+          </label>
+          <div className={styles.relief}>
+            <Text type="secondary">Độ nổi (minh hoạ)</Text>
+            <Slider
+              min={0}
+              max={2}
+              step={0.1}
+              value={display.reliefWeight}
+              onChange={(reliefWeight) => change({ reliefWeight })}
+              tooltip={{
+                formatter: (value) => `${Math.round((value ?? 0) * 100)}%`,
+                // Inside the viewer, so it stays visible in full screen.
+                getPopupContainer: (node) => node.parentElement ?? document.body,
+              }}
+            />
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

@@ -35,6 +35,7 @@ export interface Reconstruction {
   quality: { warnings?: string[] } | null;
   calibration: { method?: string; pxPerMm?: number } | null;
   measurements: {
+    version?: string;
     pixel?: { length: number; width: number; area: number };
     physical?: { lengthMm: number; widthMm: number; areaCm2: number } | null;
     reliability?: "ESTIMATE" | "LOW" | "PIXEL_ONLY";
@@ -180,42 +181,185 @@ export function visitsNeedingModel<
 /** Area changes smaller than this are within what outlining and camera angle can cause. */
 export const AREA_CHANGE_THRESHOLD = 10;
 
-export interface Verdict {
-  type: "success" | "warning" | "info";
-  title: string;
-  description: string;
+const finitePositive = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0;
+
+const finiteNonNegative = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+export interface PhysicalReading {
+  lengthMm: number;
+  widthMm: number;
+  areaCm2: number;
 }
 
-/** Better or worse, judged only from the area in physical units. */
-export function progressVerdict(measurements: ReconstructionComparison["measurements"]): Verdict {
-  const area = measurements.changes.find((change) => change.key === "areaCm2");
-  const reduction = area?.reductionPercent ?? null;
-  if (!area || reduction === null) {
+/**
+ * What one assessment may show a patient. Only a server-validated physical
+ * measurement counts; pixel values never qualify, whatever the reliability says.
+ */
+export type Calibration =
+  | { state: "unavailable" }
+  | { state: "valid" | "low"; reading: PhysicalReading; pxPerMm: number | null };
+
+export function calibrationOf(item: Reconstruction): Calibration {
+  const physical = item.measurements?.physical;
+  if (
+    !physical ||
+    !finiteNonNegative(physical.areaCm2) ||
+    !finiteNonNegative(physical.lengthMm) ||
+    !finiteNonNegative(physical.widthMm) ||
+    item.measurements?.reliability === "PIXEL_ONLY"
+  ) {
+    return { state: "unavailable" };
+  }
+  const pxPerMm = item.calibration?.pxPerMm;
+  return {
+    state: item.measurements?.reliability === "ESTIMATE" ? "valid" : "low",
+    reading: physical,
+    pxPerMm: finitePositive(pxPerMm) ? pxPerMm : null,
+  };
+}
+
+const number = (value: number, digits: number) =>
+  value.toLocaleString("vi-VN", { maximumFractionDigits: digits });
+
+/** Millimetres as the unit a person would read off a ruler. */
+export function lengthText(mm: number): string {
+  return mm < 10 ? `${number(mm, 1)} mm` : `${number(mm / 10, 1)} cm`;
+}
+
+export const areaText = (cm2: number) => `${number(cm2, cm2 < 1 ? 2 : 1)} cm²`;
+
+export const percentText = (value: number) => `${number(Math.abs(value), 1)}%`;
+
+/** Whole days between two ISO dates, never negative. */
+export function daysBetween(from: string, to: string): number {
+  return Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000));
+}
+
+export function elapsedText(days: number): string {
+  if (days < 1) return "Trong cùng ngày";
+  if (days < 14) return `${days} ngày`;
+  if (days < 60) return `${Math.round(days / 7)} tuần`;
+  if (days < 730) return `${Math.round(days / 30)} tháng`;
+  return `${Math.round(days / 365)} năm`;
+}
+
+/** Below this the observed lesion is tiny; it is not a statement about healing. */
+export const NEAR_ZERO_CM2 = 0.1;
+/** Reductions from here up read as clearly shrinking rather than slightly. */
+export const STRONG_REDUCTION = 30;
+
+export type Trend = "empty" | "nearZero" | "shrinking" | "slightlySmaller" | "stable" | "larger";
+
+export const TREND_TITLE: Record<Trend, string> = {
+  empty: "Không phát hiện vùng tổn thương trong ảnh hiện tại",
+  nearZero: "Diện tích tổn thương quan sát được còn rất nhỏ",
+  shrinking: "Diện tích tổn thương đang thu nhỏ",
+  slightlySmaller: "Diện tích có xu hướng giảm",
+  stable: "Diện tích chưa thay đổi rõ",
+  larger: "Diện tích tổn thương tăng so với lần trước",
+};
+
+/** Percent the area shrank relative to the initial one; null unless both are real and initial > 0. */
+export function reductionOf(before: number | null | undefined, after: number | null | undefined): number | null {
+  if (!finiteNonNegative(before) || !finiteNonNegative(after) || before <= 0) return null;
+  return Math.round(((before - after) / before) * 1000) / 10;
+}
+
+/** Classifies a valid pair of areas. Order matters: an empty mask is never "recovery". */
+export function classifyTrend(before: number, after: number): Trend | null {
+  const reduction = reductionOf(before, after);
+  if (reduction === null) return null;
+  if (after === 0) return "empty";
+  if (after < NEAR_ZERO_CM2 && reduction > 0) return "nearZero";
+  if (reduction >= STRONG_REDUCTION) return "shrinking";
+  if (reduction >= AREA_CHANGE_THRESHOLD) return "slightlySmaller";
+  if (reduction <= -AREA_CHANGE_THRESHOLD) return "larger";
+  return "stable";
+}
+
+export type ComparisonStatus =
+  | { kind: "measured"; trend: Trend; percent: number; before: number; after: number; difference: number; low: boolean; headline: string }
+  | { kind: "unavailable"; reason: "none" | "one" | "failed"; headline: string; hint: string };
+
+export const CAPTURE_HINT =
+  "Đặt thẻ đo DermaHealth (ArUco 20 mm) sát tổn thương, nằm trọn trong ảnh, không bị che, loá hay mờ, và chụp vuông góc với mặt da.";
+
+/**
+ * The only place a physical comparison is decided. Both visits need their own
+ * valid calibration and the server must have produced an area change; the
+ * wording stays neutral and never says the lesion has healed or worsened.
+ */
+export function comparisonStatus(
+  previous: Reconstruction,
+  current: Reconstruction,
+  measurements: ReconstructionComparison["measurements"] | undefined,
+): ComparisonStatus {
+  const [a, b] = [calibrationOf(previous), calibrationOf(current)];
+  if (a.state === "unavailable" || b.state === "unavailable") {
+    const both = a.state === "unavailable" && b.state === "unavailable";
     return {
-      type: "info",
-      title: "Chưa đủ cơ sở để kết luận tốt lên hay xấu đi",
-      description: `${area?.missingReason ?? "Không có số đo diện tích."} Khi không có thẻ đo, tổn thương to hay nhỏ trong ảnh còn tùy khoảng cách chụp.`,
+      kind: "unavailable",
+      reason: both ? "none" : "one",
+      headline: both
+        ? "Chưa đủ dữ liệu đo thực tế để so sánh diện tích. Hãy chụp lại ảnh có thẻ chuẩn tỷ lệ."
+        : "Chưa đủ dữ liệu đo thực tế để so sánh diện tích: chỉ một trong hai ảnh có thẻ chuẩn tỷ lệ hợp lệ. Hãy chụp lại ảnh có thẻ chuẩn tỷ lệ.",
+      hint: CAPTURE_HINT,
     };
   }
-  const values = `Diện tích ${area.previous} ${area.unit} → ${area.current} ${area.unit}.`;
-  const caution = measurements.lowConfidence ? " Độ tin cậy thấp, nên chụp lại để kiểm tra." : "";
-  if (reduction >= AREA_CHANGE_THRESHOLD) {
+  const area = measurements?.changes.find((change) => change.key === "areaCm2");
+  if (!measurements || !area || area.previous === null || area.current === null || area.reductionPercent === null) {
     return {
-      type: "success",
-      title: `Có xu hướng tốt lên: diện tích giảm ${reduction}%`,
-      description: `${values} Thu nhỏ chưa có nghĩa là đã khỏi, hãy tiếp tục theo chỉ định của bác sĩ.${caution}`,
+      kind: "unavailable",
+      reason: "failed",
+      headline: area?.missingReason ?? "Chưa tính được thay đổi diện tích giữa hai lần đánh giá.",
+      hint: "Hãy thử chọn lại hai lần khám hoặc chụp lại ảnh theo hướng dẫn.",
     };
   }
-  if (reduction <= -AREA_CHANGE_THRESHOLD) {
+  const trend = classifyTrend(area.previous, area.current);
+  const percent = reductionOf(area.previous, area.current);
+  if (!trend || percent === null) {
     return {
-      type: "warning",
-      title: `Có xu hướng xấu đi: diện tích tăng ${-reduction}%`,
-      description: `${values} Bạn nên liên hệ bác sĩ để được đánh giá.${caution}`,
+      kind: "unavailable",
+      reason: "failed",
+      headline: "Diện tích ban đầu bằng 0 hoặc thiếu nên không tính được phần trăm thay đổi.",
+      hint: "Hãy chụp lại ảnh có thẻ chuẩn tỷ lệ.",
     };
   }
   return {
-    type: "info",
-    title: "Kích thước chưa thay đổi rõ",
-    description: `${values} Chênh lệch dưới ${AREA_CHANGE_THRESHOLD}% có thể do cách chụp.${caution}`,
+    kind: "measured",
+    trend,
+    percent,
+    before: area.previous,
+    after: area.current,
+    difference: Math.round((area.current - area.previous) * 100) / 100,
+    low: measurements.lowConfidence || a.state === "low" || b.state === "low" || trend === "empty",
+    headline: TREND_TITLE[trend],
   };
 }
+
+export interface TrendPoint {
+  id: string;
+  capturedAt: string;
+  /** Null when this visit has no valid physical area; it is never drawn as zero. */
+  areaCm2: number | null;
+}
+
+/** Physical areas per visit, oldest first. Visits measured by another algorithm version count as missing. */
+export function areaSeries(visits: Reconstruction[]): TrendPoint[] {
+  const version = visits[visits.length - 1]?.measurements?.version;
+  return visits.map((visit) => {
+    const calibration = calibrationOf(visit);
+    const sameVersion = visit.measurements?.version === version;
+    return {
+      id: visit.id,
+      capturedAt: visit.capturedAt,
+      areaCm2: calibration.state !== "unavailable" && sameVersion ? calibration.reading.areaCm2 : null,
+    };
+  });
+}
+
+/** Millimetres of the photo's long side, from the card scale. Null when uncalibrated. */
+export const photoExtentMm = (width: number, height: number, pxPerMm: number | null) =>
+  pxPerMm ? Math.max(width, height) / pxPerMm : null;
