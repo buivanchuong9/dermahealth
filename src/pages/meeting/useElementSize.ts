@@ -9,7 +9,10 @@ export function useElementSize<T extends HTMLElement>() {
     const element = ref.current;
     if (!element) return;
     const read = () => {
-      const { width, height } = element.getBoundingClientRect();
+      // Content box: the stage has padding that the tiles must not use.
+      const style = getComputedStyle(element);
+      const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const height = element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
       setSize((previous) =>
         Math.round(previous.width) === Math.round(width) && Math.round(previous.height) === Math.round(height)
           ? previous
