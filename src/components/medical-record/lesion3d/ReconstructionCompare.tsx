@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Col, Empty, Row, Select, Spin, Switch, Table, Typography } from "antd";
+import { Alert, Empty, Select, Spin, Switch } from "antd";
+import { ArrowDown, ArrowUp, Box, Equal, TriangleAlert } from "lucide-react";
 import { compareReconstructions } from "../../../api/lesionReconstruction";
 import {
-  changeText,
+  areaText,
+  calibrationOf,
   comparableVisits,
+  comparisonStatus,
+  daysBetween,
+  elapsedText,
+  percentText,
   physicalScales,
-  progressVerdict,
+  type ComparisonStatus,
   type Reconstruction,
   type ReconstructionComparison,
 } from "./logic";
+import { AreaTrendChart } from "./AreaTrendChart";
+import { LesionPhoto } from "./LesionPhoto";
 import { ReconstructionDetails } from "./ReconstructionDetails";
 import { SurfaceViewer } from "./SurfaceViewer";
 import { useReconstructionFiles } from "./useReconstructionFiles";
 import { createViewerLink, type ViewerLink } from "./viewerLink";
 import styles from "./Lesion3d.module.scss";
 
-const { Text, Title } = Typography;
-const METRIC_LABEL = { areaCm2: "Diện tích 2D", lengthMm: "Chiều dài", widthMm: "Chiều rộng" };
 const day = (value: string) => new Date(value).toLocaleDateString("vi-VN");
 
 function Side({
@@ -25,64 +31,139 @@ function Side({
   link,
   name,
   scale,
+  showOutline,
+  show3d,
+  fieldMm,
+  onExtent,
 }: {
   item: Reconstruction;
   heading: string;
   link?: ViewerLink;
   name: string;
   scale: number;
+  showOutline: boolean;
+  show3d: boolean;
+  fieldMm: number | null;
+  onExtent: (id: string, extentMm: number | null) => void;
 }) {
   const { files, error } = useReconstructionFiles(item.id);
+  const calibration = calibrationOf(item);
   return (
-    <div className={styles.side}>
-      <Title level={5}>{heading} · {day(item.capturedAt)}</Title>
-      {error && <Alert type="error" message={error} />}
+    <section className={styles.side} aria-label={`${heading} ${day(item.capturedAt)}`}>
+      <header className={styles.sideHead}>
+        <span className={styles.sideTag}>{heading}</span>
+        <span className={styles.sideDate}>{day(item.capturedAt)}</span>
+      </header>
+      {error && <Alert type="error" title={error} />}
       {!files && !error && <Spin />}
       {files && (
         <>
-          {/* Remounting on a sync change lets the viewer join or leave the link. */}
-          <SurfaceViewer
-            key={`${item.id}:${link ? "linked" : "free"}`}
-            model={files.model}
+          <LesionPhoto
+            photoUrl={files.photoUrl}
             mask={files.mask}
-            link={link}
-            name={name}
-            modelScale={scale}
+            label={`Ảnh gốc ngày ${day(item.capturedAt)}${showOutline ? " kèm đường viền tổn thương" : ""}`}
+            showOutline={showOutline}
+            pxPerMm={calibration.state === "unavailable" ? null : calibration.pxPerMm}
+            fieldMm={fieldMm}
+            onExtent={(extent) => onExtent(item.id, extent)}
           />
-          <div className={styles.photoPair}>
-            <figure>
-              <img src={files.photoUrl} alt={`Ảnh gốc ngày ${day(item.capturedAt)}`} />
-              <figcaption>Ảnh gốc</figcaption>
-            </figure>
-            <figure>
-              <MaskImage mask={files.mask} />
-              <figcaption>Mask đã chấp nhận</figcaption>
-            </figure>
-          </div>
+          <ReconstructionDetails item={item} />
+          {show3d && (
+            // Remounting on a sync change lets the viewer join or leave the link.
+            <SurfaceViewer
+              key={`${item.id}:${link ? "linked" : "free"}`}
+              model={files.model}
+              mask={files.mask}
+              link={link}
+              name={name}
+              modelScale={scale}
+              compact
+              defaultShowMask
+            />
+          )}
         </>
       )}
-      <ReconstructionDetails item={item} />
-    </div>
+    </section>
   );
 }
 
-function MaskImage({ mask }: { mask: Blob }) {
-  const url = useMemo(() => URL.createObjectURL(mask), [mask]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-  return <img src={url} alt="Mask vùng tổn thương" />;
+const TREND_ICON = {
+  empty: Equal,
+  nearZero: ArrowDown,
+  shrinking: ArrowDown,
+  slightlySmaller: ArrowDown,
+  stable: Equal,
+  larger: ArrowUp,
+} as const;
+
+function Measured({ status }: { status: Extract<ComparisonStatus, { kind: "measured" }> }) {
+  const Icon = TREND_ICON[status.trend];
+  const grew = status.percent < 0;
+  const remaining = grew ? 100 : Math.min(100, Math.max(0, (status.after / status.before) * 100));
+  const word = grew ? "tăng" : "giảm";
+  return (
+    <div className={styles.measured} role="status">
+      <div className={styles.hero}>
+        <div className={styles.bigNumber}>
+          <span className={styles.bigValue}>{percentText(status.percent)}</span>
+          <span className={styles.bigCaption}>diện tích quan sát {word}</span>
+        </div>
+        <div className={styles.areas}>
+          <div>
+            <span className={styles.label}>Diện tích ban đầu</span>
+            <span className={styles.value}>{areaText(status.before)}</span>
+          </div>
+          <div>
+            <span className={styles.label}>Diện tích hiện tại</span>
+            <span className={styles.value}>{areaText(status.after)}</span>
+          </div>
+          <div>
+            <span className={styles.label}>{grew ? "Đã tăng" : "Đã giảm"}</span>
+            <span className={styles.value}>{areaText(Math.abs(status.difference))}</span>
+          </div>
+        </div>
+      </div>
+      <div
+        className={styles.progressTrack}
+        role="img"
+        aria-label={`Diện tích hiện tại ${areaText(status.after)} so với ban đầu ${areaText(status.before)}`}
+      >
+        <div className={styles.progressNow} style={{ width: `${remaining}%` }} />
+      </div>
+      <p className={styles.trendLine}>
+        <Icon size={16} aria-hidden /> {status.headline}
+      </p>
+      {status.trend === "empty" && (
+        <p className={styles.lowNote}>
+          <TriangleAlert size={14} aria-hidden /> Ảnh hiện tại không có vùng được khoanh. Có thể vùng khoanh chưa đúng, hãy kiểm tra ảnh và trao đổi với bác sĩ.
+        </p>
+      )}
+      {status.low && status.trend !== "empty" && (
+        <p className={styles.lowNote}>
+          <TriangleAlert size={14} aria-hidden /> Độ tin cậy thấp. Nên chụp lại ảnh có thẻ chuẩn tỷ lệ để kiểm tra.
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function ReconstructionCompare({ items }: { items: Reconstruction[] }) {
   const visits = useMemo(() => comparableVisits(items), [items]);
   const [chosen, setChosen] = useState<{ previous?: string; current?: string }>({});
   const [synced, setSynced] = useState(true);
+  const [showOutline, setShowOutline] = useState(true);
+  const [show3d, setShow3d] = useState(false);
+  const [extents, setExtents] = useState<Record<string, number | null>>({});
   const [link] = useState(createViewerLink);
   const [result, setResult] = useState<{ key: string; data?: ReconstructionComparison; error?: string }>();
 
   const previous = visits.find((v) => v.id === chosen.previous) ?? visits[0];
   const current = visits.find((v) => v.id === chosen.current) ?? visits[visits.length - 1];
   const ordered = previous && current && previous.capturedAt < current.capturedAt;
-  const key = ordered ? `${previous.id}:${current.id}` : "";
+  // Only two visits that each carry a valid scale can be compared in cm².
+  const calibrated =
+    Boolean(ordered) && calibrationOf(previous).state !== "unavailable" && calibrationOf(current).state !== "unavailable";
+  const key = ordered && calibrated ? `${previous.id}:${current.id}` : "";
 
   useEffect(() => {
     if (!key) return;
@@ -102,78 +183,79 @@ export function ReconstructionCompare({ items }: { items: Reconstruction[] }) {
     return <Empty description="Cần mô hình đã dựng xong ở ít nhất hai lần khám." />;
   }
   const comparison = result?.key === key ? result : undefined;
-  const options = visits.map((v) => ({ value: v.id, label: `Ngày ${day(v.capturedAt)}` }));
+  const options = visits.map((v) => ({ value: v.id, label: day(v.capturedAt) }));
   const [previousScale, currentScale] = physicalScales(previous, current);
-  const verdict = comparison?.data && progressVerdict(comparison.data.measurements);
-  const automatic = [previous, current].some((v) => !v.maskEdited && v.segmentationMethod !== "manual");
+  const status =
+    ordered && (!calibrated || comparison)
+      ? comparisonStatus(previous, current, comparison?.data?.measurements)
+      : undefined;
+  const loading = Boolean(ordered && calibrated && !comparison);
+  const sharedExtents = [extents[previous.id], extents[current.id]];
+  // A common frame only when both photos have a physical size.
+  const fieldMm =
+    calibrated && sharedExtents.every((value): value is number => typeof value === "number")
+      ? Math.max(...sharedExtents)
+      : null;
+  const setExtent = (id: string, extent: number | null) =>
+    setExtents((all) => (all[id] === extent ? all : { ...all, [id]: extent }));
 
   return (
     <div className={styles.compare}>
-      <div className={styles.compareControls}>
-        <label>
-          <Text type="secondary">Lần khám trước</Text>
-          <Select value={previous.id} options={options} onChange={(value) => setChosen((c) => ({ ...c, previous: value }))} />
-        </label>
-        <label>
-          <Text type="secondary">Lần khám sau</Text>
-          <Select value={current.id} options={options} onChange={(value) => setChosen((c) => ({ ...c, current: value }))} />
-        </label>
-        <label className={styles.toggle}>
-          <Switch checked={synced} onChange={setSynced} />
-          Đồng bộ xoay và phóng
-        </label>
-      </div>
+      <header className={styles.pageHead}>
+        <h3 id="progress-title">Theo dõi diện tích tổn thương</h3>
+        {ordered && (
+          <span className={styles.span}>
+            {day(previous.capturedAt)} → {day(current.capturedAt)} · {elapsedText(daysBetween(previous.capturedAt, current.capturedAt))}
+          </span>
+        )}
+        {visits.length > 2 && (
+          <div className={styles.pickers}>
+            <Select aria-label="Khám ban đầu" size="small" value={previous.id} options={options} onChange={(value) => setChosen((c) => ({ ...c, previous: value }))} />
+            <Select aria-label="Khám hiện tại" size="small" value={current.id} options={options} onChange={(value) => setChosen((c) => ({ ...c, current: value }))} />
+          </div>
+        )}
+      </header>
       {!ordered ? (
-        <Alert type="warning" showIcon message="Lần khám trước phải sớm hơn lần khám sau." />
+        <Alert type="warning" showIcon title="Lần khám ban đầu phải sớm hơn lần khám hiện tại." />
       ) : (
         <>
-          {verdict && (
-            <Alert
-              type={verdict.type}
-              showIcon
-              message={<Text strong>{verdict.title}</Text>}
-              description={
-                automatic
-                  ? `${verdict.description} Vùng tổn thương được khoanh tự động, hãy xem “Mask đã chấp nhận” bên dưới có đúng không.`
-                  : verdict.description
-              }
-            />
-          )}
-          <Row gutter={[16, 16]}>
-            <Col xs={24} lg={12}>
-              <Side key={previous.id} item={previous} heading="Lần trước" name="previous" scale={previousScale} link={synced ? link : undefined} />
-            </Col>
-            <Col xs={24} lg={12}>
-              <Side key={current.id} item={current} heading="Lần sau" name="current" scale={currentScale} link={synced ? link : undefined} />
-            </Col>
-          </Row>
-          {comparison?.error && <Alert type="error" message={comparison.error} />}
-          {!comparison && <Spin />}
-          {comparison?.data && (
-            <>
-              <Table
-                size="small"
-                pagination={false}
-                rowKey="key"
-                dataSource={comparison.data.measurements.changes}
-                columns={[
-                  { title: "Chỉ số ước tính", dataIndex: "key", render: (k: keyof typeof METRIC_LABEL) => METRIC_LABEL[k] },
-                  { title: "Lần trước", render: (_, row) => (row.previous === null ? "—" : `${row.previous} ${row.unit}`) },
-                  { title: "Lần sau", render: (_, row) => (row.current === null ? "—" : `${row.current} ${row.unit}`) },
-                  {
-                    title: "Thay đổi",
-                    render: (_, row) =>
-                      row.missingReason ? <Text type="secondary">{row.missingReason}</Text> : changeText(row.reductionPercent),
-                  },
-                ]}
-              />
-              <Alert
-                type={comparison.data.measurements.lowConfidence ? "warning" : "info"}
-                showIcon
-                message={<ul className={styles.list}>{comparison.data.measurements.notes.map((note) => <li key={note}>{note}</li>)}<li>Cỡ in thẻ chưa được kiểm ở màn hình này. Số dùng để theo dõi nằm ở mục “Đo tổn thương bằng thẻ đo”.</li></ul>}
-              />
-            </>
-          )}
+          <section className={styles.overview} aria-labelledby="progress-title">
+            {loading && <Spin />}
+            {status?.kind === "unavailable" && (
+              <div className={styles.unavailable} role="status">
+                <strong>{status.headline}</strong>
+                <span>Bạn vẫn có thể xem hai ảnh bên dưới, nhưng kích thước trong ảnh còn tùy khoảng cách chụp nên chưa thể kết luận to hơn hay nhỏ hơn.</span>
+              </div>
+            )}
+            {status?.kind === "measured" && <Measured status={status} />}
+          </section>
+          {comparison?.error && <Alert type="error" title={comparison.error} />}
+          <AreaTrendChart visits={visits} />
+          <div className={styles.viewOptions}>
+            <label className={styles.toggle}>
+              <Switch size="small" checked={showOutline} onChange={setShowOutline} />
+              Đường viền tổn thương
+            </label>
+            <label className={styles.toggle}>
+              <Switch size="small" checked={show3d} onChange={setShow3d} />
+              <Box size={14} aria-hidden /> Mô hình 3D ước tính
+            </label>
+            {show3d && (
+              <label className={styles.toggle}>
+                <Switch size="small" checked={synced} onChange={setSynced} />
+                Xoay đồng bộ
+              </label>
+            )}
+          </div>
+          <div className={styles.sides}>
+            <Side key={previous.id} item={previous} heading="Ban đầu" name="previous" scale={previousScale}
+              link={synced ? link : undefined} showOutline={showOutline} show3d={show3d} fieldMm={fieldMm} onExtent={setExtent} />
+            <Side key={current.id} item={current} heading="Hiện tại" name="current" scale={currentScale}
+              link={synced ? link : undefined} showOutline={showOutline} show3d={show3d} fieldMm={fieldMm} onExtent={setExtent} />
+          </div>
+          <p className={styles.disclaimer}>
+            Kết quả phản ánh sự thay đổi diện tích quan sát được qua ảnh. Đây không phải kết luận chẩn đoán hoặc xác nhận khỏi bệnh.
+          </p>
         </>
       )}
     </div>

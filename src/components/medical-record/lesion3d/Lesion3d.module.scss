@@ -223,3 +223,276 @@
     border-radius: 8px;
   }
 }
+
+// Patient-facing comparison: calm clinical palette, one elevated card, little else.
+$ink: #0f2a43;
+$muted: #5b6b7b;
+$line: #e3e9ef;
+$brand: #0b4f8a;
+
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: $ink;
+  }
+}
+
+.span {
+  color: $muted;
+  font-size: 14px;
+}
+
+.pickers {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.overview {
+  padding: 24px;
+  border: 1px solid $line;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 42, 67, 0.04), 0 6px 20px rgba(15, 42, 67, 0.06);
+
+  @media (max-width: 640px) {
+    padding: 16px;
+  }
+}
+
+.measured {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.bigNumber {
+  display: flex;
+  flex-direction: column;
+}
+
+.bigValue {
+  font-size: 48px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: $brand;
+  font-variant-numeric: tabular-nums;
+}
+
+.bigCaption {
+  color: $muted;
+  font-size: 14px;
+}
+
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.label {
+  color: $muted;
+  font-size: 13px;
+}
+
+.value {
+  font-size: 22px;
+  font-weight: 600;
+  color: $ink;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressTrack {
+  height: 10px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(135deg, #dfe7ef 0 5px, #eef3f8 5px 10px);
+  overflow: hidden;
+}
+
+.progressNow {
+  height: 100%;
+  border-radius: 5px;
+  background: $brand;
+}
+
+.trendLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: $ink;
+}
+
+.lowNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #8a5a00;
+  font-size: 13px;
+}
+
+.unavailable {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: $ink;
+
+  strong {
+    font-size: 17px;
+  }
+
+  span {
+    color: $muted;
+    font-size: 14px;
+  }
+}
+
+.viewOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  color: $ink;
+  font-size: 14px;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sideHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.sideTag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #e8f0f8;
+  color: $brand;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sideDate {
+  color: $ink;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: $muted;
+  font-size: 14px;
+
+  strong {
+    color: $ink;
+    font-size: 18px;
+  }
+
+  em {
+    color: #8a5a00;
+    font-style: normal;
+    font-size: 13px;
+  }
+}
+
+.noScale {
+  margin: 0;
+  color: $muted;
+  font-size: 14px;
+}
+
+.disclaimer {
+  margin: 0;
+  color: $muted;
+  font-size: 12.5px;
+}
+
+.trendChart {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: #fff;
+
+  figcaption {
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: $ink;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    margin: 0 auto;
+  }
+}
+
+.hint,
+.small {
+  margin: 0;
+  font-size: 13px;
+  color: $muted;
+}
+
+.caption {
+  margin: 0;
+  color: $muted;
+  font-size: 12.5px;
+}
+
+.more {
+  summary {
+    cursor: pointer;
+    color: #334155;
+    font-size: 13.5px;
+  }
+
+  &[open] > summary {
+    margin-bottom: 8px;
+  }
+}
