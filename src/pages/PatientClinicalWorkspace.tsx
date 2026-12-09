@@ -1,3 +1,4 @@
+import { statusLabel } from '../domain/statusLabels';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -59,7 +60,7 @@ function ClinicalTimelineItem({ event }: { event: LifetimeRecordEvent }) {
     <div style={{ paddingBottom: 12 }}>
       <Space size={6} wrap>
         <Text strong style={{ fontSize: 13.5, color: '#0f172a' }}>{event.title}</Text>
-        {event.status && <Tag className="emr-subtle-tag">{event.status}</Tag>}
+        {statusLabel(event.status) && <Tag className="emr-subtle-tag">{statusLabel(event.status)}</Tag>}
         <Tag color={verifiedAt ? 'green' : 'default'} style={{ fontSize: 11 }}>
           {verifiedAt ? 'Nguồn đã đối soát' : 'Chưa đối soát nguồn'}
         </Tag>
