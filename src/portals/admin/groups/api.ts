@@ -1,7 +1,7 @@
 import { fetchBlob, http, openStream } from '../../../api/http';
 import { hasPref } from './prefs';
 
-export interface GroupSummary { id: string; name: string; direct?: boolean; avatarUrl?: string | null; unreadCount: number; mentioned: boolean }
+export interface GroupSummary { id: string; name: string; direct?: boolean; avatarUrl?: string | null; unreadCount: number; mentioned: boolean; latest?: { seq: number; senderName: string; preview: string } | null }
 export interface Invitation { groupId: string; name: string; invitedBy: string | null }
 export interface Overview {
   clinics: Array<{ id: string; name: string; code: string }>;

@@ -1,3 +1,6 @@
+import MessageNotifier from '../../features/attention/MessageNotifier';
+import { patientSources } from './attentionSources';
+import AttentionBridge from '../../features/attention/AttentionBridge';
 import IncomingCalls from '../../pages/call/IncomingCalls';
 import MeetingDock from '../../pages/meeting/MeetingDock';
 import { MeetingSessionProvider } from '../../features/meeting/MeetingSession';
@@ -12,6 +15,8 @@ export default function Layout() {
       <AppStateProvider>
         <PatientShell />
         <IncomingCalls />
+        <AttentionBridge />
+        <MessageNotifier sources={patientSources} />
       </AppStateProvider>
       <MeetingDock />
     </MeetingSessionProvider>

@@ -1,3 +1,6 @@
+import MessageNotifier from '../../features/attention/MessageNotifier';
+import { staffSources } from './attentionSources';
+import AttentionBridge from '../../features/attention/AttentionBridge';
 import IncomingCalls from '../../pages/call/IncomingCalls';
 import MeetingDock from '../../pages/meeting/MeetingDock';
 import { MeetingSessionProvider } from '../../features/meeting/MeetingSession';
@@ -25,6 +28,8 @@ export default function Layout() {
           <GroupPrefOwner />
           <AppShell />
           <IncomingCalls />
+        <AttentionBridge />
+        <MessageNotifier sources={staffSources} />
         </AppStateProvider>
         <MeetingDock />
       </MeetingSessionProvider>

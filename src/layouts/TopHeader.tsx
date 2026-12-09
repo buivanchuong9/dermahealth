@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { playNewMessageSound } from '../components/chat/sound';
+import { createPoller } from '../components/chat/polling';
+import { attention } from '../features/attention/store';
+import { notifyAway } from '../features/attention/systemNotify';
+import { watchingEnvironment, watchingInterval } from '../features/attention/pollEnvironment';
 import { useNavigate } from 'react-router-dom';
 import { App, Layout, Input, Badge, Avatar, Popover, Button, Typography, Tag, Empty, Divider, Grid, Select, Spin } from 'antd';
 import { Search, Bell, Settings, CheckCheck, Menu as MenuIcon, ChevronDown, UserRound, LogOut } from 'lucide-react';
@@ -62,6 +67,29 @@ export default function TopHeader({ onOpenMobileNav, start }: { onOpenMobileNav?
     }, 0);
     return () => window.clearTimeout(timer);
   }, [refreshNotifications]);
+
+  // The bell keeps looking, also from a background tab, and says when something new came.
+  useEffect(() => {
+    const poller = createPoller(refreshNotifications, {
+      environment: watchingEnvironment,
+      intervalMs: watchingInterval(20_000, 30_000),
+      onFatal: () => undefined,
+    });
+    return () => poller.stop();
+  }, [refreshNotifications]);
+
+  const lastUnread = useRef<number | null>(null);
+  useEffect(() => {
+    // What was already unread on loading is shown, not announced.
+    if (notificationLoading) return;
+    if (lastUnread.current !== null && unread > lastUnread.current) {
+      playNewMessageSound();
+      notifyAway('DermaHealth', { body: 'Bạn có thông báo mới', tag: 'bell' });
+    }
+    lastUnread.current = unread;
+    attention.set('bell', unread);
+  }, [unread, notificationLoading]);
+  useEffect(() => () => attention.set('bell', 0), []);
 
   const markAllRead = async () => {
     const unreadRows = notifications.filter((item) => !item.read);
