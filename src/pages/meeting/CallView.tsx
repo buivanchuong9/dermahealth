@@ -10,7 +10,7 @@ import { ParticipantTile, type TileModel } from "./ParticipantTile";
 import { useElementSize } from "./useElementSize";
 
 const { Text } = Typography;
-const GAP = 12;
+const GAP = 14; // keep equal to the gap in meeting.css
 
 export default function CallView({
   call,

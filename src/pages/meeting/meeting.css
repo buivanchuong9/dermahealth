@@ -319,3 +319,215 @@
 .meeting-call-immersive .meeting-waiting {
   display: none;
 }
+
+/* ---- Liquid-glass look: large continuous radii, frosted surfaces, floating controls ---- */
+.meeting-call {
+  --glass-bg: rgba(255, 255, 255, 0.16);
+  --glass-border: rgba(255, 255, 255, 0.28);
+  --glass-shadow: 0 8px 32px rgba(3, 14, 26, 0.28);
+}
+
+.meeting-stage-area {
+  border-radius: 32px;
+  background:
+    radial-gradient(120% 90% at 10% 0%, #17476f 0%, rgba(23, 71, 111, 0) 60%),
+    radial-gradient(100% 90% at 100% 100%, #0f5b66 0%, rgba(15, 91, 102, 0) 55%),
+    #0a2236;
+  box-shadow: 0 18px 48px rgba(6, 22, 38, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  padding: 16px;
+}
+
+.meeting-grid,
+.meeting-row,
+.meeting-presentation,
+.meeting-strip {
+  gap: 14px;
+}
+
+.meeting-tile {
+  border-radius: 26px;
+  background: #0f3553;
+  box-shadow: 0 6px 20px rgba(2, 10, 20, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition: outline-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.meeting-tile-local {
+  box-shadow: 0 6px 20px rgba(2, 10, 20, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.meeting-tile-speaking {
+  outline-width: 4px;
+  outline-offset: -4px;
+  box-shadow: 0 0 0 6px rgba(79, 195, 161, 0.18), 0 6px 20px rgba(2, 10, 20, 0.35);
+}
+
+.meeting-avatar {
+  background: linear-gradient(145deg, #3b8fd0, #1d5d8c);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Name and status chips are frosted capsules. */
+.meeting-name,
+.meeting-screen-label {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(14, 30, 46, 0.45);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  font-weight: 500;
+}
+
+.meeting-name {
+  left: 12px;
+  bottom: 12px;
+}
+
+.meeting-screen-label {
+  left: 14px;
+  top: 14px;
+}
+
+.meeting-tile-overlay {
+  background: rgba(8, 24, 38, 0.5);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.meeting-screen {
+  border-radius: 26px;
+  box-shadow: 0 10px 30px rgba(2, 10, 20, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* Controls: one floating frosted pill. */
+.meeting-controls {
+  align-self: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 999px;
+  background: rgba(244, 248, 252, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 10px 36px rgba(10, 34, 54, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.meeting-controls .ant-btn {
+  flex: none;
+  min-height: 48px;
+  min-width: 48px;
+  padding-inline: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 2px rgba(10, 34, 54, 0.12);
+  font-weight: 500;
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
+}
+
+.meeting-controls .ant-btn:not(:disabled):hover {
+  background: #fff;
+}
+
+.meeting-controls .ant-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.meeting-controls .ant-btn-dangerous,
+.meeting-controls .ant-btn-color-dangerous {
+  background: #e5484d;
+  color: #fff;
+}
+
+.meeting-controls .ant-btn-dangerous:not(:disabled):hover {
+  background: #d23a3f;
+  color: #fff;
+}
+
+.meeting-controls .ant-btn[aria-pressed="true"] {
+  background: #0a84ff;
+  color: #fff;
+}
+
+/* Floating mini panel and the full-screen overlay share the same glass. */
+.meeting-dock {
+  border-radius: 28px;
+  background: rgba(250, 252, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 14px 40px rgba(10, 34, 54, 0.3);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.meeting-call-immersive {
+  background: radial-gradient(120% 100% at 0% 0%, #0d2a43 0%, #06121d 70%);
+}
+
+.meeting-call-immersive .meeting-stage-area,
+.meeting-call-immersive .meeting-stage-area[data-mode="presenting"] {
+  border-radius: 32px;
+}
+
+.meeting-call-immersive .meeting-controls {
+  background: rgba(30, 44, 58, 0.55);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.4);
+}
+
+.meeting-call-immersive .meeting-controls .ant-btn:not(.ant-btn-dangerous):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.meeting-call-immersive .meeting-controls .ant-btn:not(:disabled):not(.ant-btn-dangerous):not([aria-pressed="true"]):hover {
+  background: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .meeting-stage-area {
+    border-radius: 26px;
+    padding: 10px;
+  }
+
+  .meeting-tile,
+  .meeting-screen {
+    border-radius: 20px;
+  }
+
+  .meeting-controls .ant-btn {
+    padding-inline: 0;
+    width: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meeting-controls .ant-btn,
+  .meeting-tile {
+    transition: none;
+  }
+
+  .meeting-controls .ant-btn:not(:disabled):active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .meeting-controls,
+  .meeting-dock {
+    background: #f4f8fc;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .meeting-name,
+  .meeting-screen-label,
+  .meeting-tile-overlay {
+    background: rgba(8, 20, 32, 0.9);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
