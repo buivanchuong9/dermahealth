@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button, ConfigProvider, Drawer, Grid, Tooltip } from 'antd';
-import { LayoutGrid, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, LayoutGrid, TriangleAlert } from 'lucide-react';
 import NavBadge from '../../components/chat/NavBadge';
 import { AppLogo } from '../../components/brand';
 import TopHeader from '../../layouts/TopHeader';
@@ -49,6 +49,13 @@ export default function PatientShell() {
   const more = navigation.bottom.filter(visible);
   const sheet = [...main.slice(MOBILE_TABS), ...more];
   const isActive = (key: string) => pathname === key || pathname.startsWith(`${key}/`);
+  // Trang con (phiếu khám, lịch sử...) không nằm trong menu nên cần nút quay lại. Phòng họp video có khung riêng.
+  const isSubPage = ![...main, ...more].some((item) => item.key === pathname) && !pathname.endsWith('/meeting');
+  const goBack = () => {
+    // Có lịch sử trong ứng dụng thì lùi một bước, mở thẳng từ liên kết thì về trang chủ.
+    if ((window.history.state as { idx?: number } | null)?.idx) nav(-1);
+    else nav('/app/dashboard');
+  };
 
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0, left: 0 });
@@ -106,6 +113,11 @@ export default function PatientShell() {
 
           <main ref={contentRef} className="app-content patient-content">
             <div className="patient-content__inner">
+              {isSubPage && (
+                <Button type="text" className="patient-back" icon={<ArrowLeft size={16} />} onClick={goBack}>
+                  Quay lại
+                </Button>
+              )}
               <Suspense fallback={<ContentLoadingFallback />}>
                 <Outlet />
               </Suspense>

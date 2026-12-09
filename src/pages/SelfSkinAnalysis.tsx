@@ -335,9 +335,10 @@ export default function SelfSkinAnalysis() {
         />
       </Card>
 
-      <Row gutter={[24, 24]}>
-        <Col xs={24} md={12} xl={8}><AiPlanCards ai={ai} /></Col>
-      </Row>
+      {/* Hai thẻ gói và mua thêm lượt chia đôi hết chiều ngang; màn hẹp thì xếp dọc. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: '0 24px', alignItems: 'start' }}>
+        <AiPlanCards ai={ai} />
+      </div>
       <AiPlanCatalog ai={ai} />
     </Space>
   );

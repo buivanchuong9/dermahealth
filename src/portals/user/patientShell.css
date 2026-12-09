@@ -55,7 +55,8 @@
 .patient-nav__link:hover { background: #f0f6fc; }
 .patient-shell .patient-nav__link[aria-current='page'] { background: #e3eff9; color: #174a7c; }
 
-.patient-content__inner { max-width: 1240px; margin: 0 auto; }
+.patient-content__inner { width: 100%; }
+.patient-back.ant-btn { margin: 0 0 12px -12px; color: var(--text-secondary); }
 
 .patient-content .ant-card {
   border-color: #e5e7eb;
@@ -165,3 +166,23 @@
 @media (max-width: 767px) {
   .patient-shell .top-header.ant-layout-header { height: 52px; }
 }
+
+/* Nhãn trạng thái: ô vuông không bo góc, nền màu đặc, chữ trắng đậm và to. Áp dụng cho cả hộp thoại và ngăn kéo.
+   Nhãn tô bằng mã màu riêng (ant-tag-has-color) giữ nguyên màu nền của nó. */
+body:has(.patient-shell) .ant-tag {
+  padding: 3px 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: #5f6b7a;
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+}
+
+body:has(.patient-shell) .ant-tag:is(.ant-tag-green, .ant-tag-success, .ant-tag-lime) { background: #1f7a4d !important; }
+body:has(.patient-shell) .ant-tag:is(.ant-tag-blue, .ant-tag-processing, .ant-tag-geekblue) { background: #1e5e9e !important; }
+body:has(.patient-shell) .ant-tag:is(.ant-tag-cyan) { background: #0e7490 !important; }
+body:has(.patient-shell) .ant-tag:is(.ant-tag-purple, .ant-tag-magenta) { background: #6d3fb3 !important; }
+body:has(.patient-shell) .ant-tag:is(.ant-tag-red, .ant-tag-error, .ant-tag-volcano) { background: #c83e4d !important; }
+body:has(.patient-shell) .ant-tag:is(.ant-tag-orange, .ant-tag-warning, .ant-tag-gold, .ant-tag-yellow) { background: #b45309 !important; }

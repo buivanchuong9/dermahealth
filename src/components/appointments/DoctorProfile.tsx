@@ -49,7 +49,11 @@ export default function DoctorProfile({ doctorId, onClose }: { doctorId: string;
         <div className="doctor-profile">
           <div className="doctor-profile__cover" />
           <div className="doctor-profile__avatar" aria-hidden="true">
-            {doctor.displayName.trim().split(/\s+/).at(-1)?.charAt(0)}
+            {doctor.avatarUrl ? (
+              <img src={doctor.avatarUrl} alt="" />
+            ) : (
+              doctor.displayName.trim().split(/\s+/).at(-1)?.charAt(0)
+            )}
           </div>
           <Title level={4}>{doctor.displayName}</Title>
           {doctor.title && <Text type="secondary">{doctor.title}</Text>}

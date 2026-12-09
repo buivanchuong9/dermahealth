@@ -59,7 +59,7 @@
 }
 
 .book-step {
-  padding: 22px 24px;
+  padding: 28px 32px;
   border-bottom: 1px solid var(--border-default);
 }
 
@@ -81,7 +81,7 @@
 
 .book-step h4 {
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 650;
   color: var(--text-primary);
 }
@@ -114,8 +114,8 @@
 /* doctors */
 .doctor-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
 }
 
 .doctor-card {
@@ -123,7 +123,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 16px 18px;
   text-align: left;
   cursor: pointer;
   font: inherit;
@@ -144,9 +144,18 @@
   box-shadow: 0 0 0 3px rgba(40, 120, 200, 0.12);
 }
 
+/* Đã chọn một bác sĩ thì các bác sĩ còn lại mờ đi; rê chuột vào thì rõ lại. */
+.doctor-grid:has(.is-selected) .doctor-card:not(.is-selected) {
+  opacity: 0.5;
+}
+
+.doctor-grid:has(.is-selected) .doctor-card:not(.is-selected):is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
 .doctor-avatar {
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -172,7 +181,7 @@
 }
 
 .doctor-info strong {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text-primary);
 }
 
@@ -197,28 +206,23 @@
 /* date strip */
 .date-strip-wrap {
   display: flex;
-  align-items: stretch;
+  flex-direction: column;
   gap: 12px;
 }
 
+/* Hai tuần hiện hết một lượt, không phải vuốt ngang. */
 .date-strip {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: 8px;
-  padding: 2px 2px 8px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .date-chip {
-  flex: 0 0 62px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  padding: 9px 4px;
-  scroll-snap-align: start;
+  padding: 14px 4px;
   cursor: pointer;
   font: inherit;
   border-radius: 12px;
@@ -228,13 +232,13 @@
 }
 
 .date-chip strong {
-  font-size: 19px;
+  font-size: 24px;
   line-height: 1.2;
   color: var(--text-primary);
 }
 
 .date-chip small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -259,10 +263,9 @@
 }
 
 .date-other {
-  flex-shrink: 0;
-  width: 130px;
   align-self: flex-start;
-  height: 66px;
+  width: 200px;
+  height: 44px;
   border-radius: 12px;
 }
 
@@ -308,8 +311,8 @@
 
 .slot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
 }
 
 .slot-pill {
@@ -317,7 +320,7 @@
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  padding: 8px 6px;
+  padding: 12px 6px;
   cursor: pointer;
   font: inherit;
   border-radius: 10px;
@@ -327,7 +330,7 @@
 }
 
 .slot-pill strong {
-  font-size: 15px;
+  font-size: 17px;
   color: var(--text-primary);
 }
 
@@ -345,6 +348,21 @@
   border-color: transparent;
   background: var(--medical-blue-700);
   box-shadow: 0 6px 14px rgba(30, 94, 158, 0.3);
+}
+
+/* Rê chuột lên giờ đang chọn vẫn giữ nền xanh, nếu không chữ trắng sẽ lẫn vào nền sáng. */
+.slot-pill.is-selected:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--medical-blue-700);
+}
+
+/* Đã chọn một giờ thì các giờ trống còn lại mờ đi; rê chuột vào thì rõ lại. */
+.slot-picker:has(.slot-pill.is-selected) .slot-pill:not(.is-selected, :disabled) {
+  opacity: 0.5;
+}
+
+.slot-picker:has(.slot-pill.is-selected) .slot-pill:not(.is-selected, :disabled):is(:hover, :focus-visible) {
+  opacity: 1;
 }
 
 .slot-pill.is-selected strong,
@@ -546,23 +564,37 @@
   padding: 14px 16px;
   border-radius: 12px;
   border: 1px solid var(--border-default);
-  border-left: 4px solid var(--medical-blue-600);
   background: #fff;
   transition: box-shadow 0.18s ease;
+}
+
+.appt-item {
+  cursor: pointer;
 }
 
 .appt-item:hover {
   box-shadow: var(--shadow-card-hover);
 }
 
-.appt-item.is-done {
-  border-left-color: var(--success);
+/* Cả dòng lịch phủ màu nhạt theo trạng thái. */
+.appt-item.is-upcoming {
+  background: #f1f7fd;
+  border-color: #cfe3f6;
 }
 
-.appt-item.is-cancelled,
+.appt-item.is-done {
+  background: #f1faf5;
+  border-color: #cdeadb;
+}
+
+.appt-item.is-cancelled {
+  background: #f4f5f7;
+  border-color: #e0e4e9;
+}
+
 .appt-item.is-missed {
-  border-left-color: var(--border-strong);
-  background: #fafbfc;
+  background: #fff4f4;
+  border-color: #f6d4d6;
 }
 
 .appt-date {
@@ -635,8 +667,20 @@
 .appt-actions {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 4px;
   flex-shrink: 0;
+}
+
+/* Nhãn trạng thái nằm ngay cạnh nút Xem phiếu. */
+.appt-action-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.appt-action-row .ant-tag {
+  margin: 0;
 }
 
 .resched-current {
@@ -668,8 +712,8 @@
     padding: 18px 16px;
   }
 
-  .date-strip-wrap {
-    flex-direction: column;
+  .date-strip {
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   }
 
   .date-other {

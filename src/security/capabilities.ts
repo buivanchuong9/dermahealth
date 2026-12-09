@@ -44,6 +44,8 @@ export type Capability =
   | 'screen.lab'
   // pharmacy: products, suggestions on signed visits, orders
   | 'screen.pharmacy'
+  // patient shop: browse and order clinic products
+  | 'screen.store'
   // actions
   | 'appointment.book'
   | 'encounter.create'
@@ -100,6 +102,7 @@ export const CAPABILITIES_BY_ROLE: Record<UserRole, readonly Capability[]> = {
     ...EVERYONE,
     'screen.visits',
     'screen.appointments',
+    'screen.store',
     'screen.consultation',
     'screen.meeting',
     'screen.progress',

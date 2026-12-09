@@ -11,7 +11,7 @@ import './patientSidebar.css';
 
 /** Các nhóm cách nhau bằng khoảng trống; mục không thuộc nhóm nào nằm ở đáy cột. */
 const GROUPS = [
-  ['/app/dashboard', '/app/clinic'],
+  ['/app/dashboard', '/app/clinic', '/app/store'],
   ['/app/messages', '/app/appointments', '/app/journey', '/app/care'],
   ['/app/records', '/app/progress', '/app/ai-analysis'],
 ];
@@ -104,7 +104,6 @@ export default function PatientSidebar({ items, isActive, go }: Props) {
           {/* Thẻ ảnh gộp lịch sắp tới và nút đặt lịch */}
           {seesAppointments && (
             <div className="patient-nav__card">
-              <img src={encodeURI('/anh LOGIN 2.jpg')} alt="" />
               <button
                 type="button"
                 className="patient-nav__next"

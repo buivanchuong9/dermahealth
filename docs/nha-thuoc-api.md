@@ -216,6 +216,65 @@ Tên bảng, cột là gợi ý; kiểu viết theo PostgreSQL.
 
 Đơn mới báo cho dược sĩ; đơn `confirmed`, `ready`, `cancelled` và gợi ý mới báo cho bệnh nhân.
 
+## 4b. Cửa hàng cho bệnh nhân (đặt mua không cần lượt khám)
+
+Trang "Cửa hàng" trong cổng bệnh nhân (`/app/store`) đã làm xong phía giao diện và gọi sẵn 3 API dưới đây. Backend làm đúng hợp đồng này là chạy được, không cần sửa giao diện. Sản phẩm, đơn hàng và hàng đợi của dược sĩ dùng chung với mục 4, **không có bảng mới**.
+
+### Quyền
+
+| API | Ai được gọi |
+|---|---|
+| `GET /store/products` | Bệnh nhân (`patient`) đã đăng nhập |
+| `POST /store/orders` | Bệnh nhân đã đăng nhập |
+| `GET /store/orders` | Bệnh nhân đã đăng nhập, chỉ thấy đơn của chính mình |
+| Hủy đơn: `POST /product-orders/{id}/actions` với `cancel` | Bệnh nhân chủ đơn, chỉ khi `new` (đã có ở mục 4) |
+
+Dược sĩ vẫn xử lý đơn qua `GET /product-orders` và `POST /product-orders/{id}/actions` như mục 4.
+
+### `GET /store/products`
+
+→ `StoreProduct[]`, chỉ sản phẩm `active = true`. Sắp xếp ổn định (đề xuất: theo `name`).
+
+```json
+{
+  "id": "…", "name": "Kem chống nắng SPF50", "unit": "tuýp", "price": 185000,
+  "uses": "Chống nắng phổ rộng cho da nhạy cảm", "usage": "Thoa trước khi ra nắng 15 phút",
+  "imageUrl": "https://…/products/abc.jpg", "available": true
+}
+```
+
+- `available = stock > 0`. **Không trả số tồn kho.**
+- `imageUrl` là ảnh công khai dùng thẳng cho thẻ `img`, có thể `null`.
+
+### `POST /store/orders`
+
+Body: `{ items: [{ productId, quantity }], fulfillment, phone, address?, note? }` → `ProductOrder` (cùng dạng ở mục 4).
+
+- Đơn tạo ra có `channel: "online"`, `appointmentId: null`, `status: "new"`. Dược sĩ thấy đơn này trong "Đơn đặt online" như các đơn khác.
+- `fulfillment`: `pickup` (nhận tại quầy) hoặc `delivery` (giao tận nơi). `delivery` bắt buộc `address`.
+- `items` không rỗng, tối đa 30 dòng, mỗi dòng `quantity` từ 1 đến 99, không trùng `productId`.
+- Máy chủ tự tính giá và `total` theo giá hiện tại, **không tin giá từ client**. Chưa tính phí giao hàng. Thanh toán khi nhận hàng.
+- Chưa trừ tồn kho ở bước tạo đơn, tồn kho trừ khi dược sĩ `confirm` như hiện tại.
+- Lỗi: `400` thiếu trường hoặc `address` khi giao tận nơi; `404` hoặc `409` sản phẩm đã ngừng bán hoặc hết hàng, **thông báo nên có tên sản phẩm** (giao diện hiện nguyên văn); `403` không phải bệnh nhân.
+- Nên chống gửi trùng: nhận header `Idempotency-Key` nếu có.
+
+### `GET /store/orders`
+
+→ `ProductOrder[]` của người gọi, mới nhất trước, gồm đơn `online` kể cả đơn gắn lượt khám (`appointmentId` khác `null`); tối đa 100 đơn gần nhất. `allowedActions` tính cho bệnh nhân: `["cancel"]` khi `new`, còn lại để rỗng.
+
+### Thông báo (nên có)
+
+Đơn mới báo cho dược sĩ; đơn `confirmed`, `ready`, `cancelled` báo cho bệnh nhân (đã có ở mục 4, đơn của cửa hàng đi chung đường này).
+
+### Nghiệm thu
+
+1. Bệnh nhân chưa từng khám đăng nhập, vào "Cửa hàng": thấy sản phẩm đang bán, sản phẩm hết hàng có nhãn "Tạm hết hàng" và không thêm vào giỏ được.
+2. Thêm 2 sản phẩm vào giỏ, đặt `pickup`: đơn xuất hiện ở "Đơn của tôi" trạng thái "Mới đặt", dược sĩ thấy đơn ở "Đơn đặt online".
+3. Đặt `delivery` không điền địa chỉ: máy chủ trả 400.
+4. Dược sĩ xác nhận, chuẩn bị xong, đã giao: bệnh nhân thấy trạng thái đổi theo trong tối đa 30 giây.
+5. Bệnh nhân hủy đơn `new` được; đơn `confirmed` trở đi thì không còn nút hủy.
+6. Sản phẩm hết hàng ngay lúc đặt: máy chủ trả 409 kèm tên sản phẩm, giao diện hiện đúng câu đó.
+
 ## 5. Nghiệm thu
 
 1. Đăng nhập cổng admin bằng tài khoản dược sĩ (mục 2): vào thẳng "Phiếu khám & gợi ý", menu làm việc chỉ có 3 mục nhà thuốc.
