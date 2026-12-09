@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Alert, App, Button, Card, Form, Image, Input, InputNumber, Modal, Space, Switch, Table, Tag, Typography, Upload } from "antd";
+import { ImagePlus } from "lucide-react";
 import {
   createProduct,
   getPharmacyCounter,
@@ -13,8 +14,68 @@ import {
 } from "../../api/pharmacy";
 import { errorText, usePolled } from "../visits/shared";
 import { formatPrice } from "./meta";
+import "./Products.css";
 
 const required = [{ required: true, whitespace: true, message: "Vui lòng nhập." }];
+
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** Chọn ảnh sản phẩm và xem trước ngay trong cửa sổ thêm/sửa. Ảnh chỉ được gửi lên khi bấm Lưu. */
+function ImageField({
+  current,
+  file,
+  onChange,
+}: {
+  /** Ảnh đang có trên máy chủ (khi sửa). */
+  current?: string | null;
+  file?: File;
+  onChange: (file?: File) => void;
+}) {
+  const { message } = App.useApp();
+  // Dùng data URL thay vì blob URL để không phải giải phóng thủ công (và không hỏng khi React chạy lại hiệu ứng).
+  const [preview, setPreview] = useState<string>();
+  const pick = (picked: File) => {
+    const reader = new FileReader();
+    reader.onload = () => setPreview(typeof reader.result === "string" ? reader.result : undefined);
+    reader.readAsDataURL(picked);
+    onChange(picked);
+  };
+
+  const shown = (file ? preview : undefined) ?? current ?? undefined;
+  return (
+    <div className="product-image-field">
+      <div className="product-image-preview">
+        {shown ? <img src={shown} alt="Ảnh sản phẩm" /> : <span><ImagePlus size={32} /><small>Chưa có ảnh</small></span>}
+      </div>
+      <div>
+        <Space wrap>
+          <Upload
+            accept={IMAGE_TYPES.join(",")}
+            showUploadList={false}
+            beforeUpload={(picked) => {
+              if (!IMAGE_TYPES.includes(picked.type)) {
+                void message.error("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
+              } else if (picked.size > MAX_IMAGE_BYTES) {
+                void message.error("Ảnh lớn hơn 5 MB. Chọn ảnh nhỏ hơn.");
+              } else {
+                pick(picked);
+              }
+              return Upload.LIST_IGNORE;
+            }}
+          >
+            <Button icon={<ImagePlus size={15} />}>{shown ? "Đổi ảnh" : "Chọn ảnh"}</Button>
+          </Upload>
+          {file && <Button type="text" onClick={() => onChange(undefined)}>Bỏ ảnh vừa chọn</Button>}
+        </Space>
+        <Typography.Paragraph type="secondary" style={{ margin: "8px 0 0" }}>
+          JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh ngang tỉ lệ 4:3 hiện đẹp nhất trên cửa hàng.
+          {file && " Ảnh sẽ được tải lên khi bạn bấm Lưu."}
+        </Typography.Paragraph>
+      </div>
+    </div>
+  );
+}
 
 /** Nơi mua hiện trên phiếu của khách. */
 function CounterCard() {
@@ -54,11 +115,14 @@ export default function Products() {
   // product undefined: đang thêm mới.
   const [editing, setEditing] = useState<{ product?: Product }>();
   const [saving, setSaving] = useState(false);
+  // Ảnh vừa chọn trong cửa sổ, chưa gửi lên.
+  const [pickedImage, setPickedImage] = useState<File>();
   const { data, error, loading, reload } = usePolled(useCallback(() => listProducts(), []), 30_000);
 
   const open = (product?: Product) => {
     form.resetFields();
     form.setFieldsValue(product ?? { stock: 0, active: true });
+    setPickedImage(undefined);
     setEditing({ product });
   };
 
@@ -76,12 +140,36 @@ export default function Products() {
     }
   };
 
-  const save = (values: ProductInput) => {
+  /** Lưu thông tin trước, rồi gửi ảnh (nếu có) cho sản phẩm vừa lưu. */
+  const save = async (values: ProductInput) => {
     const product = editing?.product;
-    void run(
-      () => (product ? updateProduct(product.id, values, product.version) : createProduct(values)),
-      "Đã lưu sản phẩm.",
-    );
+    setSaving(true);
+    let saved: Product;
+    try {
+      saved = product ? await updateProduct(product.id, values, product.version) : await createProduct(values);
+    } catch (failure) {
+      void message.error(errorText(failure));
+      setSaving(false);
+      await reload();
+      return;
+    }
+    if (pickedImage) {
+      try {
+        await uploadProductImage(saved.id, pickedImage);
+      } catch (failure) {
+        // Sản phẩm đã lưu: giữ cửa sổ mở trên chính sản phẩm đó để thử lại ảnh mà không tạo trùng.
+        void message.warning(`Đã lưu sản phẩm nhưng chưa tải được ảnh: ${errorText(failure)}`);
+        setEditing({ product: saved });
+        setSaving(false);
+        await reload();
+        return;
+      }
+    }
+    setEditing(undefined);
+    setPickedImage(undefined);
+    void message.success("Đã lưu sản phẩm.");
+    setSaving(false);
+    await reload();
   };
 
   return (
@@ -132,21 +220,34 @@ export default function Products() {
         title={editing?.product ? "Sửa sản phẩm" : "Thêm sản phẩm"}
         okText="Lưu"
         cancelText="Đóng"
+        width="min(960px, calc(100vw - 32px))"
         confirmLoading={saving}
         onOk={() => form.submit()}
-        onCancel={() => setEditing(undefined)}
+        onCancel={() => {
+          setEditing(undefined);
+          setPickedImage(undefined);
+        }}
         forceRender
       >
-        <Form form={form} layout="vertical" onFinish={save}>
-          <Form.Item name="name" label="Tên sản phẩm" rules={required}><Input maxLength={200} /></Form.Item>
-          <Space wrap align="start">
-            <Form.Item name="unit" label="Đơn vị" rules={required}><Input placeholder="Tuýp, chai, hộp" maxLength={30} /></Form.Item>
-            <Form.Item name="price" label="Giá (đ)" rules={[{ required: true, message: "Nhập giá." }]}><InputNumber min={0} precision={0} step={1000} style={{ width: 160 }} /></Form.Item>
-            <Form.Item name="stock" label="Tồn kho" rules={[{ required: true, message: "Nhập tồn kho." }]}><InputNumber min={0} precision={0} /></Form.Item>
-          </Space>
-          <Form.Item name="uses" label="Công dụng" rules={required}><Input.TextArea rows={2} maxLength={1000} /></Form.Item>
-          <Form.Item name="usage" label="Cách dùng" rules={required}><Input.TextArea rows={2} maxLength={1000} /></Form.Item>
-          <Form.Item name="active" label="Đang bán" valuePropName="checked"><Switch /></Form.Item>
+        <Form form={form} layout="vertical" onFinish={(values) => void save(values)}>
+          <div className="product-form">
+            <div className="product-form__image">
+              <Form.Item label="Ảnh sản phẩm">
+                <ImageField current={editing?.product?.imageUrl} file={pickedImage} onChange={setPickedImage} />
+              </Form.Item>
+            </div>
+            <div className="product-form__fields">
+              <Form.Item name="name" label="Tên sản phẩm" rules={required}><Input maxLength={200} /></Form.Item>
+              <Space wrap align="start">
+                <Form.Item name="unit" label="Đơn vị" rules={required}><Input placeholder="Tuýp, chai, hộp" maxLength={30} /></Form.Item>
+                <Form.Item name="price" label="Giá (đ)" rules={[{ required: true, message: "Nhập giá." }]}><InputNumber min={0} precision={0} step={1000} style={{ width: 160 }} /></Form.Item>
+                <Form.Item name="stock" label="Tồn kho" rules={[{ required: true, message: "Nhập tồn kho." }]}><InputNumber min={0} precision={0} /></Form.Item>
+              </Space>
+              <Form.Item name="uses" label="Công dụng" rules={required}><Input.TextArea rows={3} maxLength={1000} /></Form.Item>
+              <Form.Item name="usage" label="Cách dùng" rules={required}><Input.TextArea rows={3} maxLength={1000} /></Form.Item>
+              <Form.Item name="active" label="Đang bán" valuePropName="checked"><Switch /></Form.Item>
+            </div>
+          </div>
         </Form>
       </Modal>
     </Space>
