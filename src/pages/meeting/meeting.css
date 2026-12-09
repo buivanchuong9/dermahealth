@@ -589,3 +589,23 @@
 .meeting-call-immersive .meeting-stage-area[data-mode="presenting"] {
   height: auto;
 }
+
+/* When the call area is narrow the toolbar shows icons only (labels stay for screen readers). */
+.meeting-call {
+  container-type: inline-size;
+}
+
+@container (max-width: 1000px) {
+  .meeting-controls .ant-btn {
+    width: 48px;
+    padding-inline: 0;
+  }
+
+  .meeting-controls .ant-btn > span:not(.ant-btn-icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

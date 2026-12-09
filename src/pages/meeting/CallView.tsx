@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Popconfirm, Space, Tag, Tooltip, Typography } from "antd";
-import { Maximize, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { LogOut, Maximize, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { planGrid, planPresentation } from "../../features/meeting/layout";
 import { nameOf, type Participant, type ParticipantRole } from "../../features/meeting/logic";
 import { canShareScreen } from "../../features/meeting/screenShare";
@@ -252,7 +252,7 @@ export default function CallView({
         >
           {immersive ? "Thoát toàn màn hình" : "Toàn màn hình"}
         </Button>
-        <Button size="large" icon={<PhoneOff size={18} />} onClick={onLeave}>
+        <Button size="large" icon={<LogOut size={18} />} onClick={onLeave}>
           Rời cuộc gọi
         </Button>
         {role === "host" && (
@@ -263,7 +263,7 @@ export default function CallView({
             okButtonProps={{ danger: true }}
             onConfirm={onEnd}
           >
-            <Button size="large" danger type="primary" loading={busy}>
+            <Button size="large" danger type="primary" loading={busy} icon={<PhoneOff size={18} />}>
               Kết thúc cuộc gọi
             </Button>
           </Popconfirm>
