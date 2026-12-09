@@ -1,5 +1,6 @@
+import StatusTag from "../components/StatusTag";
 import { useNavigate } from "react-router-dom";
-import { Avatar, Button, Card, Col, Empty, List, Row, Space, Tag, Typography } from "antd";
+import { Avatar, Button, Card, Col, Empty, List, Row, Space, Typography } from "antd";
 import { AlertCircle, Calendar, Camera, ChevronRight, Plus } from "lucide-react";
 import Highcharts, { HighchartsReact } from "../charts/highchartsSetup";
 import type { HealthSummary } from "../api/clinical";
@@ -104,7 +105,7 @@ export default function PatientHome({
                     title={
                       <Space wrap>
                         <Text strong>{`${item.date} ${item.time}`}</Text>
-                        <Tag>{item.status}</Tag>
+                        <StatusTag status={item.status} />
                       </Space>
                     }
                     description={item.doctorLabel}

@@ -1,3 +1,4 @@
+import StatusTag from '../components/StatusTag';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Row, Col, Card, Select, Alert, Tag, Button, Input, Checkbox, Typography, Space, Skeleton, List, Image, Progress } from 'antd';
@@ -1004,7 +1005,7 @@ export default function DoctorReview() {
                   <div key={o.id} style={{ fontSize: 13, padding: '8px 0', borderBottom: '1px solid var(--border-default)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                       <span>{o.type} — {o.justification}</span>
-                      <Tag>{o.status}</Tag>
+                      <StatusTag status={o.status} />
                     </div>
                     {(() => {
                       const result = clinicalResults.find((item) => item.orderId === o.id);
