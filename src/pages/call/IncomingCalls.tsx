@@ -3,7 +3,10 @@ import { Button, Modal, Space, Typography } from "antd";
 import { Phone, PhoneOff } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { answerChatCall, declineChatCall, getIncomingCalls, type IncomingCall } from "../../api/calls";
-import { playNewMessageSound } from "../../components/chat/sound";
+import { startRinging } from "../../features/meeting/cues";
+import { attention, CALL_SOURCE } from "../../features/attention/store";
+import { notifyAway } from "../../features/attention/systemNotify";
+import { clearSteadyTimeout, setSteadyTimeout } from "../../features/attention/timers";
 import { useAppState } from "../../state/useAppState";
 import { useMeetingSession } from "../../features/meeting/sessionContext";
 
@@ -36,21 +39,27 @@ export default function IncomingCalls() {
         // A server without calls, or a session being renewed.
         wait = OFF_MS / 5;
       }
-      if (active) timer = window.setTimeout(() => void look(), wait);
+      // A worker's timer: a call must be found at once even in a tab nobody is looking at.
+      if (active) timer = setSteadyTimeout(() => void look(), wait);
     };
     void look();
     return () => {
       active = false;
-      window.clearTimeout(timer);
+      clearSteadyTimeout(timer);
     };
   }, [listening, currentUser.id]);
 
   const callId = listening ? ringing?.callId : undefined;
   useEffect(() => {
     if (!callId) return;
-    playNewMessageSound();
-    const timer = window.setInterval(playNewMessageSound, 2_000);
-    return () => window.clearInterval(timer);
+    attention.set(CALL_SOURCE, 1);
+    notifyAway("Cuộc gọi đến", { body: "Mở DermaHealth để trả lời", tag: "incoming-call", sticky: true });
+    // The call's own ringtone, not the message chime.
+    const stop = startRinging();
+    return () => {
+      stop();
+      attention.set(CALL_SOURCE, 0);
+    };
   }, [callId]);
 
   if (!callId || !ringing) return null;

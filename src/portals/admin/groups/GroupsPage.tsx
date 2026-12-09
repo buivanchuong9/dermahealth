@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert, App, Badge, Button, Empty, Input, Modal, Select, Spin, Typography } from 'antd';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import { createPoller, type Poller } from '../../../components/chat/polling';
@@ -16,7 +17,15 @@ export default function GroupsPage() {
   const { message: toast } = App.useApp();
   const [data, setData] = useState<Overview | null>(null);
   const [fatal, setFatal] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
+  // A notice opens its conversation through ?open=.
+  const [params] = useSearchParams();
+  const open = params.get('open');
+  const [selected, setSelected] = useState<string | null>(open);
+  const [lastOpen, setLastOpen] = useState(open);
+  if (open !== lastOpen) {
+    setLastOpen(open);
+    if (open) setSelected(open);
+  }
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [clinic, setClinic] = useState<string>();

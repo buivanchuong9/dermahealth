@@ -609,3 +609,55 @@
     clip-path: inset(50%);
   }
 }
+
+/* Notices of people coming and going: small frosted capsules over the top of the stage. */
+.meeting-call:not(.meeting-call-immersive) {
+  position: relative;
+}
+
+.meeting-notices {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.meeting-call-immersive .meeting-notices {
+  top: 48px;
+}
+
+.meeting-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(90vw, 420px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(14, 30, 46, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 28px rgba(3, 14, 26, 0.35);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  color: #fff;
+  font-size: 13px;
+  animation: meeting-notice-in 220ms ease-out;
+}
+
+@keyframes meeting-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meeting-notice {
+    animation: none;
+  }
+}

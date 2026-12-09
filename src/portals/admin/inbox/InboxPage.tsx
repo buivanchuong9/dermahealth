@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, App, Avatar, Badge, Button, Dropdown, Empty, Modal, Popconfirm, Select, Spin, Switch, Tag, Typography } from 'antd';
 import ChatThread from '../../../components/chat/ChatThread';
@@ -45,7 +46,15 @@ export default function InboxPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [fatal, setFatal] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  // A notice opens its conversation through ?open=.
+  const [params] = useSearchParams();
+  const open = params.get('open');
+  const [selected, setSelected] = useState<string | null>(open);
+  const [lastOpen, setLastOpen] = useState(open);
+  if (open !== lastOpen) {
+    setLastOpen(open);
+    if (open) setSelected(open);
+  }
   const [detail, setDetail] = useState<InboxDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [targets, setTargets] = useState<Array<{ id: string; displayName: string }> | null>(null);

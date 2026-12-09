@@ -10,7 +10,7 @@ import CallView from "../meeting/CallView";
 import { errorText, usePolled } from "../visits/shared";
 import "../meeting/meeting.css";
 
-const { Title, Paragraph } = Typography;
+const { Title, Paragraph, Text } = Typography;
 
 const ENDED_TEXT: Record<string, string> = {
   declined: "Người nhận đã từ chối cuộc gọi.",
@@ -120,8 +120,8 @@ export default function CallPage() {
 
   return (
     <div className="meeting-page">
-      {backButton}
-      <Title level={3}>{context.title}</Title>
+      {!inCall && backButton}
+      {!inCall && <Title level={3}>{context.title}</Title>}
       {failure && <Alert type="error" showIcon title={failure} />}
       {context.ended ? (
         <Result status="info" title={ENDED_TEXT[context.endReason ?? ""] ?? "Cuộc gọi đã kết thúc."} />
@@ -153,6 +153,16 @@ export default function CallPage() {
           busy={false}
           onLeave={() => void hangUp(false)}
           onEnd={() => void hangUp(true)}
+          headline={
+            <>
+              <Button type="link" size="small" icon={<ArrowLeft size={14} />} onClick={back} style={{ padding: 0 }}>
+                Quay lại
+              </Button>
+              <Text strong className="meeting-headline-title">
+                {context.title}
+              </Text>
+            </>
+          }
         />
       ) : claim === "other" && session.active ? (
         <Result

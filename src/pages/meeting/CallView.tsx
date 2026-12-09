@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Popconfirm, Space, Tag, Tooltip, Typography } from "antd";
-import { LogOut, Maximize, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { LogOut, Maximize, UserMinus, UserPlus, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { planGrid, planPresentation } from "../../features/meeting/layout";
 import { nameOf, type Participant, type ParticipantRole } from "../../features/meeting/logic";
+import { playJoinCue, playLeaveCue } from "../../features/meeting/cues";
+import { presenceChanges } from "../../features/meeting/presence";
 import { canShareScreen } from "../../features/meeting/screenShare";
 import type { useCallRoom } from "../../features/meeting/useCallRoom";
 import { VideoTrack } from "./MediaTrack";
@@ -10,6 +12,18 @@ import { ParticipantTile, type TileModel } from "./ParticipantTile";
 import { useElementSize } from "./useElementSize";
 
 const { Text } = Typography;
+const SETTLE_MS = 2_500;
+const NOTICE_MS = 5_000;
+const UNKNOWN_NAME = nameOf("", []);
+
+interface Notice {
+  key: string;
+  kind: "joined" | "left";
+  identity: string;
+  /** The name known when it happened, for someone the roster has already dropped. */
+  known?: string;
+}
+
 const GAP = 14; // keep equal to the gap in meeting.css
 
 export default function CallView({
@@ -77,6 +91,46 @@ export default function CallView({
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     };
   }, [immersive, leaveImmersive]);
+
+  // A short notice, and a soft sound, when someone comes into or leaves the call. The first
+  // look after connecting (and after a reconnection) only records who is already here.
+  const lastSeen = useRef<string[] | null>(null);
+  const seenFrom = useRef(0);
+  const knownNames = useRef(new Map<string, string>());
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const remoteKey = call.remotes.map((r) => r.identity).join(",");
+  useEffect(() => {
+    for (const r of call.remotes) {
+      const name = nameOf(r.identity, roster, fallbackRoster);
+      if (name !== UNKNOWN_NAME) knownNames.current.set(r.identity, name);
+    }
+  }, [call.remotes, roster, fallbackRoster]);
+  useEffect(() => {
+    if (call.phase !== "connected") {
+      lastSeen.current = null;
+      return;
+    }
+    const now = Date.now();
+    const current = remoteKey ? remoteKey.split(",") : [];
+    if (lastSeen.current === null) {
+      lastSeen.current = current;
+      seenFrom.current = now + SETTLE_MS;
+      return;
+    }
+    const { joined, left } = presenceChanges(lastSeen.current, current);
+    lastSeen.current = current;
+    if (now < seenFrom.current || (!joined.length && !left.length)) return;
+    const fresh: Notice[] = [
+      ...joined.map((identity) => ({ key: `j-${identity}-${now}`, kind: "joined" as const, identity, known: knownNames.current.get(identity) })),
+      ...left.map((identity) => ({ key: `l-${identity}-${now}`, kind: "left" as const, identity, known: knownNames.current.get(identity) })),
+    ];
+    setNotices((existing) => [...existing, ...fresh].slice(-3));
+    if (joined.length) playJoinCue();
+    else playLeaveCue();
+    const keys = new Set(fresh.map((n) => n.key));
+    const timer = window.setTimeout(() => setNotices((existing) => existing.filter((n) => !keys.has(n.key))), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [remoteKey, call.phase]);
 
   // Remote people keep the order they joined in, then this person: nobody jumps around
   // when someone else turns a camera on or starts talking.
@@ -150,6 +204,21 @@ export default function CallView({
           )}
         </Space>
       </div>
+      </div>
+
+      <div className="meeting-notices" role="status" aria-live="polite">
+        {notices.map((notice) => {
+          const resolved = nameOf(notice.identity, roster, fallbackRoster);
+          const name = resolved === UNKNOWN_NAME ? (notice.known ?? resolved) : resolved;
+          return (
+            <div key={notice.key} className="meeting-notice">
+              {notice.kind === "joined" ? <UserPlus size={16} aria-hidden="true" /> : <UserMinus size={16} aria-hidden="true" />}
+              <span>
+                <b>{name}</b> {notice.kind === "joined" ? "đã tham gia cuộc gọi" : "đã rời cuộc gọi"}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       {errors.map((text) => (
