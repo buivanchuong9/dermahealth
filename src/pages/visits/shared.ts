@@ -50,8 +50,20 @@ export function usePolled<T>(load: () => Promise<T>, intervalMs = 10_000) {
   );
   useEffect(() => {
     void reload();
-    const timer = window.setInterval(() => void reload(), intervalMs);
-    return () => window.clearInterval(timer);
+    // Tab bị ẩn thì không gọi; quay lại tab thì cập nhật ngay, không chờ hết chu kỳ.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void reload();
+    }, intervalMs);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
   }, [reload, intervalMs]);
   const current = state.source === load;
   return {
