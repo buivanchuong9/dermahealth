@@ -22,7 +22,7 @@
 /* Sản phẩm ít nên mỗi thẻ rất to, ảnh là chính. */
 .st-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 28px;
   padding-top: 8px;
 }
@@ -37,18 +37,25 @@
 
 .st-photo {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 4;
   background: var(--surface-subtle);
 }
 
-.st-photo .ant-image,
+/* Khung ảnh chữ nhật đứng 3:4 cố định; ảnh lấp đầy khung nên mọi thẻ đều cao bằng nhau dù ảnh gốc tỉ lệ nào. */
+.st-photo {
+  overflow: hidden;
+}
+
+.st-photo .ant-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
 .st-photo .ant-image img {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.st-photo .ant-image img {
   object-fit: cover;
 }
 

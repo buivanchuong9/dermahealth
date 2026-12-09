@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { Alert, App, Button, Card, Form, Image, Input, InputNumber, Modal, Space, Switch, Table, Tag, Typography, Upload } from "antd";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, App, Button, Card, Form, Image, Input, InputNumber, Modal, Slider, Space, Switch, Table, Tag, Typography, Upload } from "antd";
 import { ImagePlus } from "lucide-react";
 import {
   createProduct,
@@ -19,60 +19,210 @@ import "./Products.css";
 const required = [{ required: true, whitespace: true, message: "Vui lòng nhập." }];
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Ảnh gốc được thu nhỏ trước khi gửi nên cho phép chọn ảnh lớn hơn giới hạn 5 MB của máy chủ. */
+const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+/** Mọi ảnh sản phẩm đều chuẩn hóa về khung chữ nhật đứng 3:4 để cửa hàng hiển thị đều nhau. */
+const OUT_WIDTH = 900;
+const OUT_HEIGHT = 1200;
+const MAX_ZOOM = 3;
 
-/** Chọn ảnh sản phẩm và xem trước ngay trong cửa sổ thêm/sửa. Ảnh chỉ được gửi lên khi bấm Lưu. */
+/** Vị trí ảnh trong khung: zoom 1 là vừa lấp đầy khung; x, y là độ lệch so với giữa khung, tính theo tỉ lệ cạnh khung. */
+interface CropView {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
+/** Hàm tạo file ảnh đã căn từ trạng thái mới nhất, gọi lúc bấm Lưu. */
+type ImageMaker = () => Promise<File>;
+
+/** Tỉ lệ nhỏ nhất để thấy trọn ảnh trong khung. */
+const minZoomOf = (bitmap: ImageBitmap) => {
+  const ratios = [OUT_WIDTH / bitmap.width, OUT_HEIGHT / bitmap.height];
+  return Math.min(...ratios) / Math.max(...ratios);
+};
+
+/** Giữ ảnh không hở mép khung khi ảnh lớn hơn khung; ảnh nhỏ hơn thì căn giữa theo chiều đó. */
+function clampView(bitmap: ImageBitmap, view: CropView): CropView {
+  const zoom = Math.min(Math.max(view.zoom, minZoomOf(bitmap)), MAX_ZOOM);
+  const scale = Math.max(OUT_WIDTH / bitmap.width, OUT_HEIGHT / bitmap.height) * zoom;
+  const slackX = Math.max(bitmap.width * scale - OUT_WIDTH, 0) / 2 / OUT_WIDTH;
+  const slackY = Math.max(bitmap.height * scale - OUT_HEIGHT, 0) / 2 / OUT_HEIGHT;
+  return {
+    zoom,
+    x: Math.min(Math.max(view.x, -slackX), slackX),
+    y: Math.min(Math.max(view.y, -slackY), slackY),
+  };
+}
+
+/** Vẽ khung 3:4 theo vị trí đã chọn, phần ảnh không phủ tới thì để nền trắng. */
+function drawFrame(canvas: HTMLCanvasElement, bitmap: ImageBitmap, view: CropView) {
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const { width, height } = canvas;
+  const clamped = clampView(bitmap, view);
+  const scale = Math.max(OUT_WIDTH / bitmap.width, OUT_HEIGHT / bitmap.height) * clamped.zoom * (width / OUT_WIDTH);
+  const drawWidth = bitmap.width * scale;
+  const drawHeight = bitmap.height * scale;
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, width, height);
+  context.drawImage(bitmap, (width - drawWidth) / 2 + clamped.x * width, (height - drawHeight) / 2 + clamped.y * height, drawWidth, drawHeight);
+}
+
+/** Chọn ảnh sản phẩm, kéo để chọn góc đẹp, phóng to thu nhỏ; xem trước đúng khung 3:4 sẽ lưu. Ảnh chỉ được gửi lên khi bấm Lưu. */
 function ImageField({
   current,
-  file,
+  picked,
   onChange,
 }: {
   /** Ảnh đang có trên máy chủ (khi sửa). */
   current?: string | null;
-  file?: File;
-  onChange: (file?: File) => void;
+  /** Đã chọn ảnh mới, chưa gửi lên. */
+  picked: boolean;
+  onChange: (make?: ImageMaker) => void;
 }) {
   const { message } = App.useApp();
-  // Dùng data URL thay vì blob URL để không phải giải phóng thủ công (và không hỏng khi React chạy lại hiệu ứng).
-  const [preview, setPreview] = useState<string>();
-  const pick = (picked: File) => {
-    const reader = new FileReader();
-    reader.onload = () => setPreview(typeof reader.result === "string" ? reader.result : undefined);
-    reader.readAsDataURL(picked);
-    onChange(picked);
+  const [bitmap, setBitmap] = useState<ImageBitmap>();
+  const [view, setView] = useState<CropView>({ zoom: 1, x: 0, y: 0 });
+  const [name, setName] = useState("san-pham");
+  const [working, setWorking] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  // Bản mới nhất để hàm tạo file lúc Lưu luôn dùng đúng vị trí đang xem.
+  const latest = useRef<{ bitmap?: ImageBitmap; view: CropView; name: string }>({ view, name });
+
+  useEffect(() => {
+    latest.current = { bitmap, view, name };
+    if (bitmap && canvas.current) drawFrame(canvas.current, bitmap, view);
+  }, [bitmap, view, name]);
+
+  // Đóng ảnh đã giải mã khi đổi ảnh hoặc đóng cửa sổ.
+  useEffect(() => () => bitmap?.close(), [bitmap]);
+
+  const make: ImageMaker = async () => {
+    const { bitmap: source, view: position, name: base } = latest.current;
+    if (!source) throw new Error("Chưa có ảnh.");
+    const out = document.createElement("canvas");
+    out.width = OUT_WIDTH;
+    out.height = OUT_HEIGHT;
+    drawFrame(out, source, position);
+    const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, "image/jpeg", 0.9));
+    if (!blob) throw new Error("Không tạo được ảnh.");
+    return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
   };
 
-  const shown = (file ? preview : undefined) ?? current ?? undefined;
+  const pick = async (file: File) => {
+    setWorking(true);
+    try {
+      const decoded = await createImageBitmap(file);
+      setBitmap(decoded);
+      setView({ zoom: 1, x: 0, y: 0 });
+      setName(file.name.replace(/\.[^.]+$/, "") || "san-pham");
+      onChange(make);
+    } catch {
+      void message.error("Không đọc được ảnh này. Thử ảnh khác.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const clear = () => {
+    setBitmap(undefined);
+    onChange(undefined);
+  };
+
+  /** Nạp ảnh đang có trên máy chủ vào khung chỉnh để căn lại. Ảnh công khai cùng origin nên đọc được trực tiếp. */
+  const editCurrent = async () => {
+    if (!current) return;
+    setWorking(true);
+    try {
+      const response = await fetch(current);
+      if (!response.ok) throw new Error("Không tải được ảnh hiện tại.");
+      const blob = await response.blob();
+      await pick(new File([blob], "san-pham", { type: blob.type || "image/jpeg" }));
+    } catch (failure) {
+      void message.error(failure instanceof Error ? failure.message : "Không tải được ảnh hiện tại.");
+      setWorking(false);
+    }
+  };
+
+  const move = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drag.current || !bitmap) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const dx = (event.clientX - drag.current.x) / box.width;
+    const dy = (event.clientY - drag.current.y) / box.height;
+    drag.current = { x: event.clientX, y: event.clientY };
+    setView((previous) => clampView(bitmap, { ...previous, x: previous.x + dx, y: previous.y + dy }));
+  };
+
+  const minZoom = bitmap ? minZoomOf(bitmap) : 1;
   return (
     <div className="product-image-field">
       <div className="product-image-preview">
-        {shown ? <img src={shown} alt="Ảnh sản phẩm" /> : <span><ImagePlus size={32} /><small>Chưa có ảnh</small></span>}
-      </div>
-      <div>
-        <Space wrap>
-          <Upload
-            accept={IMAGE_TYPES.join(",")}
-            showUploadList={false}
-            beforeUpload={(picked) => {
-              if (!IMAGE_TYPES.includes(picked.type)) {
-                void message.error("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
-              } else if (picked.size > MAX_IMAGE_BYTES) {
-                void message.error("Ảnh lớn hơn 5 MB. Chọn ảnh nhỏ hơn.");
-              } else {
-                pick(picked);
-              }
-              return Upload.LIST_IGNORE;
+        {bitmap ? (
+          <canvas
+            ref={canvas}
+            width={450}
+            height={600}
+            className="product-image-canvas"
+            aria-label="Kéo để chọn góc ảnh"
+            onPointerDown={(event) => {
+              drag.current = { x: event.clientX, y: event.clientY };
+              event.currentTarget.setPointerCapture(event.pointerId);
             }}
-          >
-            <Button icon={<ImagePlus size={15} />}>{shown ? "Đổi ảnh" : "Chọn ảnh"}</Button>
-          </Upload>
-          {file && <Button type="text" onClick={() => onChange(undefined)}>Bỏ ảnh vừa chọn</Button>}
-        </Space>
-        <Typography.Paragraph type="secondary" style={{ margin: "8px 0 0" }}>
-          JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh ngang tỉ lệ 4:3 hiện đẹp nhất trên cửa hàng.
-          {file && " Ảnh sẽ được tải lên khi bạn bấm Lưu."}
-        </Typography.Paragraph>
+            onPointerMove={move}
+            onPointerUp={() => (drag.current = null)}
+            onPointerCancel={() => (drag.current = null)}
+          />
+        ) : current ? (
+          <img src={current} alt="Ảnh sản phẩm" />
+        ) : (
+          <span><ImagePlus size={32} /><small>Chưa có ảnh</small></span>
+        )}
       </div>
+
+      {bitmap && (
+        <>
+          <Typography.Text type="secondary">Kéo ảnh để chọn góc đẹp, kéo thanh bên dưới để phóng to hoặc thu nhỏ.</Typography.Text>
+          <Slider
+            min={minZoom}
+            max={MAX_ZOOM}
+            step={0.01}
+            value={view.zoom}
+            tooltip={{ open: false }}
+            onChange={(zoom) => setView((previous) => clampView(bitmap, { ...previous, zoom }))}
+          />
+          <Space wrap size={8}>
+            <Button size="small" onClick={() => setView({ zoom: 1, x: 0, y: 0 })}>Vừa khung</Button>
+            <Button size="small" onClick={() => setView({ zoom: minZoom, x: 0, y: 0 })}>Thấy cả ảnh</Button>
+          </Space>
+        </>
+      )}
+
+      <Space wrap>
+        <Upload
+          accept={IMAGE_TYPES.join(",")}
+          showUploadList={false}
+          beforeUpload={(file) => {
+            if (!IMAGE_TYPES.includes(file.type)) {
+              void message.error("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
+            } else if (file.size > MAX_SOURCE_BYTES) {
+              void message.error("Ảnh lớn hơn 20 MB. Chọn ảnh nhỏ hơn.");
+            } else {
+              void pick(file);
+            }
+            return Upload.LIST_IGNORE;
+          }}
+        >
+          <Button icon={<ImagePlus size={15} />} loading={working}>{bitmap || current ? "Đổi ảnh" : "Chọn ảnh"}</Button>
+        </Upload>
+        {current && !bitmap && <Button onClick={() => void editCurrent()} loading={working}>Căn lại ảnh hiện tại</Button>}
+        {picked && <Button type="text" onClick={clear}>Bỏ thay đổi ảnh</Button>}
+      </Space>
+      <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+        Ảnh tự được đưa về khung chữ nhật đứng 3:4 (JPG, PNG hoặc WebP) để mọi sản phẩm hiện đều nhau.
+        {picked && " Ảnh sẽ được tải lên khi bạn bấm Lưu."}
+      </Typography.Paragraph>
     </div>
   );
 }
@@ -116,13 +266,16 @@ export default function Products() {
   const [editing, setEditing] = useState<{ product?: Product }>();
   const [saving, setSaving] = useState(false);
   // Ảnh vừa chọn trong cửa sổ, chưa gửi lên.
-  const [pickedImage, setPickedImage] = useState<File>();
+  const [pickedImage, setPickedImage] = useState<{ make: ImageMaker }>();
+  // Đổi mỗi lần mở cửa sổ để phần chọn ảnh bắt đầu lại từ trống.
+  const [session, setSession] = useState(0);
   const { data, error, loading, reload } = usePolled(useCallback(() => listProducts(), []), 30_000);
 
   const open = (product?: Product) => {
     form.resetFields();
     form.setFieldsValue(product ?? { stock: 0, active: true });
     setPickedImage(undefined);
+    setSession((value) => value + 1);
     setEditing({ product });
   };
 
@@ -155,7 +308,7 @@ export default function Products() {
     }
     if (pickedImage) {
       try {
-        await uploadProductImage(saved.id, pickedImage);
+        await uploadProductImage(saved.id, await pickedImage.make());
       } catch (failure) {
         // Sản phẩm đã lưu: giữ cửa sổ mở trên chính sản phẩm đó để thử lại ảnh mà không tạo trùng.
         void message.warning(`Đã lưu sản phẩm nhưng chưa tải được ảnh: ${errorText(failure)}`);
@@ -233,7 +386,12 @@ export default function Products() {
           <div className="product-form">
             <div className="product-form__image">
               <Form.Item label="Ảnh sản phẩm">
-                <ImageField current={editing?.product?.imageUrl} file={pickedImage} onChange={setPickedImage} />
+                <ImageField
+                  key={session}
+                  current={editing?.product?.imageUrl}
+                  picked={Boolean(pickedImage)}
+                  onChange={(make) => setPickedImage(make ? { make } : undefined)}
+                />
               </Form.Item>
             </div>
             <div className="product-form__fields">
