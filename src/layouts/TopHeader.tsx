@@ -21,6 +21,8 @@ import type { Notification } from '../domain/core/entities';
 const { Header } = Layout;
 const { Text } = Typography;
 
+import { channelLabel, showsDelivery, timeAgo } from './notificationText';
+
 const STATUS_LABEL: Record<string, string> = { queued: 'Đang xếp hàng', sent: 'Đã gửi', delivered: 'Đã gửi thành công', failed: 'Gửi thất bại', retrying: 'Đang thử lại' };
 const STATUS_COLOR: Record<string, string> = { queued: 'default', sent: 'processing', delivered: 'success', failed: 'error', retrying: 'warning' };
 
@@ -145,7 +147,11 @@ export default function TopHeader({ onOpenMobileNav, start }: { onOpenMobileNav?
           >
             <Text style={{ fontSize: 12.5 }}>{n.message}</Text>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-              <Tag color={STATUS_COLOR[n.status]} style={{ fontSize: 11 }}>{STATUS_LABEL[n.status]} · {n.channel}</Tag>
+              {showsDelivery(n.status) ? (
+                <Tag color={STATUS_COLOR[n.status]} style={{ fontSize: 11 }}>{STATUS_LABEL[n.status]} · {channelLabel(n.channel)}</Tag>
+              ) : (
+                <Text type="secondary" style={{ fontSize: 11 }}>{timeAgo(n.createdAt)}</Text>
+              )}
               {n.status === 'failed' && <Button size="small" loading={notificationAction === n.id} onClick={(event) => { event.stopPropagation(); void retry(n.id); }}>Thử lại</Button>}
             </div>
             {n.failureReason && <Text type="danger" style={{ fontSize: 11 }}>{n.failureReason}</Text>}
