@@ -180,6 +180,16 @@ body:has(.patient-shell) .ant-tag {
   line-height: 1.4 !important;
 }
 
+/* Thẻ nhạt của hồ sơ bệnh án (nền xám nhạt): chữ trắng ở trên sẽ gần như vô hình, nên giữ chữ tối. */
+body:has(.patient-shell) .ant-tag:is(.emr-status-tag, .emr-subtle-tag) {
+  background: #eef2f7 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1f2937 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+body:has(.patient-shell) .emr-status-tag .emr-tag-icon { color: #1f2937; }
+
 body:has(.patient-shell) .ant-tag:is(.ant-tag-green, .ant-tag-success, .ant-tag-lime) { background: #1f7a4d !important; }
 body:has(.patient-shell) .ant-tag:is(.ant-tag-blue, .ant-tag-processing, .ant-tag-geekblue) { background: #1e5e9e !important; }
 body:has(.patient-shell) .ant-tag:is(.ant-tag-cyan) { background: #0e7490 !important; }
