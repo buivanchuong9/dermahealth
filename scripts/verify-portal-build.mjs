@@ -59,7 +59,7 @@ export function verifyPortalBuild(dir, expected) {
   }
   for (const path of all) {
     const name = relative(dir, path);
-    const base = name.split('/').pop();
+    const base = name.split(/[\\/]/).pop();
     const screen = ONLY_IN[other].find((s) => new RegExp(`^${s}-[A-Za-z0-9_-]{8}\\.js$`).test(base));
     if (screen) problems.push(`${name}: ${other}-only screen ${screen} is in the ${expected} build`);
     if (!/\.(html|js|css|json|webmanifest|svg|txt)$/.test(name)) continue;

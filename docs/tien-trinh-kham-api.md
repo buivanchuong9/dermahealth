@@ -121,6 +121,17 @@ Mỗi thao tác ghi trạng thái, dữ liệu và `history` trong cùng một g
 | `POST /visit-scans` | **Mới.** Body `{ code }`. Trả `VisitDetail` của người gọi, không đổi dữ liệu. Chỉ nhân viên. Mã sai: 404 hoặc 409 kèm `message`. |
 | `POST /visits/{appointmentId}/actions` | Body `{ action, version, ...dữ liệu }`. Trả `VisitDetail` mới. `version` cũ thì trả 409. Có header `Idempotency-Key`. |
 | `POST /visits/{appointmentId}/attachments` | `multipart/form-data`: `kind` = `photo` hoặc `signed_scan`, `file`. Trả `VisitDetail`. |
+| `GET /visits/{appointmentId}/events` | **Mới.** Luồng SSE báo phiếu thay đổi, xem bên dưới. |
+
+### Cập nhật trực tiếp: `GET /visits/{appointmentId}/events`
+
+Trang Tiến trình khám của bệnh nhân giữ một kết nối này thay cho việc gọi lại phiếu 5 giây một lần. Cùng kiểu với `/events` của chat.
+
+- Quyền như `GET /visits/{appointmentId}`. Token gửi ở header `Authorization`.
+- Trả `200`, `Content-Type: text/event-stream`, không đệm ở proxy, giữ kết nối mở.
+- Mỗi khi phiếu đổi (trạng thái, nội dung, tệp đính kèm, `queuePosition`, gợi ý sản phẩm, đơn hàng), gửi đúng một khối `data: {"type":"changed"}` kết thúc bằng hai dấu xuống dòng. Không gửi dữ liệu phiếu: frontend tự gọi lại `GET`.
+- Gửi dòng giữ kết nối (`: ping`) định kỳ để proxy không cắt.
+- Chưa làm API này thì trả `404`: frontend tự quay về làm mới định kỳ.
 
 `VisitSummary`:
 

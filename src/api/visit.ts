@@ -1,7 +1,7 @@
 // Tiến trình khám bệnh. Hợp đồng đầy đủ: docs/tien-trinh-kham-api.md
 // Máy chủ quyết định trạng thái và các thao tác được phép; giao diện không tự suy luận.
 import { getClinicId } from "./clinicSite";
-import { fetchBlob, http } from "./http";
+import { fetchBlob, http, openStream } from "./http";
 import type { PharmacyCounter, ProductOrder, ProductSuggestion, SuggestionInput } from "./pharmacy";
 
 export type VisitStatus =
@@ -169,6 +169,10 @@ export const listVisits = async (params: { date: string; status?: VisitStatus })
 
 export const getVisit = (appointmentId: string) =>
   detail(http.get<VisitDetail>(visitPath(appointmentId)));
+
+/** Luồng báo phiếu thay đổi (SSE), một kết nối giữ mở. */
+export const openVisitEvents = (appointmentId: string, signal: AbortSignal) =>
+  openStream(`${visitPath(appointmentId)}/events`, signal);
 
 /** Đổi nội dung mã QR vừa quét thành phiếu khám. Không tự thay đổi trạng thái. */
 export const resolveVisitCode = (code: string) =>

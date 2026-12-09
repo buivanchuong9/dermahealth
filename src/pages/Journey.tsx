@@ -17,6 +17,7 @@ import { ENCOUNTER_STATUS_LABEL, TASK_STATUS_LABEL, RECORD_STATUS_LABEL } from '
 import { ROLE_LABEL } from '../domain/core/role';
 import type { EncounterId } from '../domain/core/ids';
 import { ProfessionalEmpty } from '../components/feedback/ProfessionalEmpty';
+import PatientJourney from './journey/PatientJourney';
 
 const { Title, Text } = Typography;
 
@@ -65,7 +66,13 @@ function formatEncounterDate(value: string) {
   return time ? `${date} lúc ${time}` : date;
 }
 
+/** Bệnh nhân theo dõi theo phiếu khám; nhân viên giữ màn vận hành theo lượt khám. */
 export default function Journey() {
+  const { role } = useAppState();
+  return role === 'patient' ? <PatientJourney /> : <StaffJourney />;
+}
+
+function StaffJourney() {
   const { currentPatient, currentUser, role } = useAppState();
   const encounters = useStore(encounterRepository).filter((e) => e.patientId === currentPatient?.id);
   const orders = useStore(clinicalOrderRepository.orders());
