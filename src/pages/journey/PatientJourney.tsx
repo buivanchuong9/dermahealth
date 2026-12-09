@@ -1,7 +1,7 @@
 // Tiến trình khám của bệnh nhân: chạy theo trạng thái phiếu khám, tự chuyển bước, không cần tải lại trang.
 import { useCallback, useEffect, useState } from "react";
-import { Alert, App, Button, Card, Spin, Tag, Typography } from "antd";
-import { Check, Download, FileText, MapPin, Minus, PhoneCall, Stethoscope, Users } from "lucide-react";
+import { Alert, App, Button, Card, Modal, Spin, Tabs, Tag, Typography } from "antd";
+import { Check, Download, FileText, Minus, PhoneCall, QrCode } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { listAppointments } from "../../api/appointments";
 import {
@@ -25,12 +25,11 @@ import VisitProductsCard from "../visits/VisitProductsCard";
 import VisitQrCard from "../visits/VisitQrCard";
 import "./PatientJourney.css";
 
-const APPOINTMENT_STATUS: Record<Appointment["status"], { label: string; color: string }> = {
-  upcoming: { label: "Sắp tới", color: "blue" },
-  done: { label: "Đã xong", color: "green" },
-  cancelled: { label: "Đã hủy", color: "default" },
-  missed: { label: "Vắng mặt", color: "orange" },
-};
+const GROUPS: { key: string; label: string; statuses: Appointment["status"][] }[] = [
+  { key: "upcoming", label: "Sắp tới", statuses: ["upcoming"] },
+  { key: "done", label: "Đã khám", statuses: ["done"] },
+  { key: "cancelled", label: "Đã hủy / vắng", statuses: ["cancelled", "missed"] },
+];
 
 const FLAG: Record<string, { label: string; color: string }> = {
   normal: { label: "Bình thường", color: "success" },
@@ -58,7 +57,7 @@ export default function PatientJourney() {
   // Giữ lượt đã mở: khám xong thì lịch đổi trạng thái nhưng trang không được nhảy sang lịch khác.
   const [pinned, setPinned] = useState<string>();
   // Hàm ref cố định nên chỉ cuộn khi đổi lượt, không cuộn lại mỗi lần làm mới.
-  const scrollToChip = useCallback((node: HTMLButtonElement | null) => {
+  const scrollToRow = useCallback((node: HTMLButtonElement | null) => {
     node?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, []);
 
@@ -85,31 +84,52 @@ export default function PatientJourney() {
     );
   }
 
+  // Tab đi theo lượt đang chọn. Lịch sắp tới xếp gần nhất lên đầu, các nhóm còn lại mới nhất lên đầu.
+  const groups = GROUPS.map((group) => {
+    const items = appointments.filter((item) => group.statuses.includes(item.status));
+    return { ...group, items: group.key === "upcoming" ? items.reverse() : items };
+  });
+  const activeGroup = groups.find((group) => group.statuses.includes(selected.status)) ?? groups[0];
+  const select = (id: string) => setParams({ visit: id }, { replace: true });
+
   return (
     <div className="pj">
       <Typography.Title level={3} className="pj-title">Tiến trình khám bệnh</Typography.Title>
 
-      <nav className="pj-strip" aria-label="Chọn lượt khám">
-        {appointments.map((item) => {
-          const status = APPOINTMENT_STATUS[item.status];
-          const doctor = users.find((user) => user.id === item.doctorId)?.name;
-          const active = item.id === selected.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`pj-chip${active ? " is-active" : ""}`}
-              aria-current={active}
-              onClick={() => setParams({ visit: item.id }, { replace: true })}
-              ref={active ? scrollToChip : undefined}
-            >
-              <span className="pj-chip-date">{item.startAt ? `${weekday(item.startAt)}, ${item.date}` : item.date}</span>
-              <span className="pj-chip-time">{item.time}</span>
-              <span className="pj-chip-doctor">{doctor ?? item.department}</span>
-              <Tag color={status?.color}>{status?.label ?? item.status}</Tag>
-            </button>
-          );
-        })}
+      <nav aria-label="Chọn lượt khám">
+        <Tabs
+          activeKey={activeGroup.key}
+          onChange={(key) => {
+            const next = pickDefaultVisit(groups.find((group) => group.key === key)?.items ?? [], openedAt);
+            if (next) select(next.id);
+          }}
+          items={groups.map((group) => ({
+            key: group.key,
+            label: `${group.label} (${group.items.length})`,
+            disabled: group.items.length === 0,
+          }))}
+        />
+        <div className="pj-visits">
+          {activeGroup.items.map((item) => {
+            const doctor = users.find((user) => user.id === item.doctorId)?.name;
+            const active = item.id === selected.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`pj-visit${active ? " is-active" : ""}`}
+                aria-current={active}
+                onClick={() => select(item.id)}
+                ref={active ? scrollToRow : undefined}
+              >
+                <strong>{item.time}</strong>
+                <span>{item.startAt ? `${weekday(item.startAt)}, ${item.date}` : item.date}</span>
+                <span>{doctor ?? item.department}</span>
+                {item.status === "missed" && <span>Vắng mặt</span>}
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       <VisitJourney key={selected.id} appointmentId={selected.id} />
@@ -123,6 +143,7 @@ function VisitJourney({ appointmentId }: { appointmentId: string }) {
   const [interval, setRefresh] = useState(5_000);
   const [openedAt] = useState(() => Date.now());
   const [live, setLive] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   // Đang có kết nối trực tiếp thì chỉ gọi dự phòng 5 phút một lần.
   const { data: visit, error, loading, reload, setData } = usePolled(load, live ? 300_000 : interval);
   useVisitSignals(appointmentId, reload, setLive);
@@ -142,11 +163,10 @@ function VisitJourney({ appointmentId }: { appointmentId: string }) {
     );
   }
 
-  const headline = STATUS_HEADLINE[visit.status] ?? { title: visit.status, message: "", tone: "info" as const };
+  const headline = STATUS_HEADLINE[visit.status] ?? { title: visit.status, message: "" };
   const stopped = visit.status === "cancelled" || visit.status === "no_show";
   const steps = buildVisitSheet(visit);
   const finished = steps.filter((step) => step.state === "done" || step.state === "skipped").length;
-  const percent = visit.status === "closed" ? 100 : Math.round((finished / steps.length) * 100);
   const queued = (visit.status === "waiting" || visit.status === "results_ready") && visit.queuePosition !== null;
 
   const download = async (attachment: VisitAttachment) => {
@@ -164,84 +184,80 @@ function VisitJourney({ appointmentId }: { appointmentId: string }) {
 
   return (
     <>
-      <section className={`pj-hero is-${headline.tone}`}>
-        <div className="pj-hero-main">
-          <span className="pj-hero-time">{formatDateTime(visit.startAt)}</span>
-          <h2>{headline.title}</h2>
-          <p>{headline.message}</p>
-          {visit.reason && <p>Lý do: {visit.reason}</p>}
-          <div className="pj-hero-facts">
-            <span><Stethoscope size={16} /> {visit.doctorName}</span>
-            {visit.roomName && <span><MapPin size={16} /> {visit.roomName}</span>}
-            {Boolean(visit.lateMinutes) && <span>Đến muộn {visit.lateMinutes} phút</span>}
-          </div>
-        </div>
+      <section className="pj-status">
+        <h2>{headline.title}</h2>
+        <p>{headline.message}</p>
         {queued && (
-          <div className="pj-queue">
-            <Users size={18} />
-            <strong>{visit.queuePosition}</strong>
-            <span>{visit.queuePosition === 1 ? "Bạn là người kế tiếp" : "Thứ tự trong hàng đợi"}</span>
-          </div>
+          <p className="pj-queue">
+            {visit.queuePosition === 1 ? "Bạn là người kế tiếp" : `Thứ tự của bạn trong hàng đợi: ${visit.queuePosition}`}
+          </p>
         )}
-        {!stopped && (
-          <div className="pj-progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-            <span style={{ width: `${percent}%` }} />
-          </div>
-        )}
+        <p className="pj-facts">
+          {[
+            formatDateTime(visit.startAt),
+            visit.doctorName,
+            visit.roomName,
+            visit.lateMinutes ? `Đến muộn ${visit.lateMinutes} phút` : null,
+          ].filter(Boolean).join(" · ")}
+        </p>
+        {visit.reason && <p className="pj-facts">Lý do: {visit.reason}</p>}
+        <div className="pj-actions">
+          {visit.qrCode && (
+            <Button icon={<QrCode size={15} />} onClick={() => setShowQr(true)}>Mã QR</Button>
+          )}
+          <Link to={`/app/visits/${visit.appointmentId}`}>
+            <Button icon={<FileText size={15} />}>Xem và in phiếu khám</Button>
+          </Link>
+          <Button icon={<PhoneCall size={15} />} href="tel:19006363">Gọi 1900 6363</Button>
+          <VisitActions visit={visit} onDone={setData} onFailed={() => void reload()} />
+        </div>
       </section>
 
-      {error && <Alert type="warning" showIcon message={error} />}
+      {visit.qrCode && (
+        <Modal open={showQr} title="Mã QR phiếu khám" footer={null} width={340} onCancel={() => setShowQr(false)}>
+          <VisitQrCard code={visit.qrCode} appointmentId={visit.appointmentId} plain />
+        </Modal>
+      )}
 
-      <div className="pj-body">
-        <div className="pj-main">
-          {!stopped && (
-            <Card title="Các bước khám" extra={`${finished}/${steps.length}`}>
-              <ol className="pj-steps">
-                {steps.map((step, index) => (
-                  <Step key={step.key} step={step} index={index} visit={visit} />
-                ))}
-              </ol>
-            </Card>
-          )}
-          {visit.addenda.length > 0 && (
-            <Card title="Bác sĩ bổ sung">
-              {visit.addenda.map((item) => (
-                <Typography.Paragraph key={item.at}>
-                  {item.text}
-                  <br />
-                  <Typography.Text type="secondary">{item.by} · {formatDateTime(item.at)}</Typography.Text>
-                </Typography.Paragraph>
+      <div className="pj-detail">
+        {error && <Alert type="warning" showIcon message={error} />}
+
+        {!stopped && (
+          <section className="pj-section">
+            <h3>Các bước khám <small>{finished}/{steps.length}</small></h3>
+            <ol className="pj-steps">
+              {steps.map((step) => (
+                <Step key={step.key} step={step} visit={visit} />
               ))}
-            </Card>
-          )}
-          <VisitProductsCard visit={visit} onChanged={() => void reload()} />
-        </div>
+            </ol>
+          </section>
+        )}
 
-        <aside className="pj-side">
-          {visit.qrCode && (
-            <VisitQrCard code={visit.qrCode} appointmentId={visit.appointmentId} />
-          )}
+        {visit.addenda.length > 0 && (
+          <section className="pj-section">
+            <h3>Bác sĩ bổ sung</h3>
+            {visit.addenda.map((item) => (
+              <Typography.Paragraph key={item.at}>
+                {item.text}
+                <br />
+                <Typography.Text type="secondary">{item.by} · {formatDateTime(item.at)}</Typography.Text>
+              </Typography.Paragraph>
+            ))}
+          </section>
+        )}
 
-          {visit.attachments.length > 0 && (
-            <Card title="Tệp đính kèm">
-              {visit.attachments.map((item) => (
-                <Button key={item.id} type="text" block className="pj-file" icon={<Download size={15} />} onClick={() => void download(item)}>
-                  {ATTACHMENT_LABEL[item.kind]} · {item.fileName}
-                </Button>
-              ))}
-            </Card>
-          )}
+        {visit.attachments.length > 0 && (
+          <section className="pj-section">
+            <h3>Tệp đính kèm</h3>
+            {visit.attachments.map((item) => (
+              <Button key={item.id} type="text" block className="pj-file" icon={<Download size={15} />} onClick={() => void download(item)}>
+                {ATTACHMENT_LABEL[item.kind]} · {item.fileName}
+              </Button>
+            ))}
+          </section>
+        )}
 
-          <Card>
-            <div className="pj-actions">
-              <Link to={`/app/visits/${visit.appointmentId}`}>
-                <Button block icon={<FileText size={15} />}>Xem và in phiếu khám</Button>
-              </Link>
-              <Button block icon={<PhoneCall size={15} />} href="tel:19006363">Gọi tổng đài 1900 6363</Button>
-              <VisitActions visit={visit} onDone={setData} onFailed={() => void reload()} />
-            </div>
-          </Card>
-        </aside>
+        <VisitProductsCard visit={visit} onChanged={() => void reload()} />
       </div>
     </>
   );
@@ -275,17 +291,17 @@ function useVisitSignals(appointmentId: string, reload: () => Promise<void>, set
   }, [appointmentId, reload, setLive]);
 }
 
-function Step({ step, index, visit }: { step: SheetStep; index: number; visit: VisitDetail }) {
+function Step({ step, visit }: { step: SheetStep; visit: VisitDetail }) {
   const current = step.state === "current";
   return (
     <li className={`pj-step is-${step.state}`} aria-current={current ? "step" : undefined}>
       <span className="pj-dot">
-        {step.state === "done" ? <Check size={16} /> : step.state === "skipped" ? <Minus size={16} /> : index + 1}
+        {step.state === "done" ? <Check size={16} /> : step.state === "skipped" ? <Minus size={16} /> : null}
       </span>
       <div className="pj-step-content">
         <div className="pj-step-head">
           <strong>{step.title}</strong>
-          {current && <Tag color="processing">Đang diễn ra</Tag>}
+          {current && <span className="pj-now">Đang diễn ra</span>}
           {step.at && <span className="pj-step-at">{formatDateTime(step.at)}{step.by ? ` · ${step.by}` : ""}</span>}
         </div>
 
@@ -313,7 +329,7 @@ function StepData({ step, visit }: { step: SheetStep; visit: VisitDetail }) {
           <div key={test.id} className="pj-item">
             <div>
               <strong>{test.name}</strong>: {test.result} {test.unit}
-              {test.flag && FLAG[test.flag] && <Tag color={FLAG[test.flag].color} className="pj-flag">{FLAG[test.flag].label}</Tag>}
+              {test.flag && FLAG[test.flag] && <Tag color={FLAG[test.flag].color} bordered={false} className="pj-flag">{FLAG[test.flag].label}</Tag>}
             </div>
             {test.referenceRange && <small>Khoảng tham chiếu: {test.referenceRange}</small>}
             {test.resultNote && <small>{test.resultNote}</small>}
