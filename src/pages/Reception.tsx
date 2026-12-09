@@ -185,9 +185,9 @@ export default function Reception() {
                 <Button
                   key="detail"
                   type="link"
-                  href={`/app/appointments/${appointment.id}`}
+                  href={`/app/visits/${appointment.id}`}
                 >
-                  Xem lịch hẹn
+                  Xem tiến trình khám
                 </Button>,
                 <Button
                   key="check-in"

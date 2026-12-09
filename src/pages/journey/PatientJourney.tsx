@@ -20,6 +20,7 @@ import { buildVisitSheet, type SheetStep } from "../../domain/visitSheet";
 import { useAppState } from "../../state/useAppState";
 import { useStore } from "../../state/useStore";
 import { errorText, formatDateTime, usePolled } from "../visits/shared";
+import MeetingEntryButton from "../meeting/MeetingEntryButton";
 import VisitActions from "../visits/VisitActions";
 import VisitProductsCard from "../visits/VisitProductsCard";
 import VisitQrCard from "../visits/VisitQrCard";
@@ -158,7 +159,7 @@ function VisitJourney({ appointmentId }: { appointmentId: string }) {
         showIcon
         message="Chưa mở được phiếu khám của lịch hẹn này"
         description={error}
-        action={<Link to={`/app/appointments/${appointmentId}`}>Xem lịch hẹn</Link>}
+        action={<Link to="/app/appointments">Về lịch hẹn</Link>}
       />
     );
   }
@@ -205,6 +206,7 @@ function VisitJourney({ appointmentId }: { appointmentId: string }) {
           {visit.qrCode && (
             <Button icon={<QrCode size={15} />} onClick={() => setShowQr(true)}>Mã QR</Button>
           )}
+          <MeetingEntryButton appointmentId={visit.appointmentId} />
           <Link to={`/app/visits/${visit.appointmentId}`}>
             <Button icon={<FileText size={15} />}>Xem và in phiếu khám</Button>
           </Link>

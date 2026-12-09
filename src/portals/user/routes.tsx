@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { RoleProtectedRoute } from '../../components/feedback/AccessDenied';
 import Layout from './Layout';
+import AppointmentRedirect from '../../components/routing/AppointmentRedirect';
 
 // Routes of the user portal only. A screen listed here is shipped in the user build.
 const ClinicOverview = lazy(() => import('./clinic/ClinicOverview'));
@@ -12,7 +13,6 @@ const ResetPassword = lazy(() => import('../../pages/ResetPassword'));
 const Register = lazy(() => import('../../pages/Register'));
 const WalkInQueue = lazy(() => import('../../pages/WalkInQueue'));
 const Appointments = lazy(() => import('../../pages/Appointments'));
-const AppointmentDetail = lazy(() => import('../../pages/AppointmentDetail'));
 const MeetingPage = lazy(() => import('../../pages/meeting/MeetingPage'));
 const CallPage = lazy(() => import('../../pages/call/CallPage'));
 const SelfSkinAnalysis = lazy(() => import('../../pages/SelfSkinAnalysis'));
@@ -45,8 +45,8 @@ export default function PortalRoutes() {
         <Route path="dashboard" element={<RoleProtectedRoute capability="screen.dashboard" permissions={['module.dashboard.view']} featureName="Tổng quan"><Dashboard /></RoleProtectedRoute>} />
         <Route path="appointments" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch hẹn"><Appointments view="book" /></RoleProtectedRoute>} />
         <Route path="appointments/history" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Lịch sử lịch hẹn"><Appointments view="history" /></RoleProtectedRoute>} />
-        <Route path="appointments/:appointmentId" element={<RoleProtectedRoute capability="screen.appointments" permissions={['module.appointments.access']} featureName="Chi tiết lịch hẹn"><AppointmentDetail /></RoleProtectedRoute>} />
-        <Route path="appointments/:appointmentId/consultation" element={<RoleProtectedRoute capability="screen.consultation" featureName="Chuẩn bị lượt khám"><AppointmentDetail consultation /></RoleProtectedRoute>} />
+        <Route path="appointments/:appointmentId" element={<AppointmentRedirect to={(id) => `/app/journey?visit=${id}`} />} />
+        <Route path="appointments/:appointmentId/consultation" element={<AppointmentRedirect to={(id) => `/app/journey?visit=${id}`} />} />
         <Route path="calls/:callId" element={<RoleProtectedRoute capability="screen.messages" featureName="Cuộc gọi"><CallPage /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId/meeting" element={<RoleProtectedRoute capability="screen.meeting" featureName="Khám trực tuyến"><MeetingPage /></RoleProtectedRoute>} />
         <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><SelfSkinAnalysis /></RoleProtectedRoute>} />

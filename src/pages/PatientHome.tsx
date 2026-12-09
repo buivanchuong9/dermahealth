@@ -94,7 +94,7 @@ export default function PatientHome({
               renderItem={(item) => (
                 <List.Item
                   actions={[
-                    <Button key="detail" size="small" onClick={() => navigate(`/app/appointments/${item.id}`)}>
+                    <Button key="detail" size="small" onClick={() => navigate(`/app/journey?visit=${item.id}`)}>
                       Chi tiết
                     </Button>,
                   ]}

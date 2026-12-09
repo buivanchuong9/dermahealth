@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { Alert, App, Button, Card, List, Space, Spin, Tag, Timeline, Typography, Upload } from "antd";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   downloadVisitAttachment,
   getVisit,
@@ -69,7 +69,6 @@ export default function VisitDetail() {
       <Space wrap>
         <Typography.Title level={3} style={{ margin: 0 }}>Tiến trình khám bệnh</Typography.Title>
         <Tag color={meta?.color}>{meta?.label ?? visit.status}</Tag>
-        <Link to={`/app/appointments/${visit.appointmentId}`}>Xem lịch hẹn</Link>
         <MeetingEntryButton appointmentId={visit.appointmentId} />
       </Space>
       {error && <Alert type="warning" showIcon message={error} />}
