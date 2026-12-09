@@ -1,6 +1,6 @@
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Popconfirm, Space, Tag, Tooltip, Typography } from "antd";
-import { Mic, MicOff, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { Maximize, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { planGrid, planPresentation } from "../../features/meeting/layout";
 import { nameOf, type Participant, type ParticipantRole } from "../../features/meeting/logic";
 import { canShareScreen } from "../../features/meeting/screenShare";
@@ -43,6 +43,37 @@ export default function CallView({
     (expectedRole === "host" ? "Bác sĩ" : "Người bệnh");
   const reconnecting = call.phase === "reconnecting";
   const [areaRef, area] = useElementSize<HTMLDivElement>();
+
+  // Full screen: the meeting covers the whole viewport so a shared screen can be read.
+  // The browser's Fullscreen API is used when there is one; the overlay is the same view
+  // for browsers without it (iOS Safari on a div), and Esc leaves either.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [immersive, setImmersive] = useState(false);
+  const enterImmersive = useCallback(() => {
+    setImmersive(true);
+    void rootRef.current?.requestFullscreen?.().catch(() => undefined);
+  }, []);
+  const leaveImmersive = useCallback(() => {
+    setImmersive(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (!immersive) return;
+    const onChange = () => {
+      // Left through the browser's own Esc / controls.
+      if (!document.fullscreenElement) setImmersive(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") leaveImmersive();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("keydown", onKey);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    };
+  }, [immersive, leaveImmersive]);
 
   // Remote people keep the order they joined in, then this person: nobody jumps around
   // when someone else turns a camera on or starts talking.
@@ -103,7 +134,7 @@ export default function CallView({
   });
 
   return (
-    <div className="meeting-call">
+    <div className={`meeting-call${immersive ? " meeting-call-immersive" : ""}`} ref={rootRef}>
       <div role="status" aria-live="polite" className="meeting-status">
         <Space wrap>
           <Tag color={status.color}>{status.text}</Tag>
@@ -140,7 +171,11 @@ export default function CallView({
             className={`meeting-presentation meeting-presentation-${stage.strip}`}
             style={{ width: area.width, height: area.height }}
           >
-            <div className="meeting-screen" style={{ width: stage.main.width, height: stage.main.height }}>
+            <div
+              className="meeting-screen"
+              style={{ width: stage.main.width, height: stage.main.height }}
+              onDoubleClick={immersive ? leaveImmersive : enterImmersive}
+            >
               {presenter?.screen ? (
                 <VideoTrack track={presenter.screen} label={`Màn hình do ${sharerName} chia sẻ`} fit="contain" />
               ) : (
@@ -203,6 +238,14 @@ export default function CallView({
             {sharing ? "Dừng chia sẻ" : "Chia sẻ màn hình"}
           </Button>
         </Tooltip>
+        <Button
+          size="large"
+          icon={immersive ? <Minimize size={18} /> : <Maximize size={18} />}
+          aria-pressed={immersive}
+          onClick={immersive ? leaveImmersive : enterImmersive}
+        >
+          {immersive ? "Thoát toàn màn hình" : "Toàn màn hình"}
+        </Button>
         <Button size="large" icon={<PhoneOff size={18} />} onClick={onLeave}>
           Rời cuộc gọi
         </Button>
@@ -221,7 +264,7 @@ export default function CallView({
         )}
       </div>
 
-      {children}
+      <div className="meeting-extra">{children}</div>
     </div>
   );
 }
