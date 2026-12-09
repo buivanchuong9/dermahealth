@@ -16,6 +16,10 @@ export const startMeeting = (appointmentId: string) =>
 export const getMeetingAccess = (meetingId: string) =>
   http.post<MeetingAccess>(`${base}/${encodeURIComponent(meetingId)}/access-tokens`);
 
+/** Lets this connection publish and subscribe; the server re-checks the seat first. */
+export const admitMeeting = (meetingId: string) =>
+  http.post<{ admitted: boolean }>(`${base}/${encodeURIComponent(meetingId)}/admit`);
+
 export const leaveMeeting = (meetingId: string) =>
   http.post<MeetingSummary>(`${base}/${encodeURIComponent(meetingId)}/leave`);
 

@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { answerChatCall, declineChatCall, getIncomingCalls, type IncomingCall } from "../../api/calls";
 import { playNewMessageSound } from "../../components/chat/sound";
 import { useAppState } from "../../state/useAppState";
+import { useMeetingSession } from "../../features/meeting/sessionContext";
 
 const EVERY_MS = 4_000;
 /** When the server has calls switched off, look again only now and then. */
@@ -16,6 +17,7 @@ export default function IncomingCalls() {
   const { currentUser } = useAppState();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const session = useMeetingSession();
   const [ringing, setRinging] = useState<IncomingCall>();
   const listening = CALL_ROLES.includes(currentUser.role) && !pathname.startsWith("/app/calls/");
 
@@ -52,7 +54,11 @@ export default function IncomingCalls() {
   }, [callId]);
 
   if (!callId || !ringing) return null;
-  const answer = () => {
+  // Answering from inside another call is an explicit choice to leave it: the running
+  // call is never replaced silently.
+  const busyElsewhere = session.inCall;
+  const answer = async () => {
+    if (busyElsewhere) await session.hangUp().catch(() => undefined);
     setRinging(undefined);
     void answerChatCall(callId).catch(() => undefined);
     navigate(`/app/calls/${callId}`);
@@ -67,8 +73,8 @@ export default function IncomingCalls() {
       <Typography.Title level={4}>{ringing.callerName}</Typography.Title>
       {ringing.groupName && <Typography.Paragraph>Gọi nhóm “{ringing.groupName}”</Typography.Paragraph>}
       <Space>
-        <Button type="primary" size="large" icon={<Phone size={18} />} onClick={answer}>
-          Trả lời
+        <Button type="primary" size="large" icon={<Phone size={18} />} onClick={() => void answer()}>
+          {busyElsewhere ? "Rời cuộc gọi hiện tại và trả lời" : "Trả lời"}
         </Button>
         <Button danger size="large" icon={<PhoneOff size={18} />} onClick={decline}>
           Từ chối

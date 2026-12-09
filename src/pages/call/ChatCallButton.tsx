@@ -24,6 +24,18 @@ export default function ChatCallButton({ kind, id }: { kind: "conversation" | "g
       </Button>
     );
   }
+  if (data.visitAppointmentId) {
+    const appointmentId = data.visitAppointmentId;
+    return (
+      <Button
+        type="primary"
+        icon={<Video size={18} />}
+        onClick={() => navigate(`/app/appointments/${appointmentId}/meeting`)}
+      >
+        Vào cuộc gọi khám
+      </Button>
+    );
+  }
   if (BUILD_PORTAL !== "admin") return null;
 
   const start = async () => {

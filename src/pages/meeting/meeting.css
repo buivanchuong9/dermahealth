@@ -26,32 +26,86 @@
   margin-bottom: 16px;
 }
 
-.meeting-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  align-items: start;
+/* The stage: its size is measured and every tile is sized from the layout plan. */
+.meeting-stage-area {
+  position: relative;
+  width: 100%;
+  height: clamp(300px, calc(100dvh - 280px), 780px);
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0a2236;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.meeting-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+}
+
+.meeting-row {
+  display: flex;
+  justify-content: center;
   gap: 12px;
 }
 
 .meeting-tile {
   position: relative;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 12px;
   background: #0c304d;
+  outline: 3px solid transparent;
+  outline-offset: -3px;
+  transition: outline-color 160ms ease-out;
+}
+
+.meeting-tile-local {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.meeting-tile-speaking {
+  outline-color: #4fc3a1;
 }
 
 .meeting-video {
   width: 100%;
   height: 100%;
+}
+
+.meeting-video-cover {
+  object-fit: cover;
+}
+
+.meeting-video-contain {
   object-fit: contain;
 }
 
 .meeting-video-mirrored {
   transform: scaleX(-1);
+}
+
+.meeting-avatar {
+  display: grid;
+  place-items: center;
+  width: 38%;
+  max-width: 96px;
+  min-width: 36px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #1d5d8c;
+  color: #fff;
+  font-weight: 600;
+  font-size: clamp(14px, 2.4vw, 28px);
 }
 
 .meeting-placeholder.ant-typography {
@@ -64,42 +118,140 @@
   position: absolute;
   left: 8px;
   bottom: 8px;
-  padding: 2px 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.62);
   color: #fff;
   font-size: 12px;
 }
 
-.meeting-controls {
-  justify-content: center;
+.meeting-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@media (max-width: 768px) {
-  .meeting-stage {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .meeting-tile-remote {
-    aspect-ratio: 4 / 3;
-  }
-
-  .meeting-tile-local {
-    width: 45%;
-    justify-self: end;
-  }
+.meeting-off {
+  color: #ff8f8f;
 }
 
-/* Three or more people: equal tiles. */
-.meeting-grid {
+.meeting-tile-overlay {
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  place-items: center;
+  background: rgba(8, 24, 38, 0.66);
+  color: #fff;
+  font-size: 13px;
+}
+
+/* A shared screen is the main picture; people form a strip beside or below it. */
+.meeting-presentation {
+  display: flex;
   gap: 12px;
 }
 
-.meeting-name svg {
-  margin-left: 6px;
-  vertical-align: -2px;
+.meeting-presentation-side {
+  flex-direction: row;
+}
+
+.meeting-presentation-bottom {
+  flex-direction: column;
+}
+
+.meeting-screen {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+}
+
+.meeting-screen-label {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 12px;
+}
+
+.meeting-screen-self {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #d7e3ee;
+}
+
+.meeting-strip {
+  flex: none;
+  display: flex;
+  gap: 12px;
+  overflow: auto;
+}
+
+.meeting-presentation-side .meeting-strip {
+  flex-direction: column;
+}
+
+.meeting-presentation-bottom .meeting-strip {
+  flex-direction: row;
+}
+
+.meeting-waiting {
+  text-align: center;
+}
+
+.meeting-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.meeting-controls .ant-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.meeting-controls .ant-btn:focus-visible,
+.meeting-dock .ant-btn:focus-visible {
+  outline: 3px solid #4096ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .meeting-stage-area {
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  /* Icons only on a phone; every button keeps its aria label from the text. */
+  .meeting-controls .ant-btn > span:not(.ant-btn-icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meeting-tile {
+    transition: none;
+  }
 }
 
 .meeting-roster {
@@ -124,4 +276,16 @@
 .meeting-invite .ant-select {
   flex: 1;
   min-width: 0;
+}
+
+.meeting-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1000;
+  width: 260px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ant-color-bg-elevated, #fff);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
 }

@@ -1,7 +1,18 @@
 import { useEffect, useRef } from "react";
 import type { Track } from "livekit-client";
 
-export function VideoTrack({ track, mirrored, label }: { track: Track; mirrored?: boolean; label: string }) {
+export function VideoTrack({
+  track,
+  mirrored,
+  label,
+  fit = "cover",
+}: {
+  track: Track;
+  mirrored?: boolean;
+  label: string;
+  /** Faces fill their tile; a shared screen is never cropped. */
+  fit?: "cover" | "contain";
+}) {
   const element = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const video = element.current;
@@ -14,7 +25,7 @@ export function VideoTrack({ track, mirrored, label }: { track: Track; mirrored?
   return (
     <video
       ref={element}
-      className={mirrored ? "meeting-video meeting-video-mirrored" : "meeting-video"}
+      className={`meeting-video meeting-video-${fit}${mirrored ? " meeting-video-mirrored" : ""}`}
       aria-label={label}
       autoPlay
       playsInline
