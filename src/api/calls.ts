@@ -12,6 +12,8 @@ export interface ChatCallState {
   /** Why this person cannot start one; null when they can. */
   reason: string | null;
   callId: string | null;
+  /** The appointment call already open for this patient; the chat does not ring a second one. */
+  visitAppointmentId?: string | null;
 }
 
 export interface IncomingCall {

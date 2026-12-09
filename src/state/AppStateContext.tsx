@@ -70,6 +70,14 @@ function storeActiveRole(userId: string, role: UserRole): void {
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const { notification } = AntApp.useApp();
   const navigate = useNavigate();
+  // `navigate` changes identity on every route change, so refreshMe must not depend on it:
+  // each navigation would reload the whole app state and swap every screen for the loader.
+  // A rejected session is therefore reported through state and redirected by an effect.
+  const [loginRedirects, setLoginRedirects] = useState(0);
+  useEffect(() => {
+    if (loginRedirects > 0) navigate("/login", { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new rejection redirects
+  }, [loginRedirects]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const patients = useStore(patientRepository);
   const [currentPatientId, setCurrentPatientId] = useState<string | null>(null);
@@ -220,7 +228,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setCurrentUser(null);
       setCurrentPatientId(null);
       if (error instanceof ApiError && error.status === 401) {
-        navigate("/login", { replace: true });
+        setLoginRedirects((count) => count + 1);
       } else {
         // Any non-401 boot failure (network hiccup, backend restart, a
         // rotated/invalid token that doesn't surface as a clean 401) used to
@@ -240,7 +248,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [notification, navigate]);
+  }, [notification]);
 
   useEffect(() => {
     const refreshTimer = window.setTimeout(() => void refreshMe(), 0);

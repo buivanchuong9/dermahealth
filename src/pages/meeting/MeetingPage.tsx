@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Checkbox, Result, Space, Spin, Typography } from "antd";
 import { ArrowLeft, Video } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -6,13 +6,15 @@ import { ApiError } from "../../api/apiErrors";
 import { grantPatientConsent } from "../../api/clinical";
 import {
   endMeeting,
+  admitMeeting,
   getMeetingAccess,
   getMeetingContext,
   leaveMeeting,
   startMeeting,
 } from "../../api/meetings";
-import { canRejoin, lobbyOf, UNAVAILABLE_TEXT, type CallExit, type MeetingAccess } from "../../features/meeting/logic";
-import { useCallRoom } from "../../features/meeting/useCallRoom";
+import { CallOver, callPath, type CallRef } from "../../features/meeting/activeCall";
+import { canRejoin, lobbyOf, UNAVAILABLE_TEXT, type CallExit } from "../../features/meeting/logic";
+import { useMeetingSession } from "../../features/meeting/sessionContext";
 import { errorText, usePolled } from "../visits/shared";
 import CallView from "./CallView";
 import ParticipantsPanel from "./ParticipantsPanel";
@@ -32,8 +34,14 @@ const EXIT_TEXT: Record<CallExit, string> = {
 
 export default function MeetingPage() {
   const { appointmentId = "" } = useParams();
-  const call = useCallRoom();
-  const { disconnect } = call;
+  // The call belongs to the portal (MeetingSession), not to this screen: leaving the
+  // screen leaves the call running, and coming back attaches to it again.
+  const session = useMeetingSession();
+  const { call, release } = session;
+  const page: CallRef = { kind: "appointment", id: appointmentId };
+  const claim = session.claim(page);
+  const mine = session.active?.kind === "appointment" && session.active.id === appointmentId;
+  const access = mine ? session.access : null;
   /** The server no longer knows this person as part of the call. */
   const [removed, setRemoved] = useState(false);
   const load = useCallback(
@@ -46,74 +54,32 @@ export default function MeetingPage() {
         (reason: unknown) => {
           if (reason instanceof ApiError && reason.status === 404) {
             setRemoved(true);
-            void disconnect();
+            if (claim !== "other") void release();
           }
           throw reason;
         },
       ),
-    [appointmentId, disconnect],
+    [appointmentId, release, claim],
   );
   // Polling also renews the access token as usual, and notices a call that was ended.
   // Slowly once refused: the server records every refusal.
   const { data: context, error, loading, reload } = usePolled(load, removed ? 60_000 : 5_000);
-  const [access, setAccess] = useState<(MeetingAccess & { meetingId: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
   const [agreed, setAgreed] = useState(false);
 
-  const inCall = call.phase !== "idle" && call.phase !== "exited";
+  const inCall = claim === "this";
   const meeting = context?.meeting;
 
   // The server's word wins: a call it has closed is left even if media still flows.
   useEffect(() => {
     if (inCall && access && meeting?.id === access.meetingId && meeting.status !== "in_progress") {
-      void disconnect();
+      void release();
     }
-  }, [inCall, access, meeting, disconnect]);
+  }, [inCall, access, meeting, release]);
 
-  // Moving to another appointment keeps this screen mounted: leave the old call.
-  useEffect(
-    () => () => {
-      void disconnect();
-    },
-    [appointmentId, disconnect],
-  );
-
-  // The room also closes when it is replaced to take somebody out. If this person still
-  // belongs to the same running call, go back in with the devices as they left them.
-  const [rejoining, setRejoining] = useState(false);
-  const handledExit = useRef(false);
-  const { phase, exit: callExit, join: joinCall } = call;
-  useEffect(() => {
-    if (phase !== "exited") {
-      handledExit.current = false;
-      return;
-    }
-    if (callExit !== "ended" || !access || handledExit.current) return;
-    handledExit.current = true;
-    const { meetingId } = access;
-    const over = new Error("over");
-    setRejoining(true);
-    joinCall(
-      async () => {
-        const fresh = await getMeetingContext(appointmentId);
-        if (!canRejoin(fresh, meetingId)) throw over;
-        const credentials = await getMeetingAccess(meetingId);
-        setAccess({ ...credentials, meetingId });
-        return credentials;
-      },
-      { keepDevices: true },
-    )
-      .catch((reason: unknown) => {
-        // A closed call or a withdrawn seat explains itself on the screen below.
-        const expected = reason === over || (reason instanceof ApiError && reason.status < 500);
-        if (!expected) setFailure(errorText(reason));
-      })
-      .finally(() => {
-        setRejoining(false);
-        void reload();
-      });
-  }, [phase, callExit, access, appointmentId, joinCall, reload]);
+  // The room is replaced when a guest is taken out; MeetingSession rejoins from any page.
+  const rejoining = session.rejoining;
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -131,14 +97,29 @@ export default function MeetingPage() {
   // The whole way in is handed to the call, so leaving during any part of it counts.
   const enter = async (meetingIdOf: () => Promise<string>) => {
     let reachedServer = false;
+    let meetingId = "";
+    const registered = session.begin({
+      ...page,
+      title: "Khám trực tuyến",
+      serverLeave: () => (meetingId ? leaveMeeting(meetingId) : Promise.resolve()),
+      admit: () => admitMeeting(meetingId),
+      resume: async () => {
+        const fresh = await getMeetingContext(appointmentId);
+        if (!canRejoin(fresh, meetingId)) throw new CallOver();
+        const credentials = await getMeetingAccess(meetingId);
+        session.setAccess({ ...credentials, meetingId });
+        return credentials;
+      },
+    });
+    if (!registered) throw new Error("Bạn đang ở trong một cuộc gọi khác. Hãy rời cuộc gọi đó trước.");
     try {
       await call.join(async () => {
-        const meetingId = await meetingIdOf();
+        meetingId = await meetingIdOf();
         const credentials = await getMeetingAccess(meetingId);
         reachedServer = true;
-        setAccess({ ...credentials, meetingId });
+        session.setAccess({ ...credentials, meetingId });
         return credentials;
-      });
+      }, { admit: () => admitMeeting(meetingId) });
     } catch (reason) {
       if (!reachedServer) throw reason;
       throw new Error("Không kết nối được tới máy chủ cuộc gọi. Kiểm tra mạng rồi thử lại.", {
@@ -151,17 +132,13 @@ export default function MeetingPage() {
 
   const start = () => run(() => enter(async () => (await startMeeting(appointmentId)).id));
 
-  const leave = () =>
-    run(async () => {
-      await call.disconnect();
-      if (access) await leaveMeeting(access.meetingId);
-    });
+  const leave = () => run(() => session.hangUp());
 
   const end = () =>
     run(async () => {
       if (!access) return;
       await endMeeting(access.meetingId);
-      await call.disconnect();
+      await release();
     });
 
   const consent = () =>
@@ -202,7 +179,7 @@ export default function MeetingPage() {
 
   const lobby = lobbyOf(context);
   const exit =
-    call.phase === "exited"
+    call.phase === "exited" && mine
       ? meeting && meeting.id === access?.meetingId && meeting.status !== "in_progress"
         ? "ended"
         : call.exit
@@ -214,6 +191,7 @@ export default function MeetingPage() {
       <Title level={3}>Khám trực tuyến</Title>
       {error && !removed && <Alert type="warning" showIcon title={`Chưa cập nhật được trạng thái cuộc gọi: ${error}`} />}
       {failure && <Alert type="error" showIcon title={failure} />}
+      {mine && session.rejoinFailure && <Alert type="error" showIcon title={session.rejoinFailure} />}
 
       {context.role === "patient" &&
         context.groupConsentMissing &&
@@ -252,6 +230,22 @@ export default function MeetingPage() {
             />
           )}
         </CallView>
+      ) : claim === "other" && session.active ? (
+        <Result
+          status="info"
+          title="Bạn đang ở trong một cuộc gọi khác"
+          subTitle={`${session.active.title} vẫn đang chạy. Cuộc gọi này không thay thế nó trừ khi bạn tự rời.`}
+          extra={
+            <Space wrap>
+              <Link to={callPath(session.active)}>
+                <Button type="primary">Quay lại cuộc gọi đang chạy</Button>
+              </Link>
+              <Button danger loading={busy} onClick={() => void leave()}>
+                Rời cuộc gọi đó
+              </Button>
+            </Space>
+          }
+        />
       ) : removed ? (
         <Result status="info" title="Bạn không còn trong cuộc gọi này." />
       ) : rejoining ? (
@@ -263,7 +257,6 @@ export default function MeetingPage() {
               extra={
                 <Button
                   onClick={() => {
-                    setRejoining(false);
                     void leave();
                   }}
                 >

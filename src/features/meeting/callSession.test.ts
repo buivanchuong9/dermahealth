@@ -301,3 +301,39 @@ test("leaving while a rejoin waits for its token opens nothing", async () => {
   assert.deepEqual(asked, []);
   assert.equal(tracks.filter((track) => track.live).length, 0);
 });
+
+test("media rights are asked for after connecting and before anything is published", async () => {
+  const call = setup();
+  const order: string[] = [];
+  const room = call.rooms;
+  await call.session.join(credentials, {
+    admit: async () => {
+      order.push(`admit(published=${room[0].published.length},connected=${room[0].connected})`);
+    },
+  });
+  assert.deepEqual(order, ["admit(published=0,connected=true)"]);
+  assert.equal(room[0].published.length, 2);
+});
+
+test("a refused admission leaves the call and publishes nothing", async () => {
+  const call = setup();
+  await assert.rejects(
+    call.session.join(credentials, {
+      admit: async () => {
+        throw new Error("404");
+      },
+    }),
+  );
+  assert.equal(call.rooms[0].published.length, 0);
+  assert.deepEqual(call.live(), []);
+  assert.equal(call.rooms[0].connected, false);
+});
+
+test("a reconnection asks for media rights again", async () => {
+  const call = setup();
+  let asked = 0;
+  await call.session.join(credentials, { admit: async () => void (asked += 1) });
+  call.rooms[0].signals.reconnected();
+  await settle();
+  assert.equal(asked, 2);
+});

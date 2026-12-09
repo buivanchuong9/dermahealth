@@ -40,6 +40,8 @@ export interface CallOptions<T extends LocalMedia, R extends CallRoom<T>> {
 }
 
 interface Call<T, R> {
+  /** Asks the server for media rights for this connection; see `join`. */
+  admit?: () => Promise<unknown>;
   room: R | null;
   tracks: Map<DeviceKind, T>;
   /** Device changes run one after another, so one device is never asked for twice. */
@@ -121,11 +123,11 @@ export function createCallSession<T extends LocalMedia, R extends CallRoom<T>>(
      */
     async join(
       credentials: () => Promise<{ url: string; token: string }>,
-      { keepDevices = false }: { keepDevices?: boolean } = {},
+      { keepDevices = false, admit }: { keepDevices?: boolean; admit?: () => Promise<unknown> } = {},
     ): Promise<void> {
       void leave();
       if (!keepDevices) wanted.microphone = wanted.camera = true;
-      const call: Call<T, R> = { room: null, tracks: new Map(), queue: {} };
+      const call: Call<T, R> = { admit, room: null, tracks: new Map(), queue: {} };
       current = call;
       try {
         const access = await credentials();
@@ -142,6 +144,8 @@ export function createCallSession<T extends LocalMedia, R extends CallRoom<T>>(
           reconnected: guarded(() => {
             options.onPhase("connected");
             options.onChange(room);
+            // A new connection starts without media rights, whatever the last one had.
+            void call.admit?.().catch(() => undefined);
           }),
           // Closed from outside: nothing still pending may bring the media back.
           disconnected: guarded((reason?: string) => {
@@ -154,6 +158,10 @@ export function createCallSession<T extends LocalMedia, R extends CallRoom<T>>(
         options.onPhase("connecting");
 
         await room.connect(access.url, access.token);
+        if (current !== call) return void (await release(call));
+        // The credential opens no media by itself: the server checks the seat again and
+        // only then lets this connection publish and subscribe. Nothing is published before.
+        await call.admit?.();
         if (current !== call) return void (await release(call));
         options.onPhase("connected");
         options.onChange(room);

@@ -1,4 +1,6 @@
 import IncomingCalls from '../../pages/call/IncomingCalls';
+import MeetingDock from '../../pages/meeting/MeetingDock';
+import { MeetingSessionProvider } from '../../features/meeting/MeetingSession';
 import { useEffect } from 'react';
 import { AppStateProvider } from '../../state/AppStateContext';
 import { useAppState } from '../../state/useAppState';
@@ -17,11 +19,15 @@ function GroupPrefOwner() {
 export default function Layout() {
   return (
     <NavigationContext.Provider value={navigation}>
-      <AppStateProvider>
-        <GroupPrefOwner />
-        <AppShell />
-        <IncomingCalls />
-      </AppStateProvider>
+      {/* The call sits above AppStateProvider: reloading the app state must not hang up. */}
+      <MeetingSessionProvider>
+        <AppStateProvider>
+          <GroupPrefOwner />
+          <AppShell />
+          <IncomingCalls />
+        </AppStateProvider>
+        <MeetingDock />
+      </MeetingSessionProvider>
     </NavigationContext.Provider>
   );
 }

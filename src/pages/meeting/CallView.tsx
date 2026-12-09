@@ -1,11 +1,16 @@
-import type { ReactNode } from "react";
-import { Alert, Button, Popconfirm, Space, Tag, Typography } from "antd";
-import { Mic, MicOff, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { Alert, Button, Popconfirm, Space, Tag, Tooltip, Typography } from "antd";
+import { Mic, MicOff, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { planGrid, planPresentation } from "../../features/meeting/layout";
 import { nameOf, type Participant, type ParticipantRole } from "../../features/meeting/logic";
+import { canShareScreen } from "../../features/meeting/screenShare";
 import type { useCallRoom } from "../../features/meeting/useCallRoom";
-import { AudioTrack, VideoTrack } from "./MediaTrack";
+import { VideoTrack } from "./MediaTrack";
+import { ParticipantTile, type TileModel } from "./ParticipantTile";
+import { useElementSize } from "./useElementSize";
 
 const { Text } = Typography;
+const GAP = 12;
 
 export default function CallView({
   call,
@@ -36,45 +41,86 @@ export default function CallView({
     waitingFor ??
     [...roster, ...fallbackRoster].find((p) => p.role === expectedRole)?.displayName ??
     (expectedRole === "host" ? "Bác sĩ" : "Người bệnh");
-  const group = call.remotes.length > 1;
-  const only = call.remotes[0];
-  const onlyName = only ? names(only.identity) : expected;
+  const reconnecting = call.phase === "reconnecting";
+  const [areaRef, area] = useElementSize<HTMLDivElement>();
 
-  const status =
-    call.phase === "reconnecting"
-      ? { color: "warning", text: "Đang kết nối lại…" }
-      : call.phase === "connecting"
-        ? { color: "processing", text: "Đang kết nối…" }
-        : group
-          ? { color: "success", text: `${call.remotes.length + 1} người trong cuộc gọi` }
-          : only
-            ? { color: "success", text: `${onlyName} đang trong cuộc gọi` }
-            : { color: "default", text: `Đang chờ ${expected} vào` };
+  // Remote people keep the order they joined in, then this person: nobody jumps around
+  // when someone else turns a camera on or starts talking.
+  const tiles = useMemo<TileModel[]>(() => {
+    const speaking = new Set(call.speaking);
+    const remote = call.remotes.map<TileModel>((r) => ({
+      id: r.identity,
+      name: nameOf(r.identity, roster, fallbackRoster),
+      local: false,
+      video: r.video,
+      microphoneOn: r.microphoneOn,
+      speaking: speaking.has(r.identity),
+      sharingScreen: !!r.screen,
+      reconnecting: false,
+    }));
+    const self: TileModel = {
+      id: "local",
+      name: "Bạn",
+      local: true,
+      video: call.cameraOn ? call.localVideo : null,
+      microphoneOn: call.microphoneOn,
+      speaking: call.localSpeaking && call.microphoneOn,
+      sharingScreen: !!call.localScreen,
+      reconnecting,
+    };
+    return [...remote, self];
+  }, [call.remotes, call.speaking, call.localSpeaking, call.cameraOn, call.localVideo, call.microphoneOn, call.localScreen, reconnecting, roster, fallbackRoster]);
+
+  const presenter = call.remotes.find((r) => r.screen);
+  const presenting = !!presenter || !!call.localScreen;
+  const grid = useMemo(() => planGrid(tiles.length, area, GAP), [tiles.length, area]);
+  const stage = useMemo(() => planPresentation(tiles.length, area, GAP), [tiles.length, area]);
+
+  const people = call.remotes.length + 1;
+  const sharerName = presenter ? names(presenter.identity) : call.localScreen ? "Bạn" : null;
+  const status = reconnecting
+    ? { color: "warning", text: "Đang kết nối lại…" }
+    : call.phase === "connecting"
+      ? { color: "processing", text: "Đang kết nối…" }
+      : call.remotes.length > 0
+        ? { color: "success", text: `${people} người trong cuộc gọi` }
+        : { color: "default", text: `Đang chờ ${expected} vào` };
   const errors = [call.deviceErrors.microphone, call.deviceErrors.camera].filter(Boolean);
+  const connected = call.phase === "connected";
+  const sharing = !!call.localScreen;
+  const canShare = canShareScreen(typeof navigator === "undefined" ? undefined : navigator.mediaDevices);
 
-  const local = (
-    <div className="meeting-tile meeting-tile-local">
-      {call.cameraOn && call.localVideo ? (
-        <VideoTrack track={call.localVideo} label="Hình ảnh của bạn" mirrored />
-      ) : (
-        <Text className="meeting-placeholder">Camera đang tắt</Text>
-      )}
-      <span className="meeting-name">Bạn</span>
-    </div>
-  );
+  const gridRows = grid.perRow.map((count, index) => {
+    const start = grid.perRow.slice(0, index).reduce((sum, n) => sum + n, 0);
+    const row = tiles.slice(start, start + count);
+    return (
+      <div className="meeting-row" key={row[0].id}>
+        {row.map((tile) => (
+          <ParticipantTile key={tile.id} tile={tile} size={grid.tile} />
+        ))}
+      </div>
+    );
+  });
 
   return (
     <div className="meeting-call">
-      <div role="status" aria-live="polite">
+      <div role="status" aria-live="polite" className="meeting-status">
         <Space wrap>
           <Tag color={status.color}>{status.text}</Tag>
-          {!group && only && !only.microphoneOn && <Tag>{onlyName} đã tắt micrô</Tag>}
+          {sharerName && (
+            <Tag color="blue" icon={<MonitorUp size={12} aria-hidden="true" />}>
+              {sharerName === "Bạn" ? "Bạn đang chia sẻ màn hình" : `${sharerName} đang chia sẻ màn hình`}
+            </Tag>
+          )}
         </Space>
       </div>
 
       {errors.map((text) => (
         <Alert key={text} type="warning" showIcon title={text} />
       ))}
+      {call.screenError && (
+        <Alert type="warning" showIcon closable title={call.screenError} onClose={call.clearScreenError} />
+      )}
       {call.audioBlocked && (
         <Alert
           type="info"
@@ -88,56 +134,76 @@ export default function CallView({
         />
       )}
 
-      <div className={group ? "meeting-grid" : "meeting-stage"}>
-        {call.remotes.length === 0 ? (
-          <div className="meeting-tile meeting-tile-remote">
-            <Text className="meeting-placeholder">Chưa có {expected}</Text>
-            <span className="meeting-name">{expected}</span>
+      <div className="meeting-stage-area" ref={areaRef} data-mode={presenting ? "presenting" : "grid"}>
+        {presenting ? (
+          <div
+            className={`meeting-presentation meeting-presentation-${stage.strip}`}
+            style={{ width: area.width, height: area.height }}
+          >
+            <div className="meeting-screen" style={{ width: stage.main.width, height: stage.main.height }}>
+              {presenter?.screen ? (
+                <VideoTrack track={presenter.screen} label={`Màn hình do ${sharerName} chia sẻ`} fit="contain" />
+              ) : (
+                <div className="meeting-screen-self">
+                  <MonitorUp size={32} aria-hidden="true" />
+                  <Text className="meeting-placeholder">Bạn đang chia sẻ màn hình</Text>
+                  <Button icon={<MonitorX size={16} />} onClick={() => void call.toggleScreenShare()}>
+                    Dừng chia sẻ
+                  </Button>
+                </div>
+              )}
+              <span className="meeting-screen-label">{sharerName} đang trình chiếu</span>
+            </div>
+            <div className="meeting-strip" style={{ width: stage.stripSize.width, height: stage.stripSize.height }}>
+              {tiles.map((tile) => (
+                <ParticipantTile key={tile.id} tile={tile} size={stage.tile} />
+              ))}
+            </div>
           </div>
         ) : (
-          call.remotes.map((remote) => {
-            const name = names(remote.identity);
-            return (
-              <div key={remote.identity} className="meeting-tile meeting-tile-remote">
-                {remote.video ? (
-                  <VideoTrack track={remote.video} label={`Hình ảnh của ${name}`} />
-                ) : (
-                  <Text className="meeting-placeholder">{name} đã tắt camera</Text>
-                )}
-                <span className="meeting-name">
-                  {name}
-                  {group && !remote.microphoneOn && (
-                    <MicOff size={12} role="img" aria-label={`${name} đã tắt micrô`} />
-                  )}
-                </span>
-              </div>
-            );
-          })
+          <div className="meeting-grid" data-count={tiles.length}>
+            {gridRows}
+          </div>
         )}
-        {local}
       </div>
-      {call.remotes.map(
-        (remote) => remote.audio && <AudioTrack key={remote.identity} track={remote.audio} />,
+      {call.remotes.length === 0 && connected && (
+        <Text type="secondary" className="meeting-waiting">
+          Chưa có {expected}. Cuộc gọi sẽ hiện hình ngay khi người đó vào.
+        </Text>
       )}
 
-      <Space wrap className="meeting-controls">
+      <div className="meeting-controls" role="toolbar" aria-label="Điều khiển cuộc gọi">
         <Button
-          icon={call.microphoneOn ? <Mic size={16} /> : <MicOff size={16} />}
+          size="large"
+          icon={call.microphoneOn ? <Mic size={18} /> : <MicOff size={18} />}
           aria-pressed={call.microphoneOn}
-          disabled={call.phase !== "connected"}
+          disabled={!connected}
           onClick={() => void call.setDevice("microphone", !call.microphoneOn)}
         >
           {call.microphoneOn ? "Tắt micrô" : "Bật micrô"}
         </Button>
         <Button
-          icon={call.cameraOn ? <Video size={16} /> : <VideoOff size={16} />}
+          size="large"
+          icon={call.cameraOn ? <Video size={18} /> : <VideoOff size={18} />}
           aria-pressed={call.cameraOn}
-          disabled={call.phase !== "connected"}
+          disabled={!connected}
           onClick={() => void call.setDevice("camera", !call.cameraOn)}
         >
           {call.cameraOn ? "Tắt camera" : "Bật camera"}
         </Button>
-        <Button icon={<PhoneOff size={16} />} onClick={onLeave}>
+        <Tooltip title={canShare ? undefined : "Trình duyệt này không hỗ trợ chia sẻ màn hình"}>
+          <Button
+            size="large"
+            type={sharing ? "primary" : "default"}
+            icon={sharing ? <MonitorX size={18} /> : <MonitorUp size={18} />}
+            aria-pressed={sharing}
+            disabled={!connected || !canShare}
+            onClick={() => void call.toggleScreenShare()}
+          >
+            {sharing ? "Dừng chia sẻ" : "Chia sẻ màn hình"}
+          </Button>
+        </Tooltip>
+        <Button size="large" icon={<PhoneOff size={18} />} onClick={onLeave}>
           Rời cuộc gọi
         </Button>
         {role === "host" && (
@@ -148,12 +214,12 @@ export default function CallView({
             okButtonProps={{ danger: true }}
             onConfirm={onEnd}
           >
-            <Button danger type="primary" loading={busy}>
+            <Button size="large" danger type="primary" loading={busy}>
               Kết thúc cuộc gọi
             </Button>
           </Popconfirm>
         )}
-      </Space>
+      </div>
 
       {children}
     </div>

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, Checkbox, Result, Space, Spin, Typography } from "antd";
 import { ArrowLeft } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { endChatCall, getChatCall, getChatCallAccess, leaveChatCall } from "../../api/calls";
 import { grantPatientConsent } from "../../api/clinical";
-import type { MeetingAccess } from "../../features/meeting/logic";
-import { useCallRoom } from "../../features/meeting/useCallRoom";
+import { callPath, type CallRef } from "../../features/meeting/activeCall";
+import { useMeetingSession } from "../../features/meeting/sessionContext";
 import CallView from "../meeting/CallView";
 import { errorText, usePolled } from "../visits/shared";
 import "../meeting/meeting.css";
@@ -24,54 +24,69 @@ const ENDED_TEXT: Record<string, string> = {
 export default function CallPage() {
   const { callId = "" } = useParams();
   const navigate = useNavigate();
-  const call = useCallRoom();
-  const { disconnect, join } = call;
+  // The call belongs to the portal (MeetingSession): leaving this screen keeps it running
+  // behind the mini panel. Only "leave" or "end" hangs up.
+  const session = useMeetingSession();
+  const { call, release } = session;
+  const { join } = call;
+  const page: CallRef = { kind: "chat", id: callId };
+  const claim = session.claim(page);
+  const mine = session.active?.kind === "chat" && session.active.id === callId;
+  const access = mine ? session.access : null;
   const load = useCallback(() => getChatCall(callId), [callId]);
   const { data: context, error, loading, reload } = usePolled(load, 3_000);
-  const [access, setAccess] = useState<MeetingAccess>();
   const [failure, setFailure] = useState<string>();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const joined = useRef(false);
+  const autoEntered = useRef(false);
 
   const ready = !!context && !context.ended && !context.consentRequired;
   const enter = useCallback(() => {
+    const registered = session.begin({
+      ...page,
+      title: context?.title ?? "Cuộc gọi",
+      serverLeave: () => leaveChatCall(callId).catch(() => undefined),
+    });
+    if (!registered) {
+      setFailure("Bạn đang ở trong một cuộc gọi khác. Hãy rời cuộc gọi đó trước.");
+      return;
+    }
     join(async () => {
       const credentials = await getChatCallAccess(callId);
-      joined.current = true;
-      setAccess(credentials);
+      session.setAccess({ ...credentials, meetingId: callId });
       return credentials;
     }).catch((reason: unknown) => {
       setFailure(errorText(reason));
       void reload();
     });
-  }, [callId, join, reload]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [callId, join, reload, session.begin, session.setAccess, context?.title]);
 
+  // Opening this screen is the wish to be in the call, once. A call already running here
+  // is simply attached to; a different running call is never replaced.
   useEffect(() => {
-    if (ready) enter();
-  }, [ready, enter]);
-
-  useEffect(() => {
-    if (context?.ended) void disconnect();
-  }, [context?.ended, disconnect]);
-
-  // Walking away from the screen is hanging up. The delay lets a mere re-mount keep the call.
-  const here = useRef(false);
-  useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-      window.setTimeout(() => {
-        if (!here.current && joined.current) void leaveChatCall(callId).catch(() => undefined);
-      }, 0);
-    };
+    autoEntered.current = false;
   }, [callId]);
+  useEffect(() => {
+    if (ready && claim === "free" && !autoEntered.current) {
+      autoEntered.current = true;
+      enter();
+    }
+  }, [ready, claim, enter]);
+
+  const ended = !!context?.ended;
+  useEffect(() => {
+    if (ended && claim === "this") void release();
+  }, [ended, claim, release]);
 
   const back = () => navigate(-1);
   const hangUp = async (end: boolean) => {
-    joined.current = false;
-    await disconnect();
-    await (end ? endChatCall(callId) : leaveChatCall(callId)).catch(() => undefined);
+    if (end) {
+      await release();
+      await endChatCall(callId).catch(() => undefined);
+    } else {
+      await session.hangUp();
+    }
     back();
   };
 
@@ -100,7 +115,7 @@ export default function CallPage() {
   if (loading) return <Spin size="large" className="meeting-loading" />;
   if (!context) return <Result status="warning" title="Không mở được cuộc gọi" subTitle={error} extra={backButton} />;
 
-  const inCall = call.phase !== "idle" && call.phase !== "exited";
+  const inCall = claim === "this";
   const direct = context.kind === "conversation";
 
   return (
@@ -138,6 +153,17 @@ export default function CallPage() {
           busy={false}
           onLeave={() => void hangUp(false)}
           onEnd={() => void hangUp(true)}
+        />
+      ) : claim === "other" && session.active ? (
+        <Result
+          status="info"
+          title="Bạn đang ở trong một cuộc gọi khác"
+          subTitle={`${session.active.title} vẫn đang chạy. Cuộc gọi này không thay thế nó trừ khi bạn tự rời.`}
+          extra={
+            <Link to={callPath(session.active)}>
+              <Button type="primary">Quay lại cuộc gọi đang chạy</Button>
+            </Link>
+          }
         />
       ) : (
         <Result

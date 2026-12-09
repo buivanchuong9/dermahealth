@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { canShareScreen, screenShareFailureOf } from "./screenShare.ts";
+
+const named = (name: string, message = "") => Object.assign(new Error(message), { name });
+
+test("a browser without getDisplayMedia cannot share", () => {
+  assert.equal(canShareScreen({}), false);
+  assert.equal(canShareScreen(undefined), false);
+  assert.equal(canShareScreen({ getDisplayMedia: () => undefined }), true);
+});
+
+test("closing the picker or a refusal is 'declined', never a success", () => {
+  assert.equal(screenShareFailureOf(named("NotAllowedError", "Permission denied")), "declined");
+  assert.equal(screenShareFailureOf(named("AbortError")), "declined");
+});
+
+test("a server that has not admitted the connection is told apart", () => {
+  assert.equal(screenShareFailureOf(new Error("publication of local track timed out, no response from server")), "not_admitted");
+  assert.equal(screenShareFailureOf(named("NotAllowedError", "not allowed to publish tracks")), "not_admitted");
+});
+
+test("unsupported and unknown failures", () => {
+  assert.equal(screenShareFailureOf(named("NotSupportedError")), "unsupported");
+  assert.equal(screenShareFailureOf(new Error("boom")), "failed");
+});
