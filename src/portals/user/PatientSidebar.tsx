@@ -108,7 +108,7 @@ export default function PatientSidebar({ items, isActive, go }: Props) {
               <button
                 type="button"
                 className="patient-nav__next"
-                onClick={() => go(upcoming ? `/app/appointments/${upcoming.id}` : '/app/appointments')}
+                onClick={() => go(upcoming ? `/app/journey?visit=${upcoming.id}` : '/app/appointments')}
               >
                 <small><CalendarClock size={13} /> {upcoming ? 'Lịch sắp tới' : 'Da có gì lạ?'}</small>
                 <b>{upcoming ? `${upcoming.date} · ${upcoming.time}` : 'Chưa có lịch hẹn'}</b>
