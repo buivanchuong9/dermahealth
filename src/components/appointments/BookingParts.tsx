@@ -20,7 +20,8 @@ export function DoctorPicker({
 }: {
   doctors: DoctorChoice[];
   value?: string;
-  onChange: (id: string) => void;
+  /** `undefined` khi bấm lại bác sĩ đang chọn để bỏ chọn. */
+  onChange: (id: string | undefined) => void;
 }) {
   const [profile, setProfile] = useState<string | null>(null);
   const chosen = doctors.find((doctor) => doctor.id === value);
@@ -39,7 +40,7 @@ export function DoctorPicker({
             role="radio"
             aria-checked={selected}
             className={`doctor-card${selected ? " is-selected" : ""}`}
-            onClick={() => onChange(doctor.id)}
+            onClick={() => onChange(selected ? undefined : doctor.id)}
           >
             <span className="doctor-avatar">
               {doctor.avatarUrl ? (
@@ -87,13 +88,13 @@ export function DateStrip({
     <div className="date-strip-wrap">
       <div className="date-strip" role="radiogroup" aria-label="Chọn ngày khám">
         {outside && value && (
-          <button type="button" role="radio" aria-checked className="date-chip is-selected">
+          <button type="button" role="radio" aria-checked className="date-chip is-selected" onClick={() => onChange(null)}>
             <small>{WEEKDAY[value.day()]}</small>
             <strong>{value.format("DD")}</strong>
             <small>Thg {value.format("M")}</small>
           </button>
         )}
-        {list.map((day) => {
+        {list.map((day, index) => {
           const selected = Boolean(value?.isSame(day, "day"));
           return (
             <button
@@ -102,11 +103,11 @@ export function DateStrip({
               role="radio"
               aria-checked={selected}
               className={`date-chip${selected ? " is-selected" : ""}${day.day() === 0 ? " is-sunday" : ""}`}
-              onClick={() => onChange(day)}
+              onClick={() => onChange(selected ? null : day)}
             >
               <small>{day.isSame(today, "day") ? "Hôm nay" : WEEKDAY[day.day()]}</small>
               <strong>{day.format("DD")}</strong>
-              <small>Thg {day.format("M")}</small>
+              <small>{index === 0 || day.date() === 1 ? `Thg ${day.format("M")}` : " "}</small>
             </button>
           );
         })}
@@ -147,7 +148,8 @@ export function SlotPicker({
 }: {
   choices: SlotChoice[];
   value?: string;
-  onChange: (id: string) => void;
+  /** `undefined` khi bấm lại giờ đang chọn để bỏ chọn. */
+  onChange: (id: string | undefined) => void;
   loading?: boolean;
   empty?: ReactNode;
 }) {
@@ -181,7 +183,7 @@ export function SlotPicker({
                     disabled={choice.disabled}
                     title={`${dayjs(choice.startsAt).format("HH:mm")} – ${dayjs(choice.endsAt).format("HH:mm")} · ${choice.hint}`}
                     className={`slot-pill${selected ? " is-selected" : ""}`}
-                    onClick={() => onChange(choice.value)}
+                    onClick={() => onChange(selected ? undefined : choice.value)}
                   >
                     <strong>{dayjs(choice.startsAt).format("HH:mm")}</strong>
                     <small>{choice.hint}</small>
@@ -221,7 +223,6 @@ export function ModePicker({
           <span className="mode-icon">{option.icon}</span>
           <span>
             <strong>{option.label}</strong>
-            <small>{option.note}</small>
           </span>
         </button>
       ))}

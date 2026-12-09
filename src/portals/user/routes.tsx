@@ -24,6 +24,7 @@ const Progress = lazy(() => import('../../pages/Progress'));
 const Care = lazy(() => import('../../pages/Care'));
 const PatientJourneyDetail = lazy(() => import('../../pages/PatientJourneyDetail'));
 const SettingsPage = lazy(() => import('../../pages/SettingsPage'));
+const Store = lazy(() => import('../../pages/store/Store'));
 const VisitDetail = lazy(() => import('../../pages/visits/VisitDetail'));
 const Support = lazy(() => import('../../pages/Support'));
 const Dashboard = lazy(() => import('../../pages/Dashboard'));
@@ -50,6 +51,7 @@ export default function PortalRoutes() {
         <Route path="calls/:callId" element={<RoleProtectedRoute capability="screen.messages" featureName="Cuộc gọi"><CallPage /></RoleProtectedRoute>} />
         <Route path="appointments/:appointmentId/meeting" element={<RoleProtectedRoute capability="screen.meeting" featureName="Khám trực tuyến"><MeetingPage /></RoleProtectedRoute>} />
         <Route path="ai-analysis" element={<RoleProtectedRoute capability="screen.ai-analysis" permissions={['module.ai_analysis.access']} featureName="Phân tích AI"><SelfSkinAnalysis /></RoleProtectedRoute>} />
+        <Route path="store" element={<RoleProtectedRoute capability="screen.store" featureName="Cửa hàng"><Store /></RoleProtectedRoute>} />
         <Route path="journey" element={<RoleProtectedRoute capability="screen.journey" permissions={['module.journey.access']} featureName="Tiến trình khám bệnh"><Journey /></RoleProtectedRoute>} />
         <Route path="records" element={<RoleProtectedRoute capability="screen.records" permissions={['module.records.access']} featureName="Bệnh án trọn đời"><Records /></RoleProtectedRoute>} />
         <Route path="patients/:patientId/clinical-workspace" element={<RoleProtectedRoute capability="screen.records" permissions={['module.records.access']} featureName="Bàn làm việc lâm sàng"><PatientClinicalWorkspace /></RoleProtectedRoute>} />
