@@ -531,3 +531,61 @@
     backdrop-filter: none;
   }
 }
+
+/* Compact header while in a call: back link, title and status on one small line. */
+.meeting-page:has(.meeting-call) {
+  gap: 8px;
+}
+
+.meeting-call {
+  gap: 10px;
+}
+
+.meeting-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 28px;
+}
+
+.meeting-headline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.meeting-headline .meeting-back-link {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.meeting-headline-title.ant-typography {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meeting-status .ant-tag {
+  margin: 0;
+  font-size: 12px;
+  line-height: 20px;
+  border-radius: 999px;
+}
+
+.meeting-stage-area,
+.meeting-stage-area[data-mode="presenting"] {
+  height: clamp(320px, calc(100dvh - 215px), 1100px);
+}
+
+.meeting-call-immersive .meeting-headline {
+  display: none;
+}
+
+.meeting-call-immersive .meeting-stage-area,
+.meeting-call-immersive .meeting-stage-area[data-mode="presenting"] {
+  height: auto;
+}

@@ -187,8 +187,8 @@ export default function MeetingPage() {
 
   return (
     <div className="meeting-page">
-      {back}
-      <Title level={3}>Khám trực tuyến</Title>
+      {!inCall && back}
+      {!inCall && <Title level={3}>Khám trực tuyến</Title>}
       {error && !removed && <Alert type="warning" showIcon title={`Chưa cập nhật được trạng thái cuộc gọi: ${error}`} />}
       {failure && <Alert type="error" showIcon title={failure} />}
       {mine && session.rejoinFailure && <Alert type="error" showIcon title={session.rejoinFailure} />}
@@ -219,6 +219,14 @@ export default function MeetingPage() {
           busy={busy}
           onLeave={() => void leave()}
           onEnd={() => void end()}
+          headline={
+            <>
+              {back}
+              <Text strong className="meeting-headline-title">
+                Khám trực tuyến
+              </Text>
+            </>
+          }
         >
           {access && (context.role === "host" || context.participants.length > 2) && (
             <ParticipantsPanel

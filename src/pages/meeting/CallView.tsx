@@ -21,6 +21,7 @@ export default function CallView({
   busy,
   onLeave,
   onEnd,
+  headline,
   children,
 }: {
   call: ReturnType<typeof useCallRoom>;
@@ -30,6 +31,8 @@ export default function CallView({
   role: ParticipantRole;
   /** Who is awaited, when it is not simply the other side of an appointment. */
   waitingFor?: string;
+  /** Back link and title, shown small in the top bar. */
+  headline?: ReactNode;
   busy: boolean;
   onLeave: () => void;
   onEnd: () => void;
@@ -135,8 +138,10 @@ export default function CallView({
 
   return (
     <div className={`meeting-call${immersive ? " meeting-call-immersive" : ""}`} ref={rootRef}>
+      <div className="meeting-topbar">
+        {headline && <div className="meeting-headline">{headline}</div>}
       <div role="status" aria-live="polite" className="meeting-status">
-        <Space wrap>
+        <Space size={6} wrap>
           <Tag color={status.color}>{status.text}</Tag>
           {sharerName && (
             <Tag color="blue" icon={<MonitorUp size={12} aria-hidden="true" />}>
@@ -144,6 +149,7 @@ export default function CallView({
             </Tag>
           )}
         </Space>
+      </div>
       </div>
 
       {errors.map((text) => (
