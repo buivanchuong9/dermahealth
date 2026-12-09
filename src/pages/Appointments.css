@@ -689,4 +689,21 @@
     flex-direction: row;
     width: 100%;
   }
+
+  /* Tiêu đề một dòng, thanh lọc xuống dòng dưới và vuốt ngang được. */
+  .appointment-list-card .ant-card-head-wrapper {
+    flex-wrap: wrap;
+  }
+
+  .appointment-list-card .ant-card-head-title {
+    flex: 1 0 100%;
+    padding-bottom: 0;
+  }
+
+  .appointment-list-card .ant-card-extra {
+    width: 100%;
+    margin: 0;
+    padding: 8px 0 12px;
+    overflow-x: auto;
+  }
 }
