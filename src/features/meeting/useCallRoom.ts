@@ -1,8 +1,9 @@
 // React side of one call: a LiveKit room behind the cancellable session in callSession.ts.
-import { useCallback, useEffect, useState } from "react";
-import { createLocalTracks, DisconnectReason, Room, RoomEvent, ScreenSharePresets, Track, type LocalTrack } from "livekit-client";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { createLocalTracks, DisconnectReason, LocalAudioTrack, Room, RoomEvent, ScreenSharePresets, Track, type LocalTrack } from "livekit-client";
 import { createCallSession, type CallPhase, type RoomSignals } from "./callSession";
 import { callExitOf, deviceErrorText, type CallExit, type DeviceKind } from "./logic";
+import { filterMicrophone, noiseFilter } from "./noiseFilter";
 import { canShareScreen, screenShareFailureOf, SCREEN_SHARE_TEXT } from "./screenShare";
 
 export interface CallState {
@@ -107,6 +108,8 @@ function createRoom(signals: RoomSignals) {
 // Tracks are created here, not by the room, so the session holds every one and can stop it.
 async function createTrack(device: DeviceKind): Promise<LocalTrack> {
   const [track] = await createLocalTracks({ audio: device === "microphone", video: device === "camera" });
+  // Before it is published, so that not even the first word goes out unfiltered.
+  if (track instanceof LocalAudioTrack) await filterMicrophone(track);
   return track;
 }
 
@@ -114,6 +117,7 @@ export function useCallRoom() {
   const [state, setState] = useState<CallState>(IDLE);
   const [deviceErrors, setDeviceErrors] = useState<Partial<Record<DeviceKind, string>>>({});
   const [screenError, setScreenError] = useState<string | null>(null);
+  const noiseStatus = useSyncExternalStore(noiseFilter.subscribe, noiseFilter.status);
 
   const [session] = useState(() =>
     createCallSession<LocalTrack, ReturnType<typeof createRoom>>({
@@ -168,6 +172,11 @@ export function useCallRoom() {
     await session.room()?.media.startAudio();
   }, [session]);
 
+  // The filter belongs to the track of one call; forget it once the call is gone.
+  useEffect(() => {
+    if (state.phase === "idle" || state.phase === "exited") noiseFilter.detach();
+  }, [state.phase]);
+
   // Leaving the screen releases the camera and microphone, connected or still on the way.
   useEffect(
     () => () => {
@@ -186,5 +195,7 @@ export function useCallRoom() {
     screenError,
     clearScreenError: useCallback(() => setScreenError(null), []),
     startAudio,
+    noiseStatus,
+    setNoiseFilter: noiseFilter.setEnabled,
   };
 }
