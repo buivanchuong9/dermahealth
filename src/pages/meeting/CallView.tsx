@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Popconfirm, Space, Tag, Tooltip, Typography } from "antd";
-import { LogOut, Maximize, UserMinus, UserPlus, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { AudioLines, LogOut, Maximize, UserMinus, UserPlus, Mic, MicOff, Minimize, MonitorUp, MonitorX, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { planGrid, planPresentation } from "../../features/meeting/layout";
 import { nameOf, type Participant, type ParticipantRole } from "../../features/meeting/logic";
 import { playJoinCue, playLeaveCue } from "../../features/meeting/cues";
@@ -15,6 +15,13 @@ const { Text } = Typography;
 const SETTLE_MS = 2_500;
 const NOTICE_MS = 5_000;
 const UNKNOWN_NAME = nameOf("", []);
+const NOISE_HINT: Record<ReturnType<typeof useCallRoom>["noiseStatus"], string> = {
+  idle: "Lọc tiếng gõ phím, quạt và tiếng ồn xung quanh",
+  off: "Lọc tiếng gõ phím, quạt và tiếng ồn xung quanh",
+  starting: "Đang bật lọc ồn…",
+  on: "Đang lọc tiếng gõ phím, quạt và tiếng ồn xung quanh",
+  unavailable: "Không chạy được bộ lọc nâng cao trên máy này. Trình duyệt vẫn lọc ồn cơ bản.",
+};
 
 interface Notice {
   key: string;
@@ -292,6 +299,19 @@ export default function CallView({
         >
           {call.microphoneOn ? "Tắt micrô" : "Bật micrô"}
         </Button>
+        <Tooltip title={NOISE_HINT[call.noiseStatus]}>
+          <Button
+            size="large"
+            type={call.noiseStatus === "on" ? "primary" : "default"}
+            icon={<AudioLines size={18} />}
+            aria-pressed={call.noiseStatus === "on"}
+            loading={call.noiseStatus === "starting"}
+            disabled={!connected || call.noiseStatus === "unavailable"}
+            onClick={() => void call.setNoiseFilter(call.noiseStatus === "off")}
+          >
+            {call.noiseStatus === "off" ? "Bật lọc ồn" : call.noiseStatus === "unavailable" ? "Lọc ồn cơ bản" : "Tắt lọc ồn"}
+          </Button>
+        </Tooltip>
         <Button
           size="large"
           icon={call.cameraOn ? <Video size={18} /> : <VideoOff size={18} />}

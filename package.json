@@ -13,7 +13,7 @@
     "build:admin": "npm run check:boundaries && tsc -b && vite build --mode admin",
     "check:boundaries": "node scripts/check-portal-boundaries.mjs",
     "lint": "eslint .",
-    "test": "npm run check:boundaries && node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts src/features/selfSkin/logic.test.ts src/domain/medicalLabels.test.ts src/domain/visitSheet.test.ts src/domain/visitJourney.test.ts scripts/portal-scripts.test.mjs scripts/deploy/deploy.test.mjs src/components/chat/polling.test.ts src/components/chat/logic.test.ts src/components/chat/stream.test.ts src/components/chat/sendQueue.test.ts src/api/singleRenewal.test.ts src/components/medical-record/lesion3d/logic.test.ts src/components/medical-record/measurement/logic.test.ts scripts/chat-boundaries.test.mjs scripts/dev-proxy.test.mjs src/features/meeting/logic.test.ts src/features/meeting/callSession.test.ts src/features/meeting/activeCall.test.ts src/features/meeting/layout.test.ts src/features/meeting/screenShare.test.ts src/features/meeting/presence.test.ts src/features/attention/counts.test.ts src/features/attention/arrivals.test.ts src/layouts/notificationText.test.ts src/domain/statusLabels.test.ts",
+    "test": "npm run check:boundaries && node --test src/security/capabilities.test.ts src/api/apiErrors.test.ts src/features/selfSkin/logic.test.ts src/domain/medicalLabels.test.ts src/domain/visitSheet.test.ts src/domain/visitJourney.test.ts scripts/portal-scripts.test.mjs scripts/deploy/deploy.test.mjs src/components/chat/polling.test.ts src/components/chat/logic.test.ts src/components/chat/stream.test.ts src/components/chat/sendQueue.test.ts src/api/singleRenewal.test.ts src/components/medical-record/lesion3d/logic.test.ts src/components/medical-record/measurement/logic.test.ts scripts/chat-boundaries.test.mjs scripts/dev-proxy.test.mjs src/features/meeting/logic.test.ts src/features/meeting/callSession.test.ts src/features/meeting/activeCall.test.ts src/features/meeting/layout.test.ts src/features/meeting/screenShare.test.ts src/features/meeting/presence.test.ts src/features/meeting/noiseFilter/controller.test.ts src/features/attention/counts.test.ts src/features/attention/arrivals.test.ts src/layouts/notificationText.test.ts src/domain/statusLabels.test.ts",
     "security:storage-check": "node scripts/verify-sensitive-storage.mjs",
     "preview:user": "vite preview --mode user",
     "preview:admin": "vite preview --mode admin"
@@ -24,6 +24,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@fontsource/source-sans-3": "^5.3.1",
+    "@sapphi-red/web-noise-suppressor": "0.4.2",
     "@xyflow/react": "^12.11.2",
     "antd": "^6.5.0",
     "docx-preview": "^0.4.1",
