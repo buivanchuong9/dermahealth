@@ -1,6 +1,7 @@
 import ChatCallButton from '../../../pages/call/ChatCallButton';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { Alert, App, Avatar, Button, Mentions, Spin } from 'antd';
+import type { MentionsRef } from 'antd/es/mentions';
 import { Camera, Menu, Paperclip, Send } from 'lucide-react';
 import { browserEnvironment } from '../../../components/chat/browserEnvironment';
 import FileCard from '../../../components/chat/FileCard';
@@ -26,6 +27,8 @@ import {
   pinGroupMessage,
   sendGroupMessage,
   setGroupAvatar,
+  getVoiceStatus,
+  transcribeVoice,
   type GroupMessage,
   type GroupDetail,
 } from './api';
@@ -38,6 +41,8 @@ import GroupInfoDrawer from './GroupInfoDrawer';
 import GroupLibrary from './GroupLibrary';
 import { hasPref } from './prefs';
 import InviteModal from './InviteModal';
+import VoiceStrip, { VoiceButton } from '../../../features/voiceDictation/VoiceDictation';
+import { readDictatedDraft, useVoiceDictation } from '../../../features/voiceDictation/useVoiceDictation';
 
 /** Message text with the tagged names highlighted. Plain text only, never HTML. */
 function withMentions(message: GroupMessage): Array<string | ReactElement> {
@@ -82,7 +87,8 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   const [showInfo, setShowInfo] = useState(false);
   const [loaded, setLoaded] = useState(!!cached);
   const [fatal, setFatal] = useState('');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => readDictatedDraft(cacheKey) ?? '');
+  const composer = useRef<MentionsRef>(null);
   const [inviting, setInviting] = useState(false);
   const [outbox, setOutbox] = useState<Outgoing[]>([]);
   const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
@@ -91,6 +97,15 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const avatarPicker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const voice = useVoiceDictation({
+    draftKey: cacheKey,
+    draft: text,
+    setDraft: setText,
+    maxLength: 4000,
+    input: () => composer.current?.textarea,
+    loadEnabled: getVoiceStatus,
+    transcribe: (wav, signal) => transcribeVoice(groupId, wav, signal),
+  });
   // Pasted files wait here to be looked at before they are sent.
   const [pasted, setPasted] = useState<Pasted[]>([]);
   const pastedRef = useRef(pasted);
@@ -255,6 +270,10 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
   };
   /** Shown at once; the id stays with it, so a retry stores the message once. */
   const send = () => {
+    // Half a dictated message must not go out while the rest is on its way.
+    if (voice.busy) return;
+    // A failed recording that can still be retried stays; only a finished note is cleared.
+    if (voice.state.phase === 'completed') voice.close();
     sendPasted();
     const body = text.trim();
     if (!body) return;
@@ -536,6 +555,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
           ))}
         </ul>
       )}
+      <VoiceStrip voice={voice} />
       <div
         className="chat-composer__row"
         onPaste={(event) => {
@@ -558,6 +578,7 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
         />
         <Button icon={<Paperclip size={18} />} aria-label="Gửi tệp" title="Gửi tài liệu hoặc ảnh" loading={uploading} onClick={() => picker.current?.click()} />
         <Mentions
+          ref={composer}
           value={text}
           onChange={setText}
           autoSize={{ minRows: 1, maxRows: 5 }}
@@ -575,7 +596,8 @@ export default function GroupThread({ groupId, onLeft, onOpenDirect }: Props) {
             send();
           }}
         />
-        <Button type="primary" icon={<Send size={16} />} aria-label="Gửi tin nhắn" disabled={!text.trim() && !pasted.length} onClick={send} />
+        <VoiceButton voice={voice} />
+        <Button type="primary" icon={<Send size={16} />} aria-label="Gửi tin nhắn" disabled={voice.busy || (!text.trim() && !pasted.length)} onClick={send} />
       </div>
     </div>
   );

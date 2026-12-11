@@ -1,0 +1,52 @@
+.voice:has(> .voice__bar, > .ant-alert, > .voice__notice) {
+  padding: 6px 0;
+}
+.voice__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.voice__actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.voice__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d4380d;
+  animation: voice-pulse 1.2s ease-in-out infinite;
+}
+.voice__dot--paused {
+  background: #8c8c8c;
+  animation: none;
+}
+@keyframes voice-pulse {
+  50% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice__dot { animation: none; }
+}
+.voice__time {
+  font-variant-numeric: tabular-nums;
+}
+.voice__wave {
+  color: #d4380d;
+  max-width: 100%;
+}
+.voice__text {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.voice__notice {
+  margin: 0 0 4px;
+}
+.voice__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

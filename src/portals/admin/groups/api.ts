@@ -91,3 +91,25 @@ export const setGroupAvatar = (id: string, file: File) => {
   form.append('file', file);
   return http.post<unknown>(`${one(id)}/avatar`, form);
 };
+
+/** Voice typing: the words come back to the composer; nothing is sent to the group. */
+export interface VoiceTranscript {
+  transcriptionId: string;
+  provider: string;
+  model: string;
+  modelRevision: string | null;
+  rawTranscript: string;
+  cleanedTranscript: string;
+  cleanupApplied: boolean;
+  edits: Array<{ kind: 'hesitation' | 'repetition'; removed: string; start: number; end: number }>;
+  warnings: string[];
+  audioDurationMs: number;
+  processingTimeMs: number;
+  cleanupTimeMs: number;
+}
+export const getVoiceStatus = () => http.get<{ enabled: boolean }>(`${base}/voice/status`);
+export const transcribeVoice = (id: string, wav: Blob, signal: AbortSignal) => {
+  const form = new FormData();
+  form.append('file', wav, 'voice.wav');
+  return http.post<VoiceTranscript>(`${one(id)}/voice/transcriptions`, form, { signal });
+};
