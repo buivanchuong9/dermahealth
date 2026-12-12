@@ -77,6 +77,9 @@ export default function VisitActions({ visit, onDone, onFailed }: {
   const start = (action: VisitAction) => {
     if (ACTIONS[action].form) {
       form.resetFields();
+      if (action === "save_preliminary") {
+        form.setFieldsValue({ note: visit.preliminaryNote ?? "" });
+      }
       if (action === "submit_conclusion") {
         form.setFieldsValue({
           diagnosis: visit.diagnosis ?? "",
