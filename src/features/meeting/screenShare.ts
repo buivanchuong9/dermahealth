@@ -35,3 +35,29 @@ export function screenShareFailureOf(error: unknown): ScreenShareFailure {
   if (/publish|permission|timed out|no response from server/.test(message)) return "not_admitted";
   return "failed";
 }
+
+/**
+ * How to ask for a screen and its sound. Sound of the whole computer also holds the voices
+ * of this call, which everyone would then hear back. It is offered only where the browser
+ * can leave this page's own sound out (`restrictOwnAudio`); a tab's sound never has them.
+ */
+export function screenCaptureOptions(supported: object | undefined) {
+  const ownAudioLeftOut = !!supported && "restrictOwnAudio" in supported;
+  return {
+    // Music and video, not a voice: the voice filters would mangle it.
+    audio: {
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+      ...(ownAudioLeftOut ? { restrictOwnAudio: true } : {}),
+    },
+    systemAudio: ownAudioLeftOut ? ("include" as const) : ("exclude" as const),
+    surfaceSwitching: "include" as const,
+    selfBrowserSurface: "exclude" as const,
+    contentHint: "detail" as const,
+  };
+}
+
+/** Shown to the sharer when the share went out without sound. */
+export const SCREEN_SHARE_SILENT_TEXT =
+  "Đang chia sẻ không có tiếng. Muốn mọi người nghe được: dùng Chrome hoặc Edge, bấm chia sẻ lại, chọn thẻ (tab) đang phát và bật “Chia sẻ cả âm thanh”.";

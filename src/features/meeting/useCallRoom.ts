@@ -1,10 +1,10 @@
 // React side of one call: a LiveKit room behind the cancellable session in callSession.ts.
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { createLocalTracks, DisconnectReason, LocalAudioTrack, Room, RoomEvent, ScreenSharePresets, Track, type LocalTrack } from "livekit-client";
+import { AudioPresets, createLocalTracks, DisconnectReason, LocalAudioTrack, Room, RoomEvent, ScreenSharePresets, Track, type LocalTrack } from "livekit-client";
 import { createCallSession, type CallPhase, type RoomSignals } from "./callSession";
 import { callExitOf, deviceErrorText, type CallExit, type DeviceKind } from "./logic";
 import { filterMicrophone, noiseFilter } from "./noiseFilter";
-import { canShareScreen, screenShareFailureOf, SCREEN_SHARE_TEXT } from "./screenShare";
+import { canShareScreen, screenCaptureOptions, screenShareFailureOf, SCREEN_SHARE_TEXT } from "./screenShare";
 
 export interface CallState {
   phase: CallPhase;
@@ -16,6 +16,8 @@ export interface CallState {
   audioBlocked: boolean;
   /** This person's own shared screen, while they share. */
   localScreen: Track | null;
+  /** Their shared screen goes out with its sound. */
+  localScreenAudio: boolean;
   /** The server's word on who is speaking now (LiveKit active speakers), by identity. */
   speaking: string[];
   /** The server hears this person speaking (their own identity is not among `remotes`). */
@@ -29,6 +31,8 @@ export interface RemoteMedia {
   microphoneOn: boolean;
   /** What this person is sharing, if anything. */
   screen: Track | null;
+  /** The sound of what they share. */
+  screenAudio: Track | null;
 }
 
 const IDLE: CallState = {
@@ -40,6 +44,7 @@ const IDLE: CallState = {
   microphoneOn: false,
   audioBlocked: false,
   localScreen: null,
+  localScreenAudio: false,
   speaking: [],
   localSpeaking: false,
 };
@@ -51,12 +56,14 @@ function snapshot(room: Room): Partial<CallState> {
       const camera = remote.getTrackPublication(Track.Source.Camera);
       const microphone = remote.getTrackPublication(Track.Source.Microphone);
       const screen = remote.getTrackPublication(Track.Source.ScreenShare);
+      const screenAudio = remote.getTrackPublication(Track.Source.ScreenShareAudio);
       return {
         identity: remote.identity,
         video: camera?.isMuted ? null : (camera?.track ?? null),
         audio: microphone?.track ?? null,
         microphoneOn: !!microphone && !microphone.isMuted,
         screen: screen?.isMuted ? null : (screen?.track ?? null),
+        screenAudio: screenAudio?.track ?? null,
       };
     }),
     localVideo: local.getTrackPublication(Track.Source.Camera)?.track ?? null,
@@ -64,6 +71,7 @@ function snapshot(room: Room): Partial<CallState> {
     microphoneOn: local.isMicrophoneEnabled,
     audioBlocked: !room.canPlaybackAudio,
     localScreen: local.getTrackPublication(Track.Source.ScreenShare)?.track ?? null,
+    localScreenAudio: !!local.getTrackPublication(Track.Source.ScreenShareAudio),
     speaking: room.activeSpeakers.map((speaker) => speaker.identity),
     localSpeaking: local.isSpeaking,
   };
@@ -160,8 +168,12 @@ export function useCallRoom() {
     }
     setScreenError(null);
     try {
-      // No audio of the screen: only what is on it. Camera and microphone are untouched.
-      await room.localParticipant.setScreenShareEnabled(!sharing, { audio: false, contentHint: "detail" });
+      // Camera and microphone are untouched. The publish options apply to the sound.
+      await room.localParticipant.setScreenShareEnabled(
+        !sharing,
+        screenCaptureOptions(navigator.mediaDevices.getSupportedConstraints?.()),
+        { audioPreset: AudioPresets.musicHighQualityStereo, dtx: false, forceStereo: true },
+      );
     } catch (error) {
       setScreenError(SCREEN_SHARE_TEXT[screenShareFailureOf(error)]);
     }
