@@ -98,7 +98,7 @@ export default function Support({ chatPath }: { chatPath?: string }) {
                 { value: 'other', label: 'Khác' },
               ]}
             />
-            <Text style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>Nội dung</Text>
+            <Text style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>Nội dung <span style={{ color: "var(--danger)" }}>*</span></Text>
             <Input.TextArea rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Mô tả vấn đề bạn đang gặp phải..." style={{ marginBottom: 14 }} />
             <Button type="primary" block loading={submitting} icon={<Send size={15} />} onClick={() => void submit()}>Gửi yêu cầu</Button>
           </Card>

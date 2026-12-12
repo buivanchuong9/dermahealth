@@ -221,7 +221,7 @@ export default function SelfSkinAnalysis() {
           </div>
           <Row gutter={[12, 12]}>
             <Col xs={24} md={12}>
-              <Select aria-label="Vùng cơ thể" placeholder="Vùng cơ thể được chụp" options={BODY_REGIONS} value={bodyRegion} onChange={setBodyRegion} disabled={busy} style={{ width: '100%' }} />
+              <Select aria-label="Vùng cơ thể" placeholder="Vùng cơ thể được chụp *" options={BODY_REGIONS} value={bodyRegion} onChange={setBodyRegion} disabled={busy} style={{ width: '100%' }} />
             </Col>
             <Col xs={24} md={12}>
               <Select aria-label="Thời gian xuất hiện" placeholder="Xuất hiện bao lâu (tùy chọn)" allowClear options={DURATIONS} value={durationDays} onChange={setDurationDays} disabled={busy} style={{ width: '100%' }} />

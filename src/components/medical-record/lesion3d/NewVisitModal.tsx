@@ -87,12 +87,12 @@ export function NewVisitModal({
     >
       <div className={styles.visitForm}>
         <label>
-          <Text>Thời điểm chụp</Text>
+          <Text>Thời điểm chụp <span style={{ color: "var(--danger)" }}>*</span></Text>
           <Input type="datetime-local" value={capturedAt} max={localNow()} onChange={(e) => setCapturedAt(e.target.value)} />
         </label>
         <label>
           <Text>
-            Ảnh (tối đa {MAX_PHOTOS}, mỗi ảnh dưới 10 MB, tối thiểu {MIN_PHOTO_SIDE} × {MIN_PHOTO_SIDE} px)
+            Ảnh (tối đa {MAX_PHOTOS}, mỗi ảnh dưới 10 MB, tối thiểu {MIN_PHOTO_SIDE} × {MIN_PHOTO_SIDE} px) <span style={{ color: "var(--danger)" }}>*</span>
           </Text>
           <input
             type="file"
