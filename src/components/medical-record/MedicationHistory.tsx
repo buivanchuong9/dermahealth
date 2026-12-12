@@ -242,11 +242,13 @@ export function MedicationHistory({ patientId, readOnly = false, sample, section
           cancelText="Hủy"
         >
           <Space direction="vertical" size={12} style={{ width: "100%" }}>
-            <Input value={medicationName} onChange={(e) => setMedicationName(e.target.value)} placeholder="Tên thuốc" />
+            <Input value={medicationName} onChange={(e) => setMedicationName(e.target.value)} placeholder="Tên thuốc *" />
+            <span>Ngày bắt đầu <span style={{ color: "var(--danger)" }}>*</span> – ngày kết thúc</span>
             <Space.Compact style={{ width: "100%" }}>
               <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-label="Ngày bắt đầu" />
               <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} aria-label="Ngày kết thúc" />
             </Space.Compact>
+            <span>Giờ nhắc <span style={{ color: "var(--danger)" }}>*</span></span>
             <Input value={times} onChange={(e) => setTimes(e.target.value)} placeholder="Giờ nhắc, cách nhau bằng dấu phẩy: 08:00, 20:00" />
             <Select
               mode="multiple"

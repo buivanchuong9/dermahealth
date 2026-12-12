@@ -239,7 +239,7 @@ function CartDrawer({
           onRefresh={onClose}
         />
       ) : (
-        <Form form={form} layout="vertical" requiredMark={false} onFinish={(values) => void submit(values)} className="st-checkout">
+        <Form form={form} layout="vertical" onFinish={(values) => void submit(values)} className="st-checkout">
           <ul className="st-lines">
             {lines.map(({ product, quantity }) => (
               <li key={product.id}>
