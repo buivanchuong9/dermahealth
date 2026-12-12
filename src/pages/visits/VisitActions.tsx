@@ -10,6 +10,7 @@ import { errorText } from "./shared";
 import { listProducts, type Product } from "../../api/pharmacy";
 import SuggestionFields from "../pharmacy/SuggestionFields";
 import DictationTextArea from "./DictationTextArea";
+import { useDictationPending } from "../../features/dictation/pending";
 
 type FormKind = "reason" | "note" | "tests" | "results" | "rejectSample" | "conclusion";
 
@@ -54,6 +55,7 @@ export default function VisitActions({ visit, onDone, onFailed }: {
   // Giữ version lúc mở hộp thoại: người khác sửa trong lúc đang nhập thì máy chủ trả 409.
   const [open, setOpen] = useState<{ action: VisitAction; version: number }>();
   const [busy, setBusy] = useState(false);
+  const dictating = useDictationPending();
   // undefined: chưa tải được danh mục, khi đó không gửi gợi ý sản phẩm.
   const [products, setProducts] = useState<Product[]>();
   const kind = open && ACTIONS[open.action].form;
@@ -136,6 +138,7 @@ export default function VisitActions({ visit, onDone, onFailed }: {
         okText="Lưu"
         cancelText="Đóng"
         confirmLoading={busy}
+        okButtonProps={{ disabled: dictating }}
         onOk={() => form.submit()}
         onCancel={() => setOpen(undefined)}
         forceRender

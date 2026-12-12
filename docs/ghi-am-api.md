@@ -1,15 +1,29 @@
 # Ghi âm điền từng ô: API và cấu hình
 
-Mỗi ô nhập có một nút micrô nằm trong ô. Bấm nút của ô nào, đọc, bấm dừng: **nguyên văn lời đọc** được nối vào cuối ô đó. Người dùng đọc lại rồi mới bấm lưu.
+Mỗi ô nhập có một nút micrô nằm trong ô. Bấm nút của ô nào và đọc: **nguyên văn lời đọc** được nối vào cuối ô đó. Người dùng đọc lại rồi mới bấm lưu.
+
+Cách hoạt động:
+
+- Tiếng được cắt thành từng đoạn ở chỗ người đọc nghỉ, gửi lần lượt, nên chữ hiện dần trong lúc đọc.
+- Khi đang ghi có vạch mức âm, thời gian và nút **Hủy** (bỏ phần chưa thành chữ; chữ đã vào ô được giữ).
+- Lỗi mạng hoặc máy chủ bận: tự thử lại một lần, sau đó giữ bản ghi và hiện **Thử lại**.
+- Nút lưu bị khóa khi còn đang ghi hoặc đang chuyển chữ, để không mất phần cuối.
 
 | Màn | Ô có nút ghi âm |
 |---|---|
 | Bác sĩ, hộp "Chẩn đoán và kê đơn" | Chẩn đoán, Dặn dò |
 | Phòng xét nghiệm, hộp "Phiếu xét nghiệm" | Ô kết quả của từng xét nghiệm (tối đa 500 ký tự) |
 
-Frontend đã nối sẵn API, dùng lại đúng hai API của nút "Đọc để điền phiếu" trước đây. **Chưa chạy thử với API thật** sau khi tách nút.
+Đã chạy thử giao diện trong Chrome với micrô giả và API giả lập. **Chưa chạy thử với giọng người thật và dịch vụ nhận dạng thật.**
 
-File frontend: `src/api/dictation.ts` (gọi API), `src/pages/visits/DictationTextArea.tsx` (ô nhập có nút ghi âm).
+| File | Nội dung |
+|---|---|
+| `src/pages/visits/DictationTextArea.tsx` | Ô nhập có nút ghi âm |
+| `src/features/dictation/useDictation.ts` | Thu tiếng, gửi lần lượt, thử lại, hủy |
+| `src/features/dictation/logic.ts` | Cắt đoạn, tạo WAV |
+| `public/dictation-worklet.js` | Lấy mẫu từ micrô |
+| `src/api/dictation.ts` | Gọi API |
+| `be/src/modules/dictation` | API phía máy chủ |
 
 ## 1. API
 
@@ -17,7 +31,7 @@ Quy ước chung như các API hiện có: tiền tố `/api/v1`, `Authorization
 
 ### `GET /api/v1/dictation`
 
-Máy chủ có bật nhận dạng giọng nói không. `enabled: false` hoặc lỗi thì frontend **ẩn nút micrô**.
+Máy chủ có bật nhận dạng giọng nói không (bật khi có `ASR_API_TOKEN`). `enabled: false` hoặc lỗi thì frontend **ẩn nút micrô**.
 
 ```json
 { "data": { "enabled": true } }
@@ -28,7 +42,8 @@ Máy chủ có bật nhận dạng giọng nói không. `enabled: false` hoặc 
 Gửi một đoạn ghi âm, nhận lại chữ.
 
 - Body `multipart/form-data`, trường `file` (tên `dictation.wav`).
-- Âm thanh: WAV PCM 16 bit, 1 kênh, 16 kHz, tối đa 60 giây (khoảng 1,9 MB).
+- Âm thanh: WAV PCM 16 bit, 1 kênh, 16 kHz. Mỗi yêu cầu là một đoạn, tối đa khoảng 25 giây (dưới 1 MB).
+- Giới hạn 60 yêu cầu mỗi phút cho mỗi địa chỉ.
 - Header `Idempotency-Key`.
 
 ```json
@@ -38,15 +53,15 @@ Gửi một đoạn ghi âm, nhận lại chữ.
 | Trường | Frontend dùng thế nào |
 |---|---|
 | `transcript` | Điền vào ô vừa bấm. Cần trả **đủ lời đọc**, không tóm tắt, không lược |
-| `suggestion` | Không dùng nữa. Được phép trả `null` |
+| `suggestion` | Luôn `null`, giữ để tương thích |
 
-## 2. Việc backend cần kiểm tra
+## 2. Backend
 
-- **Quyền của phòng xét nghiệm.** Màn xét nghiệm gọi cùng API, với `appointmentId` của phiếu xét nghiệm. API phải cho `lab_technician` (và `medical_administrator`, `super_administrator`) dùng cả hai đường dẫn ở mục 1. Nếu `GET` trả 403 thì KTV **không thấy nút**; nếu chỉ `POST` trả 403 thì bấm ghi xong sẽ báo lỗi.
-- KTV chỉ cần nhận `transcript`, không cần và không nên được xem phiếu khám.
-- Giới hạn kích thước tải lên (backend và reverse proxy) phải từ 2 MB trở lên.
-- Chữ nhận dạng không lưu ở máy chủ.
-- Nếu vẫn mất chữ dù bản ghi nghe đủ: kiểm tra phía nhận dạng (cắt khoảng lặng / VAD, giới hạn độ dài kết quả).
+- Được ghi âm: bác sĩ đang ở bước ghi kết luận của lượt khám; `lab_technician` hoặc `medical_administrator` cùng phòng khám khi lượt khám có phiếu đang xử lý. KTV chỉ nhận `transcript`, không được xem phiếu khám.
+- `super_administrator` không ghi được, theo quy tắc chung: quản trị nền tảng không ghi dữ liệu lâm sàng.
+- Lời đọc chỉ đi tới dịch vụ Qwen ASR (`be/ai/qwen-asr`), không gửi cho Gemini hay bên thứ ba. `GEMINI_API_KEY` không còn dùng.
+- Âm thanh và chữ nhận dạng không lưu ở máy chủ.
+- Nếu reverse proxy có giới hạn tải lên thì phải từ 1 MB trở lên (mẫu nginx trong `be/nginx` đang để 25 MB).
 
 ## 3. Cấu hình frontend
 
@@ -58,13 +73,14 @@ Không cần biến môi trường mới và không có khóa API ở frontend. 
 | Gọi API khi triển khai | Reverse proxy của host chuyển `/api` tới backend |
 | Micrô | Trang phải chạy bằng HTTPS (hoặc `localhost`) và người dùng cho phép micrô |
 
-Thu âm (trong `DictationTextArea.tsx`):
+Thu âm:
 
 | Cấu hình | Giá trị | Lý do |
 |---|---|---|
 | `noiseSuppression`, `echoCancellation` | Tắt | Hai bộ lọc này có thể cắt mất tiếng nói nhỏ |
 | `autoGainControl` | Bật | Tự tăng âm lượng khi nói xa micrô |
-| `TAIL_MS` | 600 ms | Thu thêm sau khi bấm dừng để không mất chữ cuối |
-| `MAX_SECONDS` (`src/features/dictation/logic.ts`) | 60 | Tự dừng khi hết giờ; đoạn dài hơn thì bấm ghi nhiều lần, chữ được nối tiếp |
+| `TAIL_MS` (`useDictation.ts`) | 600 ms | Thu thêm sau khi bấm dừng để không mất chữ cuối |
+| `MAX_SECONDS` (`logic.ts`) | 300 | Tự dừng một lần ghi |
+| Cắt đoạn (`logic.ts`) | Nghỉ 0,7 giây sau ít nhất 6 giây; không quá 25 giây | Đoạn quá ngắn thì nhận sai do thiếu ngữ cảnh |
 
 Mỗi lúc chỉ một ô được ghi: bấm micrô ở ô khác thì ô đang ghi tự dừng và nhận phần chữ của nó.
