@@ -190,11 +190,11 @@ export default function VisitActions({ visit, onDone, onFailed }: {
                   <Space direction="vertical" style={{ width: "100%" }}>
                     {fields.map((field) => (
                       <Space key={field.key} wrap align="start">
-                        <Form.Item name={[field.name, "name"]} rules={required} noStyle><Input placeholder="Tên thuốc" /></Form.Item>
-                        <Form.Item name={[field.name, "dose"]} rules={required} noStyle><Input placeholder="Liều" /></Form.Item>
-                        <Form.Item name={[field.name, "frequency"]} rules={required} noStyle><Input placeholder="Số lần/ngày" /></Form.Item>
-                        <Form.Item name={[field.name, "durationDays"]} rules={[{ required: true, message: "Nhập số ngày." }]} noStyle><InputNumber min={1} placeholder="Số ngày" /></Form.Item>
-                        <Form.Item name={[field.name, "instructions"]} noStyle><Input placeholder="Cách dùng" /></Form.Item>
+                        <Form.Item name={[field.name, "name"]} rules={required} noStyle><Input placeholder="* Tên thuốc" /></Form.Item>
+                        <Form.Item name={[field.name, "dose"]} rules={required} noStyle><Input placeholder="* Liều" /></Form.Item>
+                        <Form.Item name={[field.name, "frequency"]} rules={required} noStyle><Input placeholder="* Số lần/ngày" /></Form.Item>
+                        <Form.Item name={[field.name, "durationDays"]} rules={[{ required: true, message: "Nhập số ngày." }]} noStyle><InputNumber min={1} placeholder="* Số ngày" /></Form.Item>
+                        <Form.Item name={[field.name, "instructions"]} noStyle><Input placeholder="Cách dùng (tuỳ chọn)" /></Form.Item>
                         <Button type="link" danger onClick={() => remove(field.name)}>Xóa</Button>
                       </Space>
                     ))}
