@@ -27,9 +27,13 @@ async function toWav(recording: Blob): Promise<Blob> {
 
 type Phase = "idle" | "recording" | "working";
 
-export default function DictationPanel({ appointmentId, onSuggestion }: {
+export default function DictationPanel({ appointmentId, onSuggestion, onTranscript, hint }: {
   appointmentId: string;
-  onSuggestion: (suggestion: Suggestion) => void;
+  /** Phiếu kết luận: nhận gợi ý đã tách thành các ô. */
+  onSuggestion?: (suggestion: Suggestion) => void;
+  /** Ô ghi chú tự do: chỉ nhận chữ nhận dạng, không dùng phần tách ô. */
+  onTranscript?: (transcript: string) => void;
+  hint?: string;
 }) {
   const [enabled, setEnabled] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -70,7 +74,8 @@ export default function DictationPanel({ appointmentId, onSuggestion }: {
       const answer = await dictate(appointmentId, await toWav(recording), signal);
       if (signal.aborted) return;
       setResult(answer);
-      if (answer.suggestion) onSuggestion(answer.suggestion);
+      if (onTranscript) onTranscript(answer.transcript);
+      else if (answer.suggestion) onSuggestion?.(answer.suggestion);
     } catch (error) {
       if (!signal.aborted) setFailure(errorText(error));
     } finally {
@@ -118,10 +123,13 @@ export default function DictationPanel({ appointmentId, onSuggestion }: {
             {phase === "working" ? "Đang nhận dạng…" : "Đọc để điền phiếu"}
           </Button>
         )}
-        <Text type="secondary">Đọc chẩn đoán, thuốc, dặn dò. Không đọc tên người bệnh.</Text>
+        <Text type="secondary">{hint ?? "Đọc chẩn đoán, thuốc, dặn dò. Không đọc tên người bệnh."}</Text>
       </Space>
       {failure && <Alert type="warning" showIcon title={failure} />}
-      {result && (
+      {result && onTranscript && (
+        <Alert type="info" showIcon title="Đã thêm vào ô nội dung. Hãy đọc lại và sửa trước khi lưu." />
+      )}
+      {result && !onTranscript && (
         <Alert
           type={result.suggestion ? "info" : "warning"}
           showIcon

@@ -153,7 +153,22 @@ export default function VisitActions({ visit, onDone, onFailed }: {
             </>
           )}
           {kind === "note" && (
-            <Form.Item name="note" label="Nội dung" rules={required}><Input.TextArea rows={5} /></Form.Item>
+            <>
+              {/* Chỉ ghi nhận định ban đầu: bước này cùng trạng thái "đang khám" với phiếu kết luận. */}
+              {open?.action === "save_preliminary" && (
+                <DictationPanel
+                  appointmentId={visit.appointmentId}
+                  hint="Đọc nhận định ban đầu. Không đọc tên người bệnh."
+                  onTranscript={(transcript) =>
+                    form.setFieldValue(
+                      "note",
+                      [form.getFieldValue("note")?.trim(), transcript.trim()].filter(Boolean).join("\n"),
+                    )
+                  }
+                />
+              )}
+              <Form.Item name="note" label="Nội dung" rules={required}><Input.TextArea rows={5} /></Form.Item>
+            </>
           )}
           {kind === "tests" && (
             <Form.Item name="tests" label="Xét nghiệm (gõ tên rồi nhấn Enter)" rules={[{ required: true, message: "Nhập ít nhất một xét nghiệm." }]}>
