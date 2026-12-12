@@ -208,7 +208,7 @@ export default function Care() {
 
     <Modal title="Báo tình trạng bất thường" open={reportOpen} onCancel={()=>setReportOpen(false)} onOk={report} okText="Gửi và tự động phân loại" cancelText="Hủy"><Text strong>Loại tình trạng</Text><Select style={{width:'100%',margin:'6px 0 14px'}} value={trigger} onChange={setTrigger} options={Object.values(ESCALATION_RULES).map(rule=>({value:rule.trigger,label:rule.label}))}/><Text strong>Mô tả ngắn</Text><Input.TextArea rows={3} value={note} onChange={e=>setNote(e.target.value)} style={{marginTop:6}}/><Alert style={{marginTop:14}} type="info" showIcon message="CRM sẽ tự xác định mức độ, SLA và người phụ trách. Bác sĩ chỉ được thông báo nếu vượt ngưỡng lâm sàng."/></Modal>
     <Modal title="Yêu cầu tái khám" open={encounterRequestOpen} onCancel={()=>setEncounterRequestOpen(false)} onOk={requestEncounter} okText="Gửi yêu cầu" cancelText="Hủy">
-      <Text strong>Lý do tái khám</Text>
+      <Text strong>Lý do tái khám <span style={{ color: "var(--danger)" }}>*</span></Text>
       <Input.TextArea rows={4} value={encounterReason} onChange={e=>setEncounterReason(e.target.value)} placeholder="Mô tả triệu chứng hoặc lý do cần được bác sĩ đánh giá lại" style={{marginTop:6}}/>
     </Modal>
     <Modal title="Thêm hoạt động chăm sóc" open={activityOpen} onCancel={()=>setActivityOpen(false)} onOk={addActivity} okText="Thêm hoạt động" cancelText="Hủy">

@@ -19,6 +19,7 @@ export default function MeetingDock() {
   return (
     <>
       {call.remotes.map((remote) => remote.audio && <AudioTrack key={remote.identity} track={remote.audio} />)}
+      {call.remotes.map((remote) => remote.screenAudio && <AudioTrack key={`screen-${remote.identity}`} track={remote.screenAudio} />)}
       {showing && active && (
         <div className="meeting-dock" role="region" aria-label="Cuộc gọi đang diễn ra">
           <Space orientation="vertical" size={6} style={{ width: "100%" }}>

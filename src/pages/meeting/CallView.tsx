@@ -5,7 +5,7 @@ import { planGrid, planPresentation } from "../../features/meeting/layout";
 import { nameOf, type Participant, type ParticipantRole } from "../../features/meeting/logic";
 import { playJoinCue, playLeaveCue } from "../../features/meeting/cues";
 import { presenceChanges } from "../../features/meeting/presence";
-import { canShareScreen } from "../../features/meeting/screenShare";
+import { canShareScreen, SCREEN_SHARE_SILENT_TEXT } from "../../features/meeting/screenShare";
 import type { useCallRoom } from "../../features/meeting/useCallRoom";
 import { VideoTrack } from "./MediaTrack";
 import { ParticipantTile, type TileModel } from "./ParticipantTile";
@@ -207,6 +207,7 @@ export default function CallView({
           {sharerName && (
             <Tag color="blue" icon={<MonitorUp size={12} aria-hidden="true" />}>
               {sharerName === "Bạn" ? "Bạn đang chia sẻ màn hình" : `${sharerName} đang chia sẻ màn hình`}
+              {(presenter ? presenter.screenAudio : call.localScreenAudio) ? " · có tiếng" : ""}
             </Tag>
           )}
         </Space>
@@ -234,6 +235,7 @@ export default function CallView({
       {call.screenError && (
         <Alert type="warning" showIcon closable title={call.screenError} onClose={call.clearScreenError} />
       )}
+      {sharing && !call.localScreenAudio && <Alert type="info" showIcon closable title={SCREEN_SHARE_SILENT_TEXT} />}
       {call.audioBlocked && (
         <Alert
           type="info"
