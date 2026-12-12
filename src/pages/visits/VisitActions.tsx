@@ -155,7 +155,18 @@ export default function VisitActions({ visit, onDone, onFailed }: {
             </>
           )}
           {kind === "note" && (
-            <Form.Item name="note" label="Nội dung" rules={required}><Input.TextArea rows={5} /></Form.Item>
+            <>
+              {open?.action === "save_preliminary" && (
+                <Typography.Text type="secondary">Đọc nhận định ban đầu. Không đọc tên người bệnh.</Typography.Text>
+              )}
+              <Form.Item name="note" label="Nội dung" rules={required}>
+                {open?.action === "save_preliminary" ? (
+                  <DictationTextArea appointmentId={visit.appointmentId} rows={5} />
+                ) : (
+                  <Input.TextArea rows={5} />
+                )}
+              </Form.Item>
+            </>
           )}
           {kind === "tests" && (
             <Form.Item name="tests" label="Xét nghiệm (gõ tên rồi nhấn Enter)" rules={[{ required: true, message: "Nhập ít nhất một xét nghiệm." }]}>
