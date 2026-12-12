@@ -301,7 +301,7 @@ export default function WorkflowInstancePage() {
         </Text>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div>
-            <Text style={{ fontSize: 12.5, display: 'block', marginBottom: 4 }}>Tên bước</Text>
+            <Text style={{ fontSize: 12.5, display: 'block', marginBottom: 4 }}>Tên bước *</Text>
             <Input value={adHocDraft.name} onChange={(e) => setAdHocDraft((p) => ({ ...p, name: e.target.value }))} placeholder="VD: Tư vấn dinh dưỡng bổ sung" />
           </div>
           <div>
@@ -314,7 +314,7 @@ export default function WorkflowInstancePage() {
             />
           </div>
           <div>
-            <Text style={{ fontSize: 12.5, display: 'block', marginBottom: 4 }}>Địa điểm / bộ phận</Text>
+            <Text style={{ fontSize: 12.5, display: 'block', marginBottom: 4 }}>Địa điểm / bộ phận *</Text>
             <Input value={adHocDraft.department} onChange={(e) => setAdHocDraft((p) => ({ ...p, department: e.target.value }))} placeholder="VD: Phòng tư vấn dinh dưỡng" />
           </div>
           <div>
