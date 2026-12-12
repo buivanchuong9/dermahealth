@@ -9,8 +9,7 @@ import {
 import { errorText } from "./shared";
 import { listProducts, type Product } from "../../api/pharmacy";
 import SuggestionFields from "../pharmacy/SuggestionFields";
-import DictationPanel from "./DictationPanel";
-import { mergeSuggestion } from "../../features/dictation/logic";
+import DictationTextArea from "./DictationTextArea";
 
 type FormKind = "reason" | "note" | "tests" | "results" | "rejectSample" | "conclusion";
 
@@ -154,20 +153,16 @@ export default function VisitActions({ visit, onDone, onFailed }: {
           )}
           {kind === "note" && (
             <>
-              {/* Chỉ ghi nhận định ban đầu: bước này cùng trạng thái "đang khám" với phiếu kết luận. */}
               {open?.action === "save_preliminary" && (
-                <DictationPanel
-                  appointmentId={visit.appointmentId}
-                  hint="Đọc nhận định ban đầu. Không đọc tên người bệnh."
-                  onTranscript={(transcript) =>
-                    form.setFieldValue(
-                      "note",
-                      [form.getFieldValue("note")?.trim(), transcript.trim()].filter(Boolean).join("\n"),
-                    )
-                  }
-                />
+                <Typography.Text type="secondary">Đọc nhận định ban đầu. Không đọc tên người bệnh.</Typography.Text>
               )}
-              <Form.Item name="note" label="Nội dung" rules={required}><Input.TextArea rows={5} /></Form.Item>
+              <Form.Item name="note" label="Nội dung" rules={required}>
+                {open?.action === "save_preliminary" ? (
+                  <DictationTextArea appointmentId={visit.appointmentId} rows={5} />
+                ) : (
+                  <Input.TextArea rows={5} />
+                )}
+              </Form.Item>
             </>
           )}
           {kind === "tests" && (
@@ -182,14 +177,8 @@ export default function VisitActions({ visit, onDone, onFailed }: {
           ))}
           {kind === "conclusion" && (
             <>
-              <DictationPanel
-                appointmentId={visit.appointmentId}
-                onSuggestion={(suggestion) =>
-                  form.setFieldsValue(mergeSuggestion(form.getFieldsValue(), suggestion) as FormValues)
-                }
-              />
-              <Form.Item name="diagnosis" label="Chẩn đoán" rules={required}><Input.TextArea rows={3} /></Form.Item>
-              <Form.Item name="advice" label="Dặn dò"><Input.TextArea rows={2} /></Form.Item>
+              <Form.Item name="diagnosis" label="Chẩn đoán" rules={required}><DictationTextArea appointmentId={visit.appointmentId} rows={3} /></Form.Item>
+              <Form.Item name="advice" label="Dặn dò"><DictationTextArea appointmentId={visit.appointmentId} rows={2} /></Form.Item>
               <Form.List name="medications">
                 {(fields, { add, remove }) => (
                   <Space direction="vertical" style={{ width: "100%" }}>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { App, Button, Descriptions, Form, Input, Modal, Space, Tag, Typography, Upload } from "antd";
+import { App, Button, Descriptions, Form, Modal, Space, Tag, Typography, Upload } from "antd";
 import {
   receiveLabOrder,
   returnLabResults,
@@ -10,6 +10,7 @@ import {
 } from "../../api/labWork";
 import { errorText, formatDateTime } from "../visits/shared";
 import { STATUS_META } from "./labMeta";
+import DictationTextArea from "../visits/DictationTextArea";
 
 interface Props {
   order?: LabOrder;
@@ -116,7 +117,7 @@ export default function LabOrderModal({ order, onClose, onChanged }: Props) {
                   label={test.name}
                   rules={[{ required: true, whitespace: true, message: "Nhập kết quả." }]}
                 >
-                  <Input.TextArea rows={2} maxLength={500} showCount placeholder="Kết quả, đơn vị, nhận xét" />
+                  <DictationTextArea appointmentId={order.appointmentId} rows={2} maxLength={500} showCount placeholder="Kết quả, đơn vị, nhận xét" />
                 </Form.Item>
               ))}
               <Form.Item label="Phiếu kết quả đính kèm (ảnh, PDF)">
