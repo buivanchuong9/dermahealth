@@ -11,6 +11,7 @@ import {
 import { errorText, formatDateTime } from "../visits/shared";
 import { STATUS_META } from "./labMeta";
 import DictationTextArea from "../visits/DictationTextArea";
+import { useDictationPending } from "../../features/dictation/pending";
 
 interface Props {
   order?: LabOrder;
@@ -25,6 +26,7 @@ export default function LabOrderModal({ order, onClose, onChanged }: Props) {
   const [form] = Form.useForm<{ results: Record<string, string> }>();
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
+  const dictating = useDictationPending();
 
   const run = async (task: () => Promise<LabOrder>, done: string) => {
     setBusy(true);
@@ -87,7 +89,7 @@ export default function LabOrderModal({ order, onClose, onChanged }: Props) {
             </Button>
           )}
           {actions.includes("return_results") && (
-            <Button type="primary" loading={busy} onClick={() => form.submit()}>Trả kết quả cho bác sĩ</Button>
+            <Button type="primary" loading={busy} disabled={dictating} onClick={() => form.submit()}>Trả kết quả cho bác sĩ</Button>
           )}
         </Space>
       }

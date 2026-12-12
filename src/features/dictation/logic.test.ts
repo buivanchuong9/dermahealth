@@ -1,23 +1,40 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encodeWav, mergeSuggestion } from "./logic.ts";
+import { createSegmenter, encodeWav } from "./logic.ts";
 
-const medication = (name: string, durationDays: number | null) => ({
-  name,
-  dose: "",
-  frequency: "",
-  instructions: "",
-  durationDays,
+const RATE = 1_000;
+/** Một khối 100 ms với độ lớn cho trước. */
+const block = (level: number) => new Float32Array(RATE / 10).fill(level);
+
+function feed(levels: number[]) {
+  const segmenter = createSegmenter(RATE);
+  const cuts = levels.flatMap((level) => segmenter.push(block(level)) ?? []);
+  const rest = segmenter.flush();
+  return { cuts: cuts.map((c) => c.length), rest: rest?.length ?? 0 };
+}
+const times = (count: number, level: number) => Array<number>(count).fill(level);
+
+test("cuts at a pause once the piece is long enough, losing nothing", () => {
+  const { cuts, rest } = feed([...times(70, 0.2), ...times(10, 0.001), ...times(20, 0.2)]);
+  assert.deepEqual(cuts, [7_700]);
+  assert.equal(rest, 2_300);
 });
 
-test("dictation is added after what the doctor wrote", () => {
-  const merged = mergeSuggestion(
-    { diagnosis: "Chàm", advice: "", medications: [{ name: "Cetirizine", durationDays: 5 }] },
-    { diagnosis: "Vảy nến", advice: "Tái khám sau 2 tuần", medications: [medication("cetirizine ", 30), medication("Clobetasol", null)] },
-  );
-  assert.equal(merged.diagnosis, "Chàm\nVảy nến");
-  assert.equal(merged.advice, "Tái khám sau 2 tuần");
-  assert.deepEqual(merged.medications?.map((m) => [m.name, m.durationDays]), [["Cetirizine", 5], ["Clobetasol", undefined]]);
+test("does not cut a short piece at a pause", () => {
+  assert.deepEqual(feed([...times(20, 0.2), ...times(10, 0.001)]), { cuts: [], rest: 3_000 });
+});
+
+test("cuts unbroken speech at its quietest point", () => {
+  const levels = times(300, 0.2);
+  levels[230] = 0.05;
+  const { cuts, rest } = feed(levels);
+  assert.deepEqual(cuts, [23_100]);
+  assert.equal(rest, 6_900);
+});
+
+test("keeps very soft speech and drops pure silence", () => {
+  assert.equal(feed(times(30, 0.006)).rest, 3_000);
+  assert.equal(feed(times(30, 0)).rest, 0);
 });
 
 test("writes a 16 kHz mono PCM WAV", () => {
