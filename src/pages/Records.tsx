@@ -386,8 +386,8 @@ function EMRWorkspace() {
           Vai trò của bạn không có quyền xem hồ sơ bệnh án này trong điều kiện bình thường. Bạn có thể yêu cầu truy cập khẩn cấp — hành động này bắt buộc phải nêu lý do, xác thực bằng mã MFA, và sẽ được ghi vào nhật ký kiểm toán ở mức nghiêm trọng. Quyền truy cập có hiệu lực trong 15 phút.
         </Paragraph>
         {error && <FriendlyErrorInline error={error} onClose={() => setError(null)} />}
-        <Input.TextArea rows={2} placeholder="Lý do truy cập khẩn cấp (bắt buộc)..." value={breakGlassReason} onChange={(e) => setBreakGlassReason(e.target.value)} style={{ marginBottom: 12 }} />
-        <Input.Password placeholder="Mã MFA (bắt buộc)" value={breakGlassMfaCode} onChange={(e) => setBreakGlassMfaCode(e.target.value)} style={{ marginBottom: 12 }} />
+        <Input.TextArea rows={2} placeholder="* Lý do truy cập khẩn cấp (bắt buộc)..." value={breakGlassReason} onChange={(e) => setBreakGlassReason(e.target.value)} style={{ marginBottom: 12 }} />
+        <Input.Password placeholder="* Mã MFA (bắt buộc)" value={breakGlassMfaCode} onChange={(e) => setBreakGlassMfaCode(e.target.value)} style={{ marginBottom: 12 }} />
         <Button
           danger type="primary"
           loading={breakGlassLoading}
@@ -665,14 +665,14 @@ function EMRWorkspace() {
 
             {isDoctor && record?.status === 'signed' && (
               <div className="records-record-action">
-                <Input.TextArea rows={2} placeholder="Nội dung bổ sung sau ký..." value={addendumText} onChange={(e) => setAddendumText(e.target.value)} />
+                <Input.TextArea rows={2} placeholder="* Nội dung bổ sung sau ký..." value={addendumText} onChange={(e) => setAddendumText(e.target.value)} />
                 <Button style={{ marginTop: 8 }} onClick={addAddendum}>Thêm ghi chú bổ sung</Button>
               </div>
             )}
 
             {isAdmin && record && record.status === 'signed' && (
               <div className="records-record-action">
-                <Input placeholder="Lý do mở lại hồ sơ..." value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} />
+                <Input placeholder="* Lý do mở lại hồ sơ..." value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} />
                 <Button style={{ marginTop: 8 }} onClick={reopen}>Mở lại hồ sơ (có kiểm toán)</Button>
               </div>
             )}

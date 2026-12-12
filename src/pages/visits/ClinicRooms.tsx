@@ -58,7 +58,7 @@ export default function ClinicRooms() {
           }
         >
           <Form.Item name="name" rules={[{ required: true, whitespace: true, message: "Nhập tên phòng." }]}>
-            <Input placeholder="Tên phòng, ví dụ P.201" />
+            <Input placeholder="* Tên phòng, ví dụ P.201" />
           </Form.Item>
           <Button type="primary" htmlType="submit">Thêm phòng</Button>
         </Form>
@@ -92,13 +92,13 @@ export default function ClinicRooms() {
           onFinish={(values) => void run(() => createRoomShift({ ...values, date }), shifts.reload)}
         >
           <Form.Item name="roomId" rules={[{ required: true, message: "Chọn phòng." }]}>
-            <Select placeholder="Phòng" style={{ width: 160 }} options={(rooms.data ?? []).filter((room) => room.active).map((room) => ({ value: room.id, label: room.name }))} />
+            <Select placeholder="* Phòng" style={{ width: 160 }} options={(rooms.data ?? []).filter((room) => room.active).map((room) => ({ value: room.id, label: room.name }))} />
           </Form.Item>
           <Form.Item name="practitionerId" rules={[{ required: true, message: "Chọn bác sĩ." }]}>
-            <Select placeholder="Bác sĩ" style={{ width: 220 }} options={doctors.map((doctor) => ({ value: doctor.id as string, label: doctor.name }))} />
+            <Select placeholder="* Bác sĩ" style={{ width: 220 }} options={doctors.map((doctor) => ({ value: doctor.id as string, label: doctor.name }))} />
           </Form.Item>
           <Form.Item name="shift" rules={[{ required: true, message: "Chọn ca." }]}>
-            <Select placeholder="Ca" style={{ width: 130 }} options={Object.entries(SHIFT).map(([value, label]) => ({ value: value as ShiftCode, label }))} />
+            <Select placeholder="* Ca" style={{ width: 130 }} options={Object.entries(SHIFT).map(([value, label]) => ({ value: value as ShiftCode, label }))} />
           </Form.Item>
           <Button type="primary" htmlType="submit">Xếp ca</Button>
         </Form>

@@ -912,6 +912,7 @@ export default function DoctorReview() {
                   />
                 ) : (
                   <>
+                    <Text style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>Nội dung phác đồ *</Text>
                     <Input.TextArea rows={3} value={planSummary} onChange={(e) => setPlanSummary(e.target.value)} placeholder="Nội dung phác đồ điều trị..." style={{ marginBottom: 10 }} />
                   </>
                 )}

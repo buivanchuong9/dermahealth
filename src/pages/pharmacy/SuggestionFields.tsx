@@ -17,7 +17,7 @@ export default function SuggestionFields({ name, products }: { name: string; pro
                 <Select
                   showSearch
                   optionFilterProp="label"
-                  placeholder="Chọn sản phẩm"
+                  placeholder="* Chọn sản phẩm"
                   style={{ width: 300 }}
                   options={products.map((product) => ({
                     value: product.id,
@@ -28,7 +28,7 @@ export default function SuggestionFields({ name, products }: { name: string; pro
                 />
               </Form.Item>
               <Form.Item name={[field.name, "quantity"]} rules={[{ required: true, message: "Nhập số lượng." }]} style={{ marginBottom: 0 }}>
-                <InputNumber min={1} precision={0} placeholder="Số lượng" />
+                <InputNumber min={1} precision={0} placeholder="* Số lượng" />
               </Form.Item>
               <Form.Item name={[field.name, "note"]} style={{ marginBottom: 0 }}>
                 <Input placeholder="Cách dùng riêng cho khách" maxLength={500} />

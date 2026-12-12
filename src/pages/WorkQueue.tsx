@@ -451,7 +451,7 @@ export default function WorkQueue() {
             rows={4}
             value={resultSummary}
             onChange={(event) => setResultSummary(event.target.value)}
-            placeholder="Kết quả, giá trị đo, đơn vị, khoảng tham chiếu và nhận xét..."
+            placeholder="* Kết quả, giá trị đo, đơn vị, khoảng tham chiếu và nhận xét..."
           />
           <Checkbox
             checked={resultAbnormal}
@@ -474,7 +474,7 @@ export default function WorkQueue() {
               rows={2}
               value={criticalReason}
               onChange={(event) => setCriticalReason(event.target.value)}
-              placeholder="Lý do/ngưỡng nguy cấp và yêu cầu xử trí tức thời..."
+              placeholder="* Lý do/ngưỡng nguy cấp và yêu cầu xử trí tức thời..."
             />
           )}
         </Space>
@@ -493,7 +493,7 @@ export default function WorkQueue() {
           rows={3}
           value={invalidSampleReason}
           onChange={(event) => setInvalidSampleReason(event.target.value)}
-          placeholder="Ví dụ: mẫu đông, sai ống, thiếu thể tích..."
+          placeholder="* Ví dụ: mẫu đông, sai ống, thiếu thể tích..."
         />
       </Modal>
     </div>

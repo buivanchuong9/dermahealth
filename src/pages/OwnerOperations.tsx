@@ -494,13 +494,13 @@ export default function OwnerOperations() {
       content: (
         <Space direction="vertical" style={{ width: "100%", marginTop: 12 }}>
           <Input.TextArea
-            placeholder="Lý do quyết định"
+            placeholder="* Lý do quyết định"
             onChange={(event) => {
               reason = event.target.value;
             }}
           />
           <Input.Password
-            placeholder="Mã MFA"
+            placeholder="* Mã MFA"
             onChange={(event) => {
               mfaCode = event.target.value;
             }}
