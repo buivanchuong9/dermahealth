@@ -9,8 +9,7 @@ import {
 import { errorText } from "./shared";
 import { listProducts, type Product } from "../../api/pharmacy";
 import SuggestionFields from "../pharmacy/SuggestionFields";
-import DictationPanel from "./DictationPanel";
-import { mergeSuggestion } from "../../features/dictation/logic";
+import DictationTextArea from "./DictationTextArea";
 
 type FormKind = "reason" | "note" | "tests" | "results" | "rejectSample" | "conclusion";
 
@@ -167,14 +166,8 @@ export default function VisitActions({ visit, onDone, onFailed }: {
           ))}
           {kind === "conclusion" && (
             <>
-              <DictationPanel
-                appointmentId={visit.appointmentId}
-                onSuggestion={(suggestion) =>
-                  form.setFieldsValue(mergeSuggestion(form.getFieldsValue(), suggestion) as FormValues)
-                }
-              />
-              <Form.Item name="diagnosis" label="Chẩn đoán" rules={required}><Input.TextArea rows={3} /></Form.Item>
-              <Form.Item name="advice" label="Dặn dò"><Input.TextArea rows={2} /></Form.Item>
+              <Form.Item name="diagnosis" label="Chẩn đoán" rules={required}><DictationTextArea appointmentId={visit.appointmentId} rows={3} /></Form.Item>
+              <Form.Item name="advice" label="Dặn dò"><DictationTextArea appointmentId={visit.appointmentId} rows={2} /></Form.Item>
               <Form.List name="medications">
                 {(fields, { add, remove }) => (
                   <Space direction="vertical" style={{ width: "100%" }}>
