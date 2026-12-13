@@ -3,6 +3,7 @@ import { App, Button, Card, Space, Tag, Typography } from "antd";
 import { useNavigate } from "react-router-dom";
 import { resolveVisitCode, runVisitAction, type VisitDetail } from "../../api/visit";
 import QrScanner from "../../components/scan/QrScanner";
+import { parseRecordQr } from "../../domain/recordQr";
 import { errorText, formatDateTime, VISIT_STATUS } from "./shared";
 
 /**
@@ -28,6 +29,12 @@ export default function VisitScanPanel() {
 
   const scan = (code: string) => {
     setVisit(undefined);
+    // Mã hồ sơ bệnh án của bệnh nhân: mở hồ sơ, quyền xem do trang đích kiểm tra.
+    const patientId = parseRecordQr(code);
+    if (patientId) {
+      navigate(`/app/patients/${patientId}/clinical-workspace`);
+      return;
+    }
     void run(async () => setVisit(await resolveVisitCode(code)));
   };
 

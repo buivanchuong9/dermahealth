@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Row, Col, Alert, Spin, App as AntApp } from 'antd';
 import { useAppState } from '../../state/useAppState';
+import { BUILD_PORTAL } from '../../security/buildPortal';
 import { getLifetimeMedicalRecord, type LifetimeMedicalRecord as LifetimeMedicalRecordData } from '../../api/lifetimeMedicalRecord';
 
 // Modular EMR Components
@@ -8,6 +9,7 @@ import { HeaderToolbar } from './HeaderToolbar';
 import { PatientHeaderCard } from './PatientHeaderCard';
 import { PatientIntroductionCard } from './PatientIntroductionCard';
 import { ClinicalDetailsTabsCard } from './ClinicalDetailsTabsCard';
+import { ShareRecordQrModal } from './ShareRecordQrModal';
 
 import './LifetimeMedicalRecord.css';
 
@@ -17,6 +19,7 @@ export function LifetimeMedicalRecord() {
   const [record, setRecord] = useState<LifetimeMedicalRecordData>();
   const [loadedPatientId, setLoadedPatientId] = useState<string>();
   const [error, setError] = useState<string>();
+  const [shareOpen, setShareOpen] = useState(false);
   const patientId = currentPatient?.id;
   const loading = Boolean(patientId) && loadedPatientId !== patientId;
 
@@ -70,6 +73,10 @@ export function LifetimeMedicalRecord() {
   };
 
   const handleShare = () => {
+    if (BUILD_PORTAL === 'user') {
+      setShareOpen(true);
+      return;
+    }
     void message.success('Đã khởi tạo mã chia sẻ hồ sơ an toàn.');
   };
 
@@ -93,6 +100,8 @@ export function LifetimeMedicalRecord() {
           style={{ marginBottom: 16 }}
         />
       )}
+
+      <ShareRecordQrModal open={shareOpen} onClose={() => setShareOpen(false)} patient={currentPatient} />
 
       <Spin spinning={loading}>
         {/* SECTION 1: Master Patient Identity & Safety Stack */}
