@@ -53,6 +53,9 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
     return age > 0 ? ` (${age} tuổi)` : '';
   };
 
+  const heightCm = profile.heightCm ?? record?.patient.heightCm;
+  const weightKg = profile.weightKg ?? record?.patient.weightKg;
+
   const gender = profile.gender || record?.patient.gender;
   const genderDisplay = genderLabel(gender);
 
@@ -118,13 +121,13 @@ export const PatientHeaderCard: React.FC<PatientHeaderCardProps> = ({
             <div className="emr-patient-detail-item">
               <span className="emr-detail-label">Chiều cao:</span>
               <span className="emr-detail-val">
-                {record?.patient.heightCm ? `${record.patient.heightCm} cm` : 'Chưa cập nhật'}
+                {heightCm ? `${heightCm} cm` : 'Chưa cập nhật'}
               </span>
             </div>
             <div className="emr-patient-detail-item">
               <span className="emr-detail-label">Cân nặng:</span>
               <span className="emr-detail-val">
-                {record?.patient.weightKg ? `${record.patient.weightKg} kg` : 'Chưa cập nhật'}
+                {weightKg ? `${weightKg} kg` : 'Chưa cập nhật'}
               </span>
             </div>
             <div className="emr-patient-detail-item">

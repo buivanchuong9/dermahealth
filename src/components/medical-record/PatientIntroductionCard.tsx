@@ -274,6 +274,14 @@ function withoutBlanks(values: Record<string, unknown>, previous?: object | null
   return body;
 }
 
+/** Số hiển thị ở ô thể trạng: số trong hồ sơ cá nhân thay số đo khi hai bên khác nhau. */
+function shownMeasure(obs: VitalObservation | undefined, profileValue: number | undefined) {
+  if (profileValue !== undefined && profileValue !== Number(obs?.value)) {
+    return { value: profileValue, obs: undefined, fromProfile: true };
+  }
+  return { value: obs?.value, obs, fromProfile: false };
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -288,10 +296,13 @@ interface Props {
   /** Nội dung thêm ở cuối cột trái, cột phải. */
   leftExtra?: React.ReactNode;
   rightExtra?: React.ReactNode;
+  /** Số đo bệnh nhân tự sửa trong hồ sơ cá nhân; khác số đo gần nhất thì hiện số này. */
+  selfProfile?: { heightCm?: number; weightKg?: number };
 }
 
 export const PatientIntroductionCard: React.FC<Props> = ({
   record, patientId, onRecordUpdated, readOnly = false, title = 'Giới thiệu về tôi', leftExtra, rightExtra,
+  selfProfile,
 }) => {
   const { message } = AntApp.useApp();
   const { role, currentUser } = useAppState();
@@ -348,7 +359,14 @@ export const PatientIntroductionCard: React.FC<Props> = ({
 
   const heightObs = latestVital(vitals, 'height_cm');
   const weightObs = latestVital(vitals, 'weight_kg');
-  const bmiResult = deriveBmi(vitals);
+  const height = shownMeasure(heightObs, selfProfile?.heightCm);
+  const weight = shownMeasure(weightObs, selfProfile?.weightKg);
+  const fromProfile = height.fromProfile || weight.fromProfile;
+  const bmiResult = !fromProfile
+    ? deriveBmi(vitals)
+    : height.value && weight.value
+    ? { value: Number((weight.value / (height.value / 100) ** 2).toFixed(1)) }
+    : null;
 
   async function handleAddAllergy() {
     try {
@@ -479,26 +497,31 @@ export const PatientIntroductionCard: React.FC<Props> = ({
                 {[
                   {
                     type: 'height_cm',
-                    obs: heightObs,
+                    obs: height.obs,
+                    value: height.value,
+                    fromProfile: height.fromProfile,
                     unit: 'cm',
                     label: 'Chiều cao',
                     icon: <Ruler size={14} />,
                   },
                   {
                     type: 'weight_kg',
-                    obs: weightObs,
+                    obs: weight.obs,
+                    value: weight.value,
+                    fromProfile: weight.fromProfile,
                     unit: 'kg',
                     label: 'Cân nặng',
                     icon: <Weight size={14} />,
                   },
-                ].map(({ type, obs, unit, label, icon }) => (
+                ].map(({ type, obs, value, fromProfile, unit, label, icon }) => (
                   <Col span={8} key={type}>
                     <div style={{ textAlign: 'center', background: '#fff', borderRadius: 8, padding: '10px 6px', border: '1px solid #e2e8f0' }}>
                       <div style={{ color: '#3b82f6', marginBottom: 4 }}>{icon}</div>
                       <div style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', lineHeight: 1.1 }}>
-                        {obs ? obs.value : <span style={{ color: '#94a3b8', fontSize: 13 }}>—</span>}
+                        {value ?? <span style={{ color: '#94a3b8', fontSize: 13 }}>—</span>}
                       </div>
                       <div style={{ fontSize: 10, color: '#64748b', fontWeight: 500 }}>{label}{unit ? ` (${unit})` : ''}</div>
+                      {fromProfile && <div style={{ fontSize: 9, color: '#94a3b8', marginTop: 2 }}>Hồ sơ cá nhân</div>}
                       {obs && (
                         <Tooltip title={`${SOURCE_LABEL[obs.sourceType] ?? obs.sourceType} · ${formatDate(obs.observedAt)}`}>
                           <div style={{ fontSize: 9, color: '#94a3b8', marginTop: 2, cursor: 'help' }}>
@@ -530,7 +553,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({
                         <div style={{ fontSize: 18, fontWeight: 700, color: '#94a3b8', lineHeight: 1.1 }}>—</div>
                         <div style={{ fontSize: 10, color: '#64748b', fontWeight: 500 }}>BMI</div>
                         <div style={{ fontSize: 9, color: '#94a3b8', marginTop: 2 }}>
-                          {heightObs && weightObs ? 'Cần đo trong vòng 1 năm' : 'Thiếu số đo'}
+                          {height.value && weight.value ? 'Cần đo trong vòng 1 năm' : 'Thiếu số đo'}
                         </div>
                       </>
                     )}
@@ -565,7 +588,7 @@ export const PatientIntroductionCard: React.FC<Props> = ({
                   </div>
                 ))}
 
-              {vitals.length === 0 && (
+              {vitals.length === 0 && !fromProfile && (
                 <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8, fontStyle: 'italic' }}>
                   Chưa có đo lường thể trạng
                 </Text>
