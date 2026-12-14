@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Col, Row, Skeleton, Tabs } from 'antd';
 import type { LifetimeMedicalRecord } from '../../api/lifetimeMedicalRecord';
+import { BUILD_PORTAL } from '../../security/buildPortal';
 import { CareTeamCard } from './CareTeamCard';
 import { ClinicalProgressChartCard } from './ClinicalProgressChartCard';
 import { DiagnosticClassificationCard } from './DiagnosticClassificationCard';
@@ -44,11 +45,12 @@ export function ClinicalDetailsTabsCard({ record, patientId, user }: ClinicalDet
             </>
           ),
         },
-        {
+        // Cổng bệnh nhân không hiển thị mục cận lâm sàng.
+        ...(BUILD_PORTAL === 'user' ? [] : [{
           key: 'results',
           label: 'Cận lâm sàng',
           children: <LatestLabResultsCard record={record} />,
-        },
+        }]),
         {
           key: 'derma-timeline',
           label: 'Tiến triển tổn thương',

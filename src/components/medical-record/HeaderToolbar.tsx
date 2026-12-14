@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Space, Tag } from 'antd';
-import { Printer, FileDown, Share2, ShieldCheck, UserCheck, PhoneCall } from 'lucide-react';
+import { Printer, FileDown, Share2, ShieldCheck, UserCheck, PhoneCall, Pencil } from 'lucide-react';
 
 interface HeaderToolbarProps {
   nationalHealthId?: string | null;
@@ -8,6 +8,8 @@ interface HeaderToolbarProps {
   onPrint?: () => void;
   onExportPdf?: () => void;
   onShare?: () => void;
+  /** Có thì hiện nút sửa thông tin cá nhân (chỉ bệnh nhân). */
+  onEdit?: () => void;
 }
 
 export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
@@ -16,6 +18,7 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   onPrint,
   onExportPdf,
   onShare,
+  onEdit,
 }) => {
   const formattedSync = synchronizedAt
     ? new Date(synchronizedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -24,6 +27,11 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   return (
     <div className="emr-header-toolbar">
       <Space size={8} wrap className="emr-header-toolbar__actions">
+        {onEdit && (
+          <Button className="emr-action-btn" icon={<Pencil size={16} className="emr-btn-icon" />} onClick={onEdit}>
+            Sửa thông tin
+          </Button>
+        )}
         <Button className="emr-action-btn" icon={<Printer size={16} className="emr-btn-icon" />} onClick={onPrint}>
           In hồ sơ
         </Button>
